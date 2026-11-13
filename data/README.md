@@ -31,7 +31,7 @@ python data/scripts/validate_dataset.py
 
 ## Phase 2 automated import
 
-Run `scripts/initialize-data.ps1` from the repository root. It applies the actual migrations, maps CSV fields and imports all three databases without copying CSVs into containers. Run `scripts/verify-data.ps1` to repeat live validation. Placeholder auth users are imported inactive. See [Phase 2 details](../docs/phase2-database-setup.md). The manual notes below describe fixture semantics; the automated runner is the supported entry point.
+Run `scripts/initialize-data.ps1` from the repository root. It applies the actual migrations, maps CSV fields and imports all three databases without copying CSVs into containers. Run `scripts/verify-data.ps1` to repeat live validation. Placeholder auth users are imported inactive. See [Phase 2 details](../docs/archive/phase2-database-setup.md). The manual notes below describe fixture semantics; the automated runner is the supported entry point.
 
 ## Import order / notes
 
@@ -79,4 +79,4 @@ The invoice lifecycle fixture emits invoice.ready, matching the V3 notification 
 
 ## Published catalogue ownership
 
-Phase 3 imports the PIM CSV through explicit UnoPim REST mappings and publishes approved revisions with product-sync. After adoption, Phase 2 imports preserve those revisions; source fixtures remain tracked and unchanged. See [Phase 3](../docs/phase3-catalogue.md).
+Phase 3 imports the PIM CSV through explicit UnoPim REST mappings and publishes approved revisions with product-sync. After adoption, Phase 2 imports preserve those revisions; source fixtures remain tracked and unchanged. See [Phase 3](../docs/archive/phase3-catalogue.md).

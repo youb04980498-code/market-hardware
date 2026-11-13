@@ -1,6 +1,6 @@
 ﻿# Phase 6 execution report
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Phase 6 was accepted against the running local Docker stack on 2026-10-23. The source requirements and tracked seed fixtures were not changed.
 
@@ -50,13 +50,13 @@ Reports are retained under ignored `.local/`: `analytics-tests.xml`, `analytics-
 - `data/seeds/phase2.py`
 - `docker-compose.yml`
 - `docs/ADR/0005-lakehouse-analytics.md`
-- `docs/phase6-analytics.md`
-- `docs/phase6-architecture-audit.md`
-- `docs/phase6-data-dictionary.md`
-- `docs/phase6-execution.md`
-- `docs/phase6-kpi-definitions.md`
-- `docs/phase6-reconciliation.md`
-- `docs/phase6-recovery.md`
+- `docs/archive/phase6-analytics.md`
+- `docs/archive/phase6-architecture-audit.md`
+- `docs/archive/phase6-data-dictionary.md`
+- `docs/archive/phase6-execution.md`
+- `docs/archive/phase6-kpi-definitions.md`
+- `docs/archive/phase6-reconciliation.md`
+- `docs/archive/phase6-recovery.md`
 - `frontend/package.json`
 - `frontend/package-lock.json`
 - `frontend/src/admin/pages/Analytics.tsx`

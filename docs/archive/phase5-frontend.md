@@ -1,6 +1,6 @@
 # Phase 5: storefront and administration
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 One React application runs locally through the existing Traefik gateway. The repository structure, four business schemas, Phase 1–4 implementations, migrations and source datasets are preserved. No new backend or database migration is introduced.
 
@@ -126,7 +126,7 @@ start-frontend, verify-frontend (three live smoke checks) and test-frontend were
 - docs/ADR/0004-consolidated-frontend.md
 - docs/design-system/market-hardware/MASTER.md
 - docs/design-system/market-hardware/pages/storefront.md
-- docs/phase5-frontend.md
+- docs/archive/phase5-frontend.md
 - frontend/.dockerignore
 - frontend/Dockerfile
 - frontend/README.md

@@ -204,7 +204,7 @@ Full integration/recovery commands are documented in the phase reports. They int
 | MinIO / Spark | Bucket provisioning, first snapshot/Delta processing, new checkpoints and serving release | Original Delta history, checkpoints, report versions and job evidence |
 | Monitoring / traces | Tracked provisioning/rules/config and fresh persistent storage | Old metrics, alert history and traces |
 
-Use [backup/recovery](phase8-backup-recovery.md) to recover an existing installation's history. A Git clone is a baseline reconstruction, not a backup restore. Automatic retention may remove old technical logs; commercial history is not subject to that purge.
+Use [backup/recovery](archive/phase8-backup-recovery.md) to recover an existing installation's history. A Git clone is a baseline reconstruction, not a backup restore. Automatic retention may remove old technical logs; commercial history is not subject to that purge.
 
 ## Failures, resume and safe shutdown
 
@@ -216,7 +216,7 @@ For retained-state restart use `start-platform.ps1`. For safe stop:
 docker compose --profile catalog --profile commerce --profile streaming --profile analytics --profile frontend --profile monitoring stop -t 60
 ```
 
-No volume deletion or destructive cleanup is part of this procedure. See the [troubleshooting table](../README.md#troubleshooting) for Docker/WSL, ports, missing credentials, PIM initialization and Spark resource failures.
+No volume deletion or destructive cleanup is part of this procedure. See the [troubleshooting table](OPERATIONS.md#diagnose-failures) for Docker/WSL, ports, missing credentials, PIM initialization and Spark resource failures.
 
 ## Validation status and known limitations
 

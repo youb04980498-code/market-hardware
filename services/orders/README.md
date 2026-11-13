@@ -1,10 +1,5 @@
-# Orders service
+# orders
 
-Entry point: `uvicorn main:app --app-dir services/orders --host 0.0.0.0 --port 8080`.
-The shared implementation is in market_commerce/orders.py. The runtime has only its own schema credential.
-Run scripts/start-commerce.ps1 and scripts/verify-commerce.ps1 from the root.
-Swagger: http://localhost:8080/api/orders/docs. See docs/phase4-commerce.md.
-
-## Runtime ownership
-
-Compose starts `services/orders/main.py`. Implementation: `market_commerce/orders.py`. Database ownership: `orders` schema, `market_orders_api` role.
+- Entry: `uvicorn main:app --app-dir services/orders --host 0.0.0.0 --port 8080` (Compose owns runtime configuration).
+- Implementation: `market_commerce.orders`; ownership: market_db.orders; market_orders_api.
+- [Runtime map and contracts](../../docs/ARCHITECTURE.md), [start/verify/recovery](../../docs/OPERATIONS.md), [first installation](../../docs/COLD_START.md).

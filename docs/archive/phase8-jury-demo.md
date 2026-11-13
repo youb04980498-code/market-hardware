@@ -1,6 +1,6 @@
 # Phase 8 reproducible jury demonstrations
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Start the retained local platform (never initialize/reseed):
 

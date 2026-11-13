@@ -1,6 +1,8 @@
 # Dictionnaire des données
 
-Ce document résume le modèle logique cible du [cahier des charges V3](MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), §§4–6. Les tables physiques, migrations et projections restent à implémenter.
+> Historical implementation/scaffold record. Use [current guides](../README.md) for current architecture and operations.
+
+Ce document résume le modèle logique cible du [cahier des charges V3](../MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), §§4–6. Les tables physiques, migrations et projections restent à implémenter.
 
 | Propriétaire | Stockage | Entités |
 | --- | --- | --- |

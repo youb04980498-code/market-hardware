@@ -1,6 +1,6 @@
 # Phase 6 reconciliation
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Every new source-content release compares independently calculated Python totals from the same repeatable-read source snapshot against Spark Gold read back from committed Delta. Checks include all orders, paid orders, captured gross, successful/inferred historical refunds, net revenue, all line quantities, captured sold units, product-attributed gross/refund/net, stock quantities/reservations and customer registry count. Every difference must be zero before publishing a pointer. Negative net/product balances or refunds exceeding captures stop publication. Source stock and currency guards reject impossible balances and unsupported currency.
 

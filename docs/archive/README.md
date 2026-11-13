@@ -1,0 +1,28 @@
+# Historical implementation archive
+
+These documents preserve original phase details, scaffold plans and dated verification. Their counts, commands and completion statements describe those records; they are **not current readiness guarantees**. Start with [current guides](../README.md). Some reports describe unfinished components or planned interfaces that were implemented later; consult contracts and current architecture before using them operationally.
+
+- [admin-overhaul](admin-overhaul.md)
+- [api-reference](api-reference.md)
+- [data-dictionary](data-dictionary.md)
+- [demo-validation](demo-validation.md)
+- [phase2-database-setup](phase2-database-setup.md)
+- [phase3-catalogue](phase3-catalogue.md)
+- [phase4-commerce](phase4-commerce.md)
+- [phase5-frontend](phase5-frontend.md)
+- [phase6-analytics](phase6-analytics.md)
+- [phase6-architecture-audit](phase6-architecture-audit.md)
+- [phase6-data-dictionary](phase6-data-dictionary.md)
+- [phase6-execution](phase6-execution.md)
+- [phase6-kpi-definitions](phase6-kpi-definitions.md)
+- [phase6-reconciliation](phase6-reconciliation.md)
+- [phase6-recovery](phase6-recovery.md)
+- [phase8-alerting](phase8-alerting.md)
+- [phase8-backup-recovery](phase8-backup-recovery.md)
+- [phase8-compliance-matrix](phase8-compliance-matrix.md)
+- [phase8-data-catalogue](phase8-data-catalogue.md)
+- [phase8-final-report](phase8-final-report.md)
+- [phase8-jury-demo](phase8-jury-demo.md)
+- [phase8-logistics](phase8-logistics.md)
+- [phase8-observability](phase8-observability.md)
+- [phase8-resilience](phase8-resilience.md)

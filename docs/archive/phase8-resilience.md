@@ -1,6 +1,6 @@
 # Phase 8 resilience
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Existing durability mechanisms are preserved: local transactions, immutable purchase snapshots, reservation locks/constraints, checkout idempotency, persisted Saga leases/attempts, exponential retry delay capped at 60 seconds, refund/release compensation, Kafka acknowledgement before publication markers and retained Spark checkpoints. HTTP timeouts remain five seconds with a two-second connection bound. The remote helper never adds blind HTTP retries to commands; durable, independently idempotent Saga steps own business retries.
 

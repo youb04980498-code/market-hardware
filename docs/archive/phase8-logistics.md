@@ -1,6 +1,6 @@
 # Phase 8 logistics and warehouse capacity
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 `inventory.warehouses.capacity_units` already existed and remains unchanged. Unit: count of physical item units, independent of SKU count. Utilization = SUM(stock.quantity)/capacity_units * 100. Reserved stock is included in physical stock and is not counted twice. A zero/unknown effective capacity yields null utilization and an unavailable UI state, never an invented percentage.
 

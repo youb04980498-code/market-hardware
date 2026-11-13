@@ -1,6 +1,6 @@
 # Phase 6 lakehouse dictionary and lineage
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Root: `s3a://market-lakehouse/`. Delta tables contain Parquet data plus `_delta_log`; checkpoints contain Spark offset/commit/state metadata. Existing source CSV/JSON fixtures stay in Git; generated lakehouse data stays in MinIO, never Git.
 

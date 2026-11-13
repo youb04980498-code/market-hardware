@@ -1,6 +1,6 @@
 # Phase 4: transactional e-commerce backend
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 The local backend reuses Phase 2 PostgreSQL rules and Phase 3's published catalogue. The V3 requirements and source fixture files remain unchanged. Implementation and verification results are recorded at the end of this document.
 
@@ -202,7 +202,7 @@ References checked: [PyJWT claim validation](https://pyjwt.readthedocs.io/en/sta
 - data/postgres/schema/migrations/010_saga_attempt_history.sql
 - docker-compose.yml
 - docs/ADR/0003-commerce-saga-outbox.md
-- docs/phase4-commerce.md
+- docs/archive/phase4-commerce.md
 - infrastructure/compose/commerce.Dockerfile
 - infrastructure/traefik/catalog.yml
 - market_catalog/api.py

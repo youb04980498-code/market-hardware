@@ -1,6 +1,6 @@
 # Phase 3: UnoPim and the published catalogue
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 UnoPim is the authoring source. Only approved content is published by the product-sync worker. MongoDB supplies catalogue reads; Neo4j supplies explicit validated pair candidates. Inventory still owns stock. The V3 requirements document is unchanged.
 

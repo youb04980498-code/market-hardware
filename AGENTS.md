@@ -2,7 +2,7 @@
 
 ## Administration design
 
-For dashboard work, read the project-local [dashboard-design skill](.agents/skills/dashboard-design/SKILL.md) and its layout, components, tokens, snippets and QA references. Installed from abdiraimov-otabek/dashboard-design-skill (MIT). The administration overhaul is desktop-only (1280px and above), light content with navy navigation and restrained blue accents; these user requirements override generic mobile/dark-mode examples. Never seed data for visual QA: compare real API responses with rendered values. Keep storefront styling isolated. See docs/admin-overhaul.md for API boundaries and verification.
+For dashboard work, read the project-local [dashboard-design skill](.agents/skills/dashboard-design/SKILL.md) and its layout, components, tokens, snippets and QA references. Installed from abdiraimov-otabek/dashboard-design-skill (MIT). The administration overhaul is desktop-only (1280px and above), light content with navy navigation and restrained blue accents; these user requirements override generic mobile/dark-mode examples. Never seed data for visual QA: compare real API responses with rendered values. Keep storefront styling isolated. See docs/archive/admin-overhaul.md for API boundaries and verification.
 
 ## Current state
 
@@ -35,34 +35,11 @@ The directory layout follows the V3 scaffold. AI services remain placeholders; S
 - V3 requires a deterministic Python PC Build Solver behind the AI Assistant API. Return a complete BOM, exact integer-cent totals and remaining budget, compatibility evidence and price/stock check timestamps. Unknown critical constraints must never count as compatible; return `no_feasible_build` when constraints cannot be met.
 - Support `POST /api/ai/builds` and optionally `GET /api/ai/builds/{build_id}` when builds are persisted. Qwen interprets preferences and explains solver output; it is not the solver. Revalidate prices and stock at checkout; a suggested build does not reserve stock. Verify AC-23 through AC-27, including physical fit, firmware, slots, quantities and power connectors.
 
-## Local development
+## Local development and validation
 
-Run commands from the repository root. On Windows:
+Use [installation](docs/COLD_START.md) for first provisioning, [operations](docs/OPERATIONS.md) for retained-state startup and verification, and [architecture](docs/ARCHITECTURE.md) for executable entry points. Archive reports are dated evidence, not current setup instructions.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-market.ps1 -SkipPackages -SkipContainers
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-market.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-market.ps1
-```
-
-Required phase-one services are PostgreSQL, MongoDB, Neo4j and UnoPim with its dependencies. Kafka is deferred and enabled only with -WithKafka. Existing Redis and MinIO infrastructure remain available. Prometheus and Grafana use the optional `monitoring` profile. MinIO is built from its pinned official source commit in `infrastructure/minio/Dockerfile`.
-
-Compose retains the `market-hardware` project name and named volumes from the original local setup. Reuse its local `.env` when working with those existing volumes. Keep `.env`, virtual environments, dependencies, checkpoints and generated data out of Git.
-
-Run `scripts/initialize-data.ps1` to migrate, seed and validate the local databases; run `scripts/verify-data.ps1` for live database tests. The importer reads and adds generated service credentials directly in the ignored `.env`. See `docs/phase2-database-setup.md`.
-
-Run `scripts/start-catalog.ps1` for the catalog Compose profile and `scripts/verify-catalog.ps1` for unit and live Phase 2/3 regression tests. PIM approval binds content to its revision. After publication ownership transfers to the worker, seed fixtures cannot overwrite those projections. See `docs/phase3-catalogue.md`.
-
-Run `scripts/start-commerce.ps1` (optionally `-WithKafka`), `scripts/verify-commerce.ps1` and `scripts/test-commerce.ps1` for Phase 4. Operator maps to API staff. PAID means captured payment plus committed inventory. Each service uses only its own schema role. Never hold SQL row locks across HTTP calls, accept customer simulation controls, or mark an event published before Kafka acknowledgement. See `docs/phase4-commerce.md`.
-
-## Validation
-
-Phase 5 runs one React application under frontend through Traefik. Run scripts/start-frontend.ps1 after commerce, then scripts/verify-frontend.ps1 and scripts/test-frontend.ps1. See docs/phase5-frontend.md and ADR 0004. Never embed DEV_* secrets in VITE_* variables. Access tokens stay in memory; refresh tokens use the Auth service's scoped HttpOnly SameSite cookie and are never read by frontend JavaScript. Checkout identities persist in tab storage across uncertain network outcomes. Respect backend stock/pricing/payment authority. Run gateway restarts and live acceptance tests sequentially.
-
-- For infrastructure edits, validate with `docker compose --env-file .env -f docker-compose.yml config --quiet`.
-- For Python dependency edits, run `.\.venv\Scripts\python.exe -m pip check` and verify affected imports.
-- Run the relevant unit, contract, integration, E2E or recovery checks once the affected component exists. Do not add tests that only assert scaffold placeholders.
-- Never report that service uptime proves the business workflow, Spark integration, or recovery behavior. Verify those features explicitly when implemented.
+Run checks appropriate to the change: Compose configuration for infrastructure, dependency compatibility after dependency edits, and relevant unit/integration/browser/recovery checks. Never run recovery/browser/financial campaigns concurrently or infer workflow correctness from uptime. Never embed DEV_* credentials in VITE_* values; access tokens stay in memory and refresh tokens in scoped HttpOnly cookies. Preserve checkout identities across uncertain outcomes.
 
 ## Data handling
 
@@ -70,8 +47,8 @@ Do not commit secrets, print local credentials, reset existing database volumes,
 
 ## Phase 6 analytics
 
-See docs/phase6-analytics.md and ADR 0005. The separately provisioned market_analytics database preserves market_db business schema ownership. The restricted analytics reader is an explicit read-only export exception: select granted source columns per table within one consistent snapshot, then join only exported entities in Spark. Business services retain the cross-schema prohibition. Use one driver, the advisory writer lock and the callback serialization lock; queue jobs through it. Preserve raw transport identities, event UUID dedup, checkpoints and immutable releases. Revenue is capture/refund payment-creation cohorts, never pending/failed payments or invented historical cash-flow dates. Publish a serving pointer only after committed Delta and zero reconciliation differences. Run recovery, commerce and browser suites serially.
+See docs/archive/phase6-analytics.md and ADR 0005. The separately provisioned market_analytics database preserves market_db business schema ownership. The restricted analytics reader is an explicit read-only export exception: select granted source columns per table within one consistent snapshot, then join only exported entities in Spark. Business services retain the cross-schema prohibition. Use one driver, the advisory writer lock and the callback serialization lock; queue jobs through it. Preserve raw transport identities, event UUID dedup, checkpoints and immutable releases. Revenue is capture/refund payment-creation cohorts, never pending/failed payments or invented historical cash-flow dates. Publish a serving pointer only after committed Delta and zero reconciliation differences. Run recovery, commerce and browser suites serially.
 
 ## Phase 8 operations
 
-Preserve Phase 6 financial semantics. Durable operational alerts live in market_analytics, with narrow alert-only writes for its otherwise read-only API role. Warehouse classifications are explicit, and physical capacity units must never be guessed. Separate checkpointed order-window detection uses a 10-minute watermark; it does not replace ingestion. Keep the original Delta writer serialization lock; the independent alert sink writes only its own SQL tables. Never run recovery/browser suites concurrently. New integrations must use the shared telemetry module and retain low-cardinality route labels. Kafka trace propagation is not claimed. Use scripts/start-platform.ps1 and verify-platform.ps1 without seeding, and record current results in docs/phase8-final-report.md. CI is defined but remote execution must not be claimed without evidence.
+Preserve Phase 6 financial semantics. Durable operational alerts live in market_analytics, with narrow alert-only writes for its otherwise read-only API role. Warehouse classifications are explicit, and physical capacity units must never be guessed. Separate checkpointed order-window detection uses a 10-minute watermark; it does not replace ingestion. Keep the original Delta writer serialization lock; the independent alert sink writes only its own SQL tables. Never run recovery/browser suites concurrently. New integrations must use the shared telemetry module and retain low-cardinality route labels. Kafka trace propagation is not claimed. Use scripts/start-platform.ps1 and verify-platform.ps1 without seeding, and record dated current evidence separately from archived phase reports. CI is defined but remote execution must not be claimed without evidence.

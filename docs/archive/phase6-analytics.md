@@ -1,6 +1,6 @@
 # Phase 6: local lakehouse analytics
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Phase 6 adds an optional Spark worker and a read-only FastAPI service to the existing Docker project. It consumes the existing four commerce Kafka topics, retains transport evidence in Delta on MinIO, reconciles historical and current source snapshots, materializes Spark Gold tables and publishes complete serving versions. The React administration page is `/admin/analytics`. No AI, invoicing, notifications or Spark cluster fleet is included.
 
@@ -74,4 +74,4 @@ Date filters use `from` inclusive and `to` exclusive, UTC. Revenue granularity i
 
 The dashboard has exact-cent money formatting, filters, accessible revenue lines plus a numeric fallback table, product/category results, current warehouse stock, quarterly reports, reconciliation and pipeline evidence. It labels synthetic history, snapshot freshness, customer scope and cohort corrections. Existing Phase 5's assertion that Analytics was unimplemented is deliberately replaced by an assertion for the actual analytics page; deferred AI and observability assertions remain.
 
-See [dictionary](phase6-data-dictionary.md), [reconciliation](phase6-reconciliation.md), [recovery](phase6-recovery.md), [audit](phase6-architecture-audit.md), [ADR 0005](ADR/0005-lakehouse-analytics.md), and the final [execution report](phase6-execution.md).
+See [dictionary](phase6-data-dictionary.md), [reconciliation](phase6-reconciliation.md), [recovery](phase6-recovery.md), [audit](phase6-architecture-audit.md), [ADR 0005](../ADR/0005-lakehouse-analytics.md), and the final [execution report](phase6-execution.md).

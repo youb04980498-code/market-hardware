@@ -1,6 +1,8 @@
 # Référence API
 
-Les interfaces ci-dessous sont prévues par le [cahier des charges V3](MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), §§6–7. Les services, contrats détaillés, opérations, modèles et règles d'autorisation ne sont pas encore implémentés.
+> Historical implementation/scaffold record. Use [current guides](../README.md) for current architecture and operations.
+
+Les interfaces ci-dessous sont prévues par le [cahier des charges V3](../MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), §§6–7. Les services, contrats détaillés, opérations, modèles et règles d'autorisation ne sont pas encore implémentés.
 
 | Service | Interface prévue | Données |
 | --- | --- | --- |

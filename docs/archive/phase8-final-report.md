@@ -1,6 +1,6 @@
 # Phase 8 final local execution report
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Verified on 2026-10-24 against retained Docker services. **403 distinct checks have passing latest executions, with zero outstanding test failures or skips.** This result combines full suites with focused retries after corrections; it is not an uninterrupted all-green full run. Original failing JUnit reports remain in ignored `.local/`.
 
@@ -30,15 +30,15 @@ The complete commerce suite passed 46 tests in 278.526 seconds, including concur
 
 ## G. Lakehouse
 
-Raw Kafka/source snapshots -> normalized Staging -> validated Curated Delta entities -> Consumption aggregates/serving releases. The [data catalogue](phase8-data-catalogue.md) records ownership, schemas, lineage, sensitivity, quality, refresh and retention. Customer references are keyed 64-hex pseudonyms before Staging; no original customer ID/email was found in tested Staging entities. The [isolated Spark check](evidence/phase8-lakehouse.json) read 44 retained Delta versions, selected version 0, materialized 172 rows into a unique recovery prefix and compared full rows in both directions. It verified four zones, checkpointed window/dedup recovery and one dropped late event.
+Raw Kafka/source snapshots -> normalized Staging -> validated Curated Delta entities -> Consumption aggregates/serving releases. The [data catalogue](phase8-data-catalogue.md) records ownership, schemas, lineage, sensitivity, quality, refresh and retention. Customer references are keyed 64-hex pseudonyms before Staging; no original customer ID/email was found in tested Staging entities. The [isolated Spark check](../evidence/phase8-lakehouse.json) read 44 retained Delta versions, selected version 0, materialized 172 rows into a unique recovery prefix and compared full rows in both directions. It verified four zones, checkpointed window/dedup recovery and one dropped late event.
 
 Order spikes use five-minute event-time windows, a ten-minute watermark, validated order.created envelopes and event-ID deduplication. Baseline five orders/window, factor three and minimum ten currently produce a threshold of 15. The new query has its own retained checkpoint; the original ingestion checkpoint is preserved. Transport remains at least once; sinks use durable identity/idempotence, and operational deduplication is bounded by watermark state. Historical quality-test quarantine/late/duplicate counts are retained and must not be relabelled zero.
 
 ## H. Database compliance
 
-The live database contains exactly auth/orders/inventory/payments plus monitoring. SQL/NoSQL integrity, seed replay, financial/stock checks and source-preservation tests passed. [Query-plan evidence](evidence/phase8-query-plans.json) includes real PostgreSQL EXPLAIN ANALYZE/BUFFERS, Mongo execution stats and a session-local before/after index comparison (0.148ms vs 0.045ms in that sample). Small-data sequential scans are legitimate; these timings are not production performance guarantees. Existing OLTP tables were not destructively repartitioned; the future partitioning strategy is documented in ADR0007.
+The live database contains exactly auth/orders/inventory/payments plus monitoring. SQL/NoSQL integrity, seed replay, financial/stock checks and source-preservation tests passed. [Query-plan evidence](../evidence/phase8-query-plans.json) includes real PostgreSQL EXPLAIN ANALYZE/BUFFERS, Mongo execution stats and a session-local before/after index comparison (0.148ms vs 0.045ms in that sample). Small-data sequential scans are legitimate; these timings are not production performance guarantees. Existing OLTP tables were not destructively repartitioned; the future partitioning strategy is documented in ADR0007.
 
-Four isolated restores passed in **173.359 seconds** ([sanitized evidence](evidence/phase8-backup-summary.json)): PostgreSQL per-table counts from an exported consistent snapshot, all 43 Mongo product documents, 43 Neo4j nodes/163 relationships and SHA256 verification of 3,702 MinIO objects (33,051,181 bytes). Original volumes stayed untouched. Neo4j recovery is a logical graph reconstruction/count rehearsal, not a complete engine security/constraint restore. PIM database/configuration was privately backed up; full PIM restoration was not rehearsed. MinIO backup while writers run is not cross-store atomic; the runbook gives a coordinated pause procedure.
+Four isolated restores passed in **173.359 seconds** ([sanitized evidence](../evidence/phase8-backup-summary.json)): PostgreSQL per-table counts from an exported consistent snapshot, all 43 Mongo product documents, 43 Neo4j nodes/163 relationships and SHA256 verification of 3,702 MinIO objects (33,051,181 bytes). Original volumes stayed untouched. Neo4j recovery is a logical graph reconstruction/count rehearsal, not a complete engine security/constraint restore. PIM database/configuration was privately backed up; full PIM restoration was not rehearsed. MinIO backup while writers run is not cross-store atomic; the runbook gives a coordinated pause procedure.
 
 ## I. Security and CI
 
@@ -50,7 +50,7 @@ Local Ruff, pip dependency compatibility, OpenAPI export comparisons, Compose va
 
 ## J. Regression results
 
-Distinct latest outcomes: 220 Python units +31 Phase2 +18 Phase3 +46 commerce +29 analytics +10 operations +23 frontend units +26 Chromium = **403 passed; zero latest failures/errors/skips**. Deduplication uses JUnit classname and testcase name. [Machine-readable run results](evidence/phase8-test-results.json) preserve initial failures and exact JUnit suite durations. Durations below describe each execution, not the sum of distinct checks.
+Distinct latest outcomes: 220 Python units +31 Phase2 +18 Phase3 +46 commerce +29 analytics +10 operations +23 frontend units +26 Chromium = **403 passed; zero latest failures/errors/skips**. Deduplication uses JUnit classname and testcase name. [Machine-readable run results](../evidence/phase8-test-results.json) preserve initial failures and exact JUnit suite durations. Durations below describe each execution, not the sum of distinct checks.
 
 | Local JUnit report | Checks | Failures/errors | Skips | Seconds |
 |---|---:|---:|---:|---:|
@@ -84,4 +84,4 @@ Chromium/axe verified the preserved French interface, alert lifecycle and operat
 
 Implementation is committed locally after the final secret/diff review; obtain the exact commit using `git log -1 --oneline`. No remote push or remote CI success is claimed. See the [jury runbook](phase8-jury-demo.md), [backup runbook](phase8-backup-recovery.md), and `scripts/start-platform.ps1`, `verify-platform.ps1`, `test-platform.ps1`. Run from C:\market-hardware with the retained ignored local .env. Startup migrates/configures additively and does not reseed business data.
 
-Final live audit: [phase8-verification.json](evidence/phase8-verification.json). Zero incomplete Sagas, zero pending outboxes, zero unresolved PIM sync jobs, 42 active/43 retained products, 43 graph nodes/163 relationships and all 22 disabled fixtures still disabled. Reconciliation is PASS with every reported difference zero. Pipeline metrics retain their measured timestamps; transient lag/freshness is reported honestly rather than forced to zero.
+Final live audit: [phase8-verification.json](../evidence/phase8-verification.json). Zero incomplete Sagas, zero pending outboxes, zero unresolved PIM sync jobs, 42 active/43 retained products, 43 graph nodes/163 relationships and all 22 disabled fixtures still disabled. Reconciliation is PASS with every reported difference zero. Pipeline metrics retain their measured timestamps; transient lag/freshness is reported honestly rather than forced to zero.

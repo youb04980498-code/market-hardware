@@ -1,6 +1,6 @@
 # Phase 8 data catalogue and lineage
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Dataset metadata is versioned here; actual update times are `observed_at`, Delta history timestamps and `/api/analytics/pipeline/status` release/snapshot metadata. These are not assumed from file modification dates. Analytics owns transformations; domain services retain source ownership. Source-reader access is explicit column grants; operational services never join another service schema. The existing read-only Analytics export exception is documented in ADR0005.
 

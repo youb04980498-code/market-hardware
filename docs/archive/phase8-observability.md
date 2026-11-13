@@ -1,6 +1,6 @@
 # Phase 8 observability
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 The monitoring profile adds Alertmanager, OTLP Collector, persistent Jaeger and restricted PostgreSQL/MongoDB exporters. Existing Prometheus/Grafana volumes are reused. Traefik exports on internal port 8082 and applies a 100 requests/second, burst 200 gateway limiter; Auth retains its persisted per-action limiter. JWT/session/RBAC enforcement remains at the service boundary, avoiding an unvalidated gateway claim. Commerce, Catalog and Analytics expose internal `/metrics`; the gateway does not route these paths to service metrics. MinIO uses its real cluster metrics endpoint. Kafka exporter measures broker partition offsets; Spark lag/rates come from actual Structured Streaming progress stored by Phase 6, not consumer-group offsets (Spark uses checkpoints).
 

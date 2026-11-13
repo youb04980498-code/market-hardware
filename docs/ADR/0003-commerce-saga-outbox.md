@@ -1,6 +1,6 @@
 # ADR 0003: transactional commerce and durable orchestration
 
-Status: implemented and live-verified; see docs/phase4-commerce.md for the final results and scope.
+Status: implemented and live-verified; see docs/archive/phase4-commerce.md for the final results and scope.
 
 ## Audit before implementation
 

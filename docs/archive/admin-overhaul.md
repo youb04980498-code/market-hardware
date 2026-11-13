@@ -1,5 +1,7 @@
 # Administration overhaul
 
+> Historical implementation/scaffold record. Use [current guides](../README.md) for current architecture and operations.
+
 ## Audit and implementation plan
 
 React 19, TypeScript, Vite, React Router, Recharts and Lucide are already installed. The six lazy admin routes share AdminLayout. Auth restores sessions with the existing HttpOnly refresh cookie; staff/admin guards remain unchanged. Commerce REST, published GraphQL, Phase6 analytics and Phase8 operational endpoints remain the authorities. Storefront and checkout are outside this redesign.
@@ -55,11 +57,11 @@ The user's reference image informed the compact sidebar, restrained blue accents
 - Two sanitized-monitoring/route-dependency backend checks passed in 1.86s; two PIM observation/error-dedup/staleness checks passed in 1.75s. The FastAPI test client emitted its existing httpx deprecation warning; no test failed.
 - Six distinct Chromium page smoke scenarios have passing latest executions. The first six-page run took 117.740s: three passed, two contrast assertions failed and one selector timed out. Category/order count badges measured 4.25:1 and were darkened; explicit accessible selector names fixed the timeout. Four affected/refined scenarios then passed in 20.840s. The user-requested PIM connection added a focused Catalogue retry, which passed in approximately 7 seconds. Original failure reports are retained locally; no complete regression rerun is claimed.
 - Browser coverage includes API-to-KPI equality, filters/pagination, product/warehouse/service drawers, canonical order lifecycle, reload persistence, export and reconciliation navigation, no runtime exceptions, and no serious/critical axe findings on the six captured desktop pages.
-- Live PIM verification independently enumerated **43** UnoPim products and matched the staff API: **42** active published, **1** inactive retained, **0** pending jobs, **0** current publication errors. Source scan and worker were fresh/healthy. Unauthenticated/customer requests returned 401/403; staff returned 200. See [PIM evidence](evidence/admin-pim-status.json).
+- Live PIM verification independently enumerated **43** UnoPim products and matched the staff API: **42** active published, **1** inactive retained, **0** pending jobs, **0** current publication errors. Source scan and worker were fresh/healthy. Unauthenticated/customer requests returned 401/403; staff returned 200. See [PIM evidence](../evidence/admin-pim-status.json).
 - Production TypeScript/Vite builds, standalone type checking, ESLint, scoped Ruff, OpenAPI comparison, Compose validation and secret scanning passed. After screenshot/a11y fixes and the user's PIM addition, only the affected images/checks were repeated. All 27 tracked source-data/V3 requirement files remained unchanged after Git line-ending normalization.
 - Browser measurements found no page overflow at 1440px. Overview also passed at 1280/1920/3440; the ultrawide content exceeded 2800px instead of sitting in a narrow centered column. Actual screenshot files were opened and reviewed. Initial screenshots were followed by one layout/readability pass and focused accessibility/data-connection corrections.
 
-Machine-readable run evidence: [admin-overhaul-tests.json](evidence/admin-overhaul-tests.json). Existing browser scenarios remain present with updated desktop inputs/selectors; the full legacy suite was not executed. No full Phase1–8, commerce recovery, Kafka/Spark outage, backup/restore or mobile testing was run.
+Machine-readable run evidence: [admin-overhaul-tests.json](../evidence/admin-overhaul-tests.json). Existing browser scenarios remain present with updated desktop inputs/selectors; the full legacy suite was not executed. No full Phase1–8, commerce recovery, Kafka/Spark outage, backup/restore or mobile testing was run.
 
 ## Screenshots
 

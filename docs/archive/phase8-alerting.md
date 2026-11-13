@@ -1,6 +1,6 @@
 # Phase 8 operational alerting
 
-> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Alerts are persisted in the existing separate `market_analytics` database, not a fifth business schema in `market_db`. Deterministic UUID/identity prevents duplicates. ACTIVE, ACKNOWLEDGED and RESOLVED states include timestamps; staff actions have an append-only action record. Acknowledgement survives recurring observations. Stock-condition recovery resolves the alert; a recurring unsafe stock condition reopens the same identity. Payment incidents stay resolved after operator resolution, even when historical failed payments are re-exported.
 

@@ -1,6 +1,8 @@
 # Validation de démonstration — V3
 
-Critères obligatoires du [cahier des charges V3](MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), §17. Chaque case reste ouverte jusqu’à obtention des preuves ; les contrôles d’installation du socle ne valident pas ces parcours métier.
+> Historical implementation/scaffold record. Use [current guides](../README.md) for current architecture and operations.
+
+Critères obligatoires du [cahier des charges V3](../MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), §17. Chaque case reste ouverte jusqu’à obtention des preuves ; les contrôles d’installation du socle ne valident pas ces parcours métier.
 
 - [ ] **AC-01** — Produit approuvé dans PIM puis publié dans MongoDB. Preuve attendue : Fiche publiée, version et ID identiques.
 - [ ] **AC-02** — Relations techniques synchronisées dans Neo4j. Preuve attendue : Requête Cypher et provenance des relations.

@@ -10,4 +10,4 @@ Le §6 V3 impose également `POST /api/ai/builds`, et `GET /api/ai/builds/{build
 
 L'enveloppe V3 comprend `event_id`, `event_type`, `version`, `aggregate_id`, `occurred_at`, `payload` et `correlation_id`. Documenter clés de partition, idempotence, retries bornés, dead-letter et lag. Les montants sont en centimes entiers, les dates en UTC et les références produit utilisent `product_id`.
 
-Phase 4 public REST contracts are exported under openapi/{auth,orders,inventory,payments}.v1.json. Internal service routes are deliberately omitted. The Kafka envelope is events/market.commerce.v1.schema.json; topics and at-least-once semantics are documented in docs/phase4-commerce.md.
+Phase 4 public REST contracts are exported under openapi/{auth,orders,inventory,payments}.v1.json. Internal service routes are deliberately omitted. The Kafka envelope is events/market.commerce.v1.schema.json; topics and at-least-once semantics are documented in docs/archive/phase4-commerce.md.
