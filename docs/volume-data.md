@@ -118,12 +118,18 @@ PostgreSQL 16, cible `bench`, triggers d'origine :
 
 Le trigger `payments.check_invoice` relit **toute** la jointure factures × paiements à chaque facture insérée ou à chaque paiement modifié. Le coût grandit donc avec le carré du nombre de factures. À petite échelle (19 000 factures), chaque mois prend plus de temps que le précédent (1,4 s → 10,5 s), pour 72 s au total. À pleine échelle, un seul mois (19 957 factures) prend 145 s : les 189 612 factures de l'année prendraient plusieurs heures. C'est le point de départ de l'étape 2 (optimisation des triggers et des index).
 
+**Après l'étape 2** (migration `015_targeted_trigger_checks.sql`, [ADR 0011](ADR/0011-optimisation-des-triggers.md)) : les 189 588 factures de l'année se chargent en **26 s** (environ 2 s par mois, sans dégradation), contre 2 094 s pour seulement 3 mois avant. `--with-invoices` est donc utilisable. Mesures reproductibles : `python scripts/benchmark-triggers.py run --label before --until 014`, puis `run --label after`, puis `compare` → [`docs/evidence/etape2-triggers/report.md`](evidence/etape2-triggers/report.md).
+
 ## Limites connues
 
 - Le stock est un **état actuel** : les réservations historiques ne sont pas rejouées (le trigger n'accepte que des réservations `ACTIVE` à la création).
 - Les commandes SHIPPED/DELIVERED n'ont pas encore d'expédition associée : le flux logistique arrive à l'étape 5.
 - Les PDF de factures ne sont pas générés (le worker de facturation reste à faire dans le projet).
-- Le chargement `main` dans UnoPim n'a pas pu être exécuté dans l'environnement de développement de cette branche (sans UnoPim). L'aller-retour PIM est couvert par un test unitaire avec un double en mémoire de l'API UnoPim, et la partie PostgreSQL a été exécutée et vérifiée sur `market_db` avec les fixtures V3.
+- Le chargement `main` a été exécuté sur la plateforme complète (Windows + Docker Desktop) : produits créés et approuvés dans UnoPim, publiés par `product-sync` dans MongoDB, compatibilités projetées dans Neo4j (270 arêtes attendues = 270 publiées sur le premier lot de 56 produits). `product-sync` lit le fichier des candidats générés via un montage en lecture seule déclaré dans `docker-compose.yml`. Sans ce fichier, seules les compatibilités des fixtures V3 sont publiées.
+- Neo4j : avec 353 117 compatibilités, les 512 Mo de heap par défaut provoquent des `OutOfMemoryError` sur les requêtes qui parcourent tout le graphe (catalogue puis commandes indisponibles). Régler `NEO4J_HEAP_MAX_SIZE=2g` et `NEO4J_PAGECACHE_SIZE=1g` dans `.env` avant de charger le volume (`.env.example` garde les valeurs adaptées aux fixtures).
+- Analytique (Spark/Delta) : le rafraîchissement recopie à chaque cycle l'instantané complet de la base (une ligne JSON brute, une partition, 1 Go de mémoire). Avec le volume chargé dans `market_db`, un cycle ne se termine pas en plus d'une heure et `analytics-worker` passe en mauvais état ; `tests/integration/test_phase6.py` et `test_phase8.py` en dépendent. Un rafraîchissement incrémental est à concevoir avec le propriétaire du pipeline.
+- Les 50 premiers produits du fichier sont tous des processeurs : un import partiel `-PimLimit 50` ne publie donc aucune compatibilité (deux CPU ne sont jamais compatibles). Ce n'est pas une erreur.
+- Sur Windows + Docker Desktop, le chargement des commandes, lignes et paiements prend 106 à 154 s (contre 31 à 43 s mesurées sous Linux), selon la charge de la plateforme.
 
 ## Fichiers
 

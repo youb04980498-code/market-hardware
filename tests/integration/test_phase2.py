@@ -74,8 +74,11 @@ def test_relational_and_financial_consistency(connection):
         '''SELECT 1 FROM inventory.stock s LEFT JOIN inventory.reservations r
            ON r.product_id=s.product_id AND r.warehouse_id=s.warehouse_id AND r.status='ACTIVE'
            GROUP BY s.product_id,s.warehouse_id HAVING s.reserved_quantity<>coalesce(sum(r.quantity),0)''',
+        # A captured payment stays SUCCEEDED while its order moves on PAID -> SHIPPED -> DELIVERED
+        # (monitoring.guard_status); the volume history contains such shipped/delivered orders.
         '''SELECT 1 FROM payments.payments p JOIN orders.orders o USING(order_id)
-           WHERE (p.status='SUCCEEDED' AND o.status<>'PAID') OR (p.status='REFUNDED' AND o.status<>'REFUNDED')''']
+           WHERE (p.status='SUCCEEDED' AND o.status NOT IN ('PAID','SHIPPED','DELIVERED'))
+              OR (p.status='REFUNDED' AND o.status<>'REFUNDED')''']
     for statement in checks:
         assert connection.execute(statement).fetchall() == []
 

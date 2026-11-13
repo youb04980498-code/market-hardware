@@ -247,6 +247,9 @@ services:
       dockerfile: workers/product-sync/Dockerfile
     command: ["python", "-m", "product_sync.main"]
     profiles: [catalog]
+    # Generated volume candidates (data/volume, git-ignored); an empty mount falls back to the V3 fixtures.
+    volumes:
+      - ./data/volume/generated/neo4j:/app/data/volume/generated/neo4j:ro
     environment:
       MONGO_HOST: mongo
       MONGO_CATALOG_SYNC_USER: ${MONGO_CATALOG_SYNC_USER}
@@ -299,8 +302,9 @@ services:
     image: neo4j:5.26-community
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD}
-      NEO4J_server_memory_heap_max__size: 512m
-      NEO4J_server_memory_pagecache_size: 256m
+      # Defaults fit the V3 fixtures; the volume catalogue (353 117 edges) needs more, see .env.example.
+      NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP_MAX_SIZE:-512m}
+      NEO4J_server_memory_pagecache_size: ${NEO4J_PAGECACHE_SIZE:-256m}
     ports:
       - "127.0.0.1:7474:7474"
       - "127.0.0.1:7687:7687"
