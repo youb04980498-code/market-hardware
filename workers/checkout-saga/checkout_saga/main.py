@@ -4,7 +4,7 @@ import os
 import time
 
 from market_common.common import RemoteError, remote, transaction
-from orders_service.saga import drive
+from orders_service.services.saga import drive
 
 LOG = logging.getLogger('saga')
 

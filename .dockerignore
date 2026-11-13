@@ -15,3 +15,6 @@ data/neo4j/data
 ui/dist
 ui/test-results
 ui/playwright-report
+
+# Service unit tests are not shipped in images.
+services/*/tests

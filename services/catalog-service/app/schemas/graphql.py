@@ -1,0 +1,79 @@
+"""Public GraphQL types (contracts/graphql/catalog.graphql) and input validation."""
+from enum import Enum
+
+import strawberry
+from graphql import GraphQLError
+from strawberry.scalars import JSON
+
+from ..models.product import ProductDocument
+
+
+@strawberry.enum
+class Category(Enum):
+    CPU = 'CPU'
+    MOTHERBOARD = 'MOTHERBOARD'
+    RAM = 'RAM'
+    GPU = 'GPU'
+    SSD = 'SSD'
+    PSU = 'PSU'
+    CASE = 'CASE'
+    COOLER = 'COOLER'
+    PERIPHERAL = 'PERIPHERAL'
+
+
+@strawberry.type
+class Product:
+    product_id: strawberry.ID
+    sku: str
+    name: str
+    description: str
+    brand: str
+    category: Category
+    price_cents: int
+    currency: str
+    active: bool
+    attributes: JSON
+    source_version: str
+    source_revision: int
+    publication_version: int
+    published_at: str
+    source_system: str
+    validation_status: str
+    technical_validation_version: str
+
+
+@strawberry.type
+class ProductPage:
+    items: list[Product]
+    total: int
+    page: int
+    page_size: int
+    has_next: bool
+
+
+@strawberry.type
+class CompatibilityCandidate:
+    product: Product
+    rule: str
+    rule_version: str
+    provenance: str
+    validation_status: str
+
+
+def identifier(value):
+    try:
+        result = int(value)
+        if result < 1 or result > 2 ** 63 - 1:
+            raise ValueError
+        return result
+    except (ValueError, TypeError):
+        raise GraphQLError('Product ID must be a positive 64-bit integer', extensions={'code': 'BAD_USER_INPUT'}) from None
+
+
+def product_type(document: ProductDocument):
+    fields = {field: document[field] for field in ['sku', 'name', 'brand', 'price_cents', 'currency',
+        'active', 'attributes', 'source_revision', 'publication_version', 'source_system',
+        'validation_status', 'technical_validation_version']}
+    return Product(product_id=strawberry.ID(str(document['product_id'])),
+        category=Category(document['category']), description=document.get('description', ''),
+        source_version=str(document['source_version']), published_at=document['published_at'].isoformat(), **fields)

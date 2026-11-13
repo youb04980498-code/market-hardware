@@ -5,9 +5,10 @@ COPY services/catalog-service/requirements.lock /app/requirements.lock
 RUN pip install --no-cache-dir -r /app/requirements.txt -c /app/requirements.lock
 COPY libs/market-common /app/libs/market-common
 COPY services/catalog-service /app/services/catalog-service
+RUN ln -s app /app/services/catalog-service/catalog_service
 COPY data/schemas/mongodb /app/data/schemas/mongodb
 COPY data/neo4j/compatibility_edges.csv /app/data/neo4j/compatibility_edges.csv
 ENV PYTHONPATH=/app:/app/libs/market-common:/app/libs/market-analytics:/app/services/catalog-service:/app/services/analytics-service:/app/data/pipelines/lakehouse:/app/services/auth-service:/app/services/orders-service:/app/services/stock-service:/app/services/payment-service:/app/workers/product-sync:/app/workers/outbox-publisher:/app/workers/checkout-saga:/app/workers/log-retention
 RUN useradd --uid 10002 --create-home market
 USER market
-CMD ["uvicorn", "market_catalog.api:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["uvicorn", "catalog_service.main:app", "--host", "0.0.0.0", "--port", "8080"]

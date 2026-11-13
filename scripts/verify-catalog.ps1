@@ -6,7 +6,7 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 & docker compose --profile catalog stop product-sync
 if ($LASTEXITCODE -ne 0) { throw 'Could not pause the synchronization poller.' }
 try {
-    & .\.venv\Scripts\python.exe -m pytest tests/unit/test_catalog.py tests/integration/test_phase2.py tests/integration/test_phase3.py -q --tb=short
+    & .\.venv\Scripts\python.exe -m pytest services/catalog-service/tests tests/integration/test_phase2.py tests/integration/test_phase3.py -q --tb=short
     if ($LASTEXITCODE -ne 0) { throw 'Catalogue validation failed.' }
 } finally {
     & docker compose --profile catalog up -d --no-deps --wait --wait-timeout 180 product-sync

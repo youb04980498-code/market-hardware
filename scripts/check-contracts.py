@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT))
 def main(write=False):
     from analytics_service import main as api
     from auth_service import main as auth
-    from market_catalog import api as catalog
+    from catalog_service import main as catalog
     from orders_service import main as orders
     from payment_service import main as payments
     from stock_service import main as inventory

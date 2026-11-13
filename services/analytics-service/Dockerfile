@@ -7,6 +7,7 @@ COPY libs/market-common /app/libs/market-common
 COPY libs/market-analytics /app/libs/market-analytics
 COPY contracts/events /app/contracts/events
 COPY services/analytics-service /app/services/analytics-service
+RUN ln -s app /app/services/analytics-service/analytics_service
 ENV PYTHONPATH=/app:/app/libs/market-common:/app/libs/market-analytics:/app/services/catalog-service:/app/services/analytics-service:/app/data/pipelines/lakehouse:/app/services/auth-service:/app/services/orders-service:/app/services/stock-service:/app/services/payment-service:/app/workers/product-sync:/app/workers/outbox-publisher:/app/workers/checkout-saga:/app/workers/log-retention
 RUN useradd --uid 10002 --create-home market
 USER market

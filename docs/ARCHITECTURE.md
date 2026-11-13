@@ -31,7 +31,7 @@ flowchart LR
 
 ## Runtime map
 
-Business code lives with its owner; `main.py` is the implementation, not a root-package re-export. Each API and worker has its own Dockerfile and image. Host scripts/tests install the explicit package mappings with `pip install -r requirements-dev.txt`; containers use the same package directories via PYTHONPATH. [Layout decision](ADR/0009-service-owned-layout.md).
+Business code lives with its owner; `main.py` is the implementation, not a root-package re-export. Each API and worker has its own Dockerfile and image. Host scripts/tests install the explicit package mappings with `pip install -r requirements-dev.txt`; containers expose each service `app/` folder under its package name through a symlink and PYTHONPATH. [Layout decision](ADR/0009-service-owned-layout.md).
 
 | Owner | Actual code | Compose name |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Business code lives with its owner; `main.py` is the implementation, not a root-
 | orders | `services/orders-service` / `orders_service.main:app` | `orders` |
 | inventory | `services/stock-service` / `stock_service.main:app` | `inventory` |
 | payments | `services/payment-service` / `payment_service.main:app` | `payments` |
-| catalog-graphql | `services/catalog-service` / `market_catalog.api:app` | `catalog-graphql` |
+| catalog-graphql | `services/catalog-service` / `catalog_service.main:app` | `catalog-graphql` |
 | product-sync | `workers/product-sync` / `product_sync.main` | `product-sync` |
 | outbox-publisher | `workers/outbox-publisher` / `outbox_publisher.main` | `outbox-publisher` |
 | checkout-saga | `workers/checkout-saga` / `checkout_saga.main` | `checkout-saga` |
@@ -47,7 +47,9 @@ Business code lives with its owner; `main.py` is the implementation, not a root-
 | analytics | `services/analytics-service` / `analytics_service.main:app` | `analytics` |
 | analytics-worker | `data/pipelines/lakehouse` / `market_lakehouse.main` | `analytics-worker` |
 
-Shared infrastructure helpers are in `libs/market-common/market_common/`. Analytics domain models, serving queries and connection helpers are in `libs/market-analytics/market_analytics/`; API handlers are in `services/analytics-service/`, and Spark implementations are in `data/pipelines/lakehouse/`. The Saga orchestration domain functions live in orders_service.saga, reused by the API and the worker loop, and retain their existing Orders read-model dependency; no new cross-schema access was introduced.
+Shared infrastructure helpers are in `libs/market-common/market_common/`. Analytics domain models, serving queries and connection helpers are in `libs/market-analytics/market_analytics/`; API handlers are in `services/analytics-service/`, and Spark implementations are in `data/pipelines/lakehouse/`. The checkout Saga lives in `orders_service.services.saga`, reused by the API and the `checkout-saga` worker loop, and keeps its Orders read-model dependency; no cross-schema access was introduced.
+
+Inside each service, `app/` (imported as the `*_service` package) follows one layout: `main.py`, `routers/`, `schemas/`, `services/`, `clients/`, `repositories/`, `models/`, `security/`, `core/` and `exceptions/`, with unit tests in the service `tests/` folder and its variables in `.env.example`. Routers hold no SQL; repositories run statements inside transactions opened by `services/`, so lock order and transaction boundaries stay visible in one place. [Internal layout decision](ADR/0010-service-internal-layout.md).
 
 ## Storage and boundaries
 

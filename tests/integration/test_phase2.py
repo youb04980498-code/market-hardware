@@ -211,7 +211,7 @@ def test_graph_and_cross_database_ids(connection):
         keys = ['provenance','rule_version','source_version']
         assert all(props.get(k)==reference[k] for k in keys)
         if 'from_publication_version' in props:
-            from market_catalog.graph import valid_pair
+            from catalog_service.services.compatibility import valid_pair
             valid = valid_pair(props['relation_type'], catalogue[row['a']], catalogue[row['b']])
             assert (props['validation_status'] == 'RULE_VALIDATED') == valid
         else:

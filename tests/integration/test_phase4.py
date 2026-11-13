@@ -97,8 +97,8 @@ def stock(c, pid=1001, warehouse=None):
 
 
 def catalogue_fingerprint():
-    from market_catalog.config import mongo
-    from market_catalog.graph import query
+    from catalog_service.core.config import mongo
+    from catalog_service.repositories.graph import query
     with mongo('read') as client:
         products = list(client.market_catalog.products.find({}, {'_id': 0}).sort('product_id', 1))
     nodes = query('MATCH (p:Product) RETURN properties(p) AS p ORDER BY p.product_id')
@@ -116,7 +116,7 @@ def test_gateway_openapi_health_and_catalogue(commerce):
     assert result['products']['total'] == 42
     assert result['product']['active'] is False
     assert result['compatibleProducts']
-    from market_catalog.graph import query
+    from catalog_service.repositories.graph import query
     assert query("MATCH ()-[r:COMPATIBLE]->() WHERE r.validation_status='RULE_VALIDATED' RETURN count(r) AS n")[0]['n'] == 163
 
 

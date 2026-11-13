@@ -72,7 +72,7 @@ Use [the retained-state stop/restart procedure](docs/OPERATIONS.md#restart-and-s
 
 | Directory | Purpose |
 | --- | --- |
-| services/, workers/ | Actual API and worker implementations, dependencies and Dockerfiles |
+| services/, workers/ | API and worker implementations, dependencies and Dockerfiles; each API has `app/` (routers, schemas, services, clients, repositories, models, security, core, exceptions), `tests/` and `.env.example` |
 | libs/ | Shared utilities and analytics domain helpers |
 | contracts/ | OpenAPI, GraphQL and event contracts |
 | data/ | Schemas, migrations, fixtures, seeds and Spark/lakehouse pipelines |
@@ -89,4 +89,4 @@ The [entry-point map](docs/ARCHITECTURE.md#runtime-map) shows each V3 folder, im
 
 ## Contributing after the layout change
 
-From the repository root, run `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` to register service-owned Python packages. UI development runs from `ui/`. Rebuild the owned Compose images before restarting; use the unchanged service names and original environments/volumes. See [ADR 0009](docs/ADR/0009-service-owned-layout.md) for old-to-new ownership and validation scope.
+From the repository root, run `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` to register service-owned Python packages. UI development runs from `ui/`. Rebuild the owned Compose images before restarting; use the unchanged service names and original environments/volumes. See [ADR 0009](docs/ADR/0009-service-owned-layout.md) for old-to-new ownership and [ADR 0010](docs/ADR/0010-service-internal-layout.md) for the folder layout inside each service. Unit tests: `.\.venv\Scripts\python.exe -m pytest tests/unit services -q`.

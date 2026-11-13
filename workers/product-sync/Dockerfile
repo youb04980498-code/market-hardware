@@ -6,6 +6,7 @@ RUN pip install --no-cache-dir -r /app/requirements.txt -c /app/requirements.loc
 COPY libs/market-common /app/libs/market-common
 COPY workers/product-sync /app/workers/product-sync
 COPY services/catalog-service /app/services/catalog-service
+RUN ln -s app /app/services/catalog-service/catalog_service
 COPY data/schemas/mongodb /app/data/schemas/mongodb
 COPY data/catalog /app/data/catalog
 COPY data/pim /app/data/pim

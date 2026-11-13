@@ -10,8 +10,9 @@ from bson import Int64
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from market_catalog import graph
-from market_catalog.config import mongo
+from catalog_service.core.config import mongo
+from catalog_service.repositories import graph
+from catalog_service.services import compatibility
 from product_sync.pim import PimError, UnoPim, approved, digest, validate
 
 LOG = logging.getLogger('product-sync')
@@ -126,7 +127,7 @@ class Worker:
             published = {p['product_id']: p for p in self.db.products.find({'sync_state': 'READY'})}
             incoming = dict(document, publication_digest=document_hash)
             published[pid] = incoming
-            graph.sync_product(incoming, published)
+            compatibility.sync_product(incoming, published)
             self.db.products.update_one({'product_id': pid, 'publication_digest': document_hash}, {'$set': {'sync_state': 'READY'}})
             self.complete(job_id)
             LOG.info('Published product_id=%s publication_version=%s', pid, version)

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
     ('orders_service.main', 'app'),
     ('stock_service.main', 'app'),
     ('payment_service.main', 'app'),
-    ('market_catalog.api', 'app'),
+    ('catalog_service.main', 'app'),
     ('analytics_service.main', 'app'),
     ('product_sync.main', 'main'),
     ('outbox_publisher.main', 'main'),
