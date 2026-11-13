@@ -32,7 +32,8 @@ def main():
                      authSource='admin') as client:
         for access, role in [('SYNC', 'readWrite'), ('READ', 'read')]:
             prefix = 'MONGO_CATALOG_' + access
-            user = env.get(prefix + '_USER', 'market_catalog_' + access.lower())
+            # The template ships blank keys, so a blank value must also fall back to the default login.
+            user = env.get(prefix + '_USER') or 'market_catalog_' + access.lower()
             existing = client.market_catalog.command('usersInfo', user)['users']
             password = env.get(prefix + '_PASSWORD')
             if existing and not password:

@@ -19,8 +19,13 @@ if (-not $storageReady) { throw 'MinIO S3 readiness failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Analytics provisioning failed.' }
 & docker compose --profile analytics build analytics-worker
 if ($LASTEXITCODE -ne 0) { throw 'Analytics image build failed.' }
-& docker compose --profile analytics up -d --no-deps --wait --wait-timeout 900 analytics-worker analytics
-if ($LASTEXITCODE -ne 0) { throw 'Analytics readiness failed; inspect analytics-worker logs.' }
+# The API reports 503 until the worker publishes its first serving release. On a cold start that
+# initial Spark refresh outlasts the API healthcheck (30s start period + 5 x 15s), so Compose marks
+# the API unhealthy and aborts. Wait for the worker (600s start period) before starting the API.
+& docker compose --profile analytics up -d --no-deps --wait --wait-timeout 900 analytics-worker
+if ($LASTEXITCODE -ne 0) { throw 'Analytics worker readiness failed; inspect analytics-worker logs.' }
+& docker compose --profile analytics up -d --no-deps --wait --wait-timeout 180 analytics
+if ($LASTEXITCODE -ne 0) { throw 'Analytics API readiness failed; inspect analytics logs.' }
 & docker compose restart traefik
 if ($LASTEXITCODE -ne 0) { throw 'Gateway reload failed.' }
 Write-Host 'Analytics running. Verify with scripts/verify-analytics.ps1.'
