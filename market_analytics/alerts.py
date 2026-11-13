@@ -1,4 +1,5 @@
 """Durable identities; snapshot alerts reconcile actual authoritative Inventory exports."""
+from datetime import UTC, datetime, timedelta
 from uuid import NAMESPACE_URL, uuid5
 
 from psycopg.types.json import Jsonb
@@ -13,6 +14,16 @@ def upsert(conn, kind, entity, details, source='authoritative_snapshot', severit
         SET last_observed_at=now(),details=excluded.details,
         status=CASE WHEN operational_alerts.status='RESOLVED' THEN 'ACTIVE' ELSE operational_alerts.status END,
         resolved_at=NULL''', (uuid5(NAMESPACE_URL, identity), identity, kind, severity, source, str(entity), Jsonb(details)))
+
+
+def recent(created_at, now, hours):
+    """Operational alerts are for live incidents: imported or old failures stay in analytics only."""
+    if hours <= 0:
+        return True
+    moment = created_at if isinstance(created_at, datetime) else datetime.fromisoformat(str(created_at))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return now - moment <= timedelta(hours=hours)
 
 
 def reconcile(data):
@@ -41,8 +52,10 @@ def reconcile(data):
         conn.execute("""UPDATE operational_alerts SET status='RESOLVED',resolved_at=now()
             WHERE type IN ('LOW_STOCK','WAREHOUSE_SATURATION') AND status<>'RESOLVED'
             AND NOT(identity=ANY(%s))""", (active,))
+        lookback = float(env().get('ALERT_PAYMENT_FAILURE_LOOKBACK_HOURS', '24'))
+        now = datetime.now(UTC)
         for row in data['payments']:
-            if row['status'] == 'FAILED':
+            if row['status'] == 'FAILED' and recent(row['created_at'], now, lookback):
                 identity = 'PAYMENT_FAILURE:' + str(row['payment_id'])
                 # Failure events are incidents: resolved incidents do not reopen on snapshot replay.
                 if not conn.execute('SELECT 1 FROM operational_alerts WHERE identity=%s', (identity,)).fetchone():

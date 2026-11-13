@@ -49,6 +49,19 @@ def get_by_order(order_id):
         return conn.execute('SELECT * FROM payments.payments WHERE order_id=%s AND owner_user_id IS NOT NULL', (order_id,)).fetchone()
 
 
+def exceeds_card_limit(amount_cents):
+    """Simulated issuer rule: decline amounts above PAYMENT_DECLINE_ABOVE_CENTS (0 or unset disables it).
+
+    The limit is server configuration, never a customer-controlled input, so it does not weaken the
+    rule that public callers cannot choose simulation outcomes. The Saga then compensates normally.
+    """
+    try:
+        limit = int(env().get('PAYMENT_DECLINE_ABOVE_CENTS') or 0)
+    except ValueError:
+        return False
+    return limit > 0 and amount_cents > limit
+
+
 def charge(body):
     context = remote('payments', 'orders', 'GET', f'/internal/orders/{body.order_id}')
     if body.amount_cents is not None and body.amount_cents != context['total_cents']:
@@ -73,7 +86,8 @@ def charge(body):
         attempt = payment['attempts'] + 1
         scenario = payment['simulation']
         timeout = attempt == 1 and scenario in ('timeout_once', 'timeout_succeeded')
-        status = 'FAILED' if scenario == 'decline' else 'PENDING' if scenario == 'timeout_once' and attempt == 1 else 'SUCCEEDED'
+        status = 'FAILED' if scenario == 'decline' or exceeds_card_limit(payment['amount_cents']) \
+            else 'PENDING' if scenario == 'timeout_once' and attempt == 1 else 'SUCCEEDED'
         payment = conn.execute('UPDATE payments.payments SET status=%s,attempts=%s WHERE payment_id=%s RETURNING *', (status, attempt, payment['payment_id'])).fetchone()
         conn.execute('INSERT INTO payments.payment_attempts(payment_id,attempt,outcome) VALUES(%s,%s,%s)',
             (payment['payment_id'], attempt, 'TIMEOUT_AFTER_CAPTURE' if scenario == 'timeout_succeeded' and timeout else 'TIMEOUT' if timeout else status))
