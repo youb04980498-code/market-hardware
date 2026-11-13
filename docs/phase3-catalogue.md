@@ -57,7 +57,7 @@ For an update, increment BOTH mh_source_revision and mh_publication_version, ass
 ```powershell
 .\.venv\Scripts\python.exe scripts/pim-product.py MH-CPU-1001
 # Optional immediate cycle instead of waiting for the 15-second poller:
-docker compose --profile catalog run --rm --no-deps product-sync python -m market_catalog.sync --once
+docker compose --profile catalog run --rm --no-deps product-sync python workers/product-sync/main.py --once
 ```
 
 The approval command validates the category schema, sets a UTC publication timestamp and writes a hash binding the exact approved fields, status and revisions. Any later edit changes the hash, so publication is refused until approval runs again. Merely changing an approval status string is insufficient. This is a local integration approval convention stored as supported UnoPim attributes, not a claim that UnoPim's separate passport-publication feature implements this workflow. Trusted PIM administrators control authoring and approval; separate human reviewer roles/signatures are not implemented.
