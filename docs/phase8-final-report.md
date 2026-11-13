@@ -1,5 +1,7 @@
 # Phase 8 final local execution report
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 Verified on 2026-10-24 against retained Docker services. **403 distinct checks have passing latest executions, with zero outstanding test failures or skips.** This result combines full suites with focused retries after corrections; it is not an uninterrupted all-green full run. Original failing JUnit reports remain in ignored `.local/`.
 
 ## A. Implementation summary

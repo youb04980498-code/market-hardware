@@ -32,7 +32,7 @@ services:
     build:
       context: .
       dockerfile: pipelines/lakehouse/Dockerfile
-    command: [python, -m, market_analytics.worker]
+    command: [python, -m, pipelines.lakehouse.main]
     environment:
       PG_HOST: postgres
       PG_ANALYTICS_READER_PASSWORD: ${PG_ANALYTICS_READER_PASSWORD:-}
@@ -67,7 +67,7 @@ services:
     build:
       context: .
       dockerfile: pipelines/lakehouse/Dockerfile
-    command: [uvicorn, market_analytics.api:app, --host, 0.0.0.0, --port, '8080']
+    command: [uvicorn, main:app, --app-dir, services/analytics, --host, 0.0.0.0, --port, '8080']
     environment:
       PG_HOST: postgres
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
@@ -101,7 +101,7 @@ services:
       start_period: 15s
   auth:
     <<: *commerce
-    command: [uvicorn, market_commerce.auth:app, --host, 0.0.0.0, --port, '8080']
+    command: [uvicorn, main:app, --app-dir, services/auth, --host, 0.0.0.0, --port, '8080']
     environment:
       <<: *commerce-env
       PG_AUTH_PASSWORD: ${PG_AUTH_PASSWORD}
@@ -111,7 +111,7 @@ services:
         condition: service_healthy
   inventory:
     <<: *commerce
-    command: [uvicorn, market_commerce.inventory:app, --host, 0.0.0.0, --port, '8080']
+    command: [uvicorn, main:app, --app-dir, services/inventory, --host, 0.0.0.0, --port, '8080']
     environment:
       <<: *commerce-env
       PG_INVENTORY_PASSWORD: ${PG_INVENTORY_PASSWORD}
@@ -122,7 +122,7 @@ services:
         condition: service_healthy
   payments:
     <<: *commerce
-    command: [uvicorn, market_commerce.payments:app, --host, 0.0.0.0, --port, '8080']
+    command: [uvicorn, main:app, --app-dir, services/payments, --host, 0.0.0.0, --port, '8080']
     environment:
       <<: *commerce-env
       PG_PAYMENTS_PASSWORD: ${PG_PAYMENTS_PASSWORD}
@@ -133,7 +133,7 @@ services:
         condition: service_healthy
   orders:
     <<: *commerce
-    command: [uvicorn, market_commerce.orders:app, --host, 0.0.0.0, --port, '8080']
+    command: [uvicorn, main:app, --app-dir, services/orders, --host, 0.0.0.0, --port, '8080']
     environment:
       <<: *commerce-env
       PG_ORDERS_PASSWORD: ${PG_ORDERS_PASSWORD}
@@ -150,7 +150,7 @@ services:
         condition: service_healthy
   checkout-saga:
     <<: *commerce
-    command: [python, -m, market_commerce.saga]
+    command: [python, workers/checkout-saga/main.py]
     environment:
       <<: *commerce-env
       PG_ORDERS_PASSWORD: ${PG_ORDERS_PASSWORD}
@@ -166,7 +166,7 @@ services:
       start_period: 30s
   outbox-publisher:
     <<: *commerce
-    command: [python, -m, market_commerce.outbox]
+    command: [python, workers/outbox-publisher/main.py]
     environment:
       PG_HOST: postgres
       PG_OUTBOX_PASSWORD: ${PG_OUTBOX_PASSWORD}
@@ -223,7 +223,7 @@ services:
     build:
       context: .
       dockerfile: services/catalog-graphql/Dockerfile
-    command: [python, -m, market_catalog.sync]
+    command: [python, workers/product-sync/main.py]
     environment:
       MONGO_HOST: mongo
       MONGO_CATALOG_SYNC_USER: ${MONGO_CATALOG_SYNC_USER}
@@ -409,7 +409,7 @@ services:
 
   log-retention:
     <<: *commerce
-    command: [python, -m, market_commerce.log_retention]
+    command: [python, workers/log-retention/main.py]
     profiles: [monitoring]
     environment:
       PG_LOG_RETENTION_PASSWORD: ${PG_LOG_RETENTION_PASSWORD:-}

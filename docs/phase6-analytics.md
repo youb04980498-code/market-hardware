@@ -1,5 +1,7 @@
 # Phase 6: local lakehouse analytics
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 Phase 6 adds an optional Spark worker and a read-only FastAPI service to the existing Docker project. It consumes the existing four commerce Kafka topics, retains transport evidence in Delta on MinIO, reconciles historical and current source snapshots, materializes Spark Gold tables and publishes complete serving versions. The React administration page is `/admin/analytics`. No AI, invoicing, notifications or Spark cluster fleet is included.
 
 ```mermaid

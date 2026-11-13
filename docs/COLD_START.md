@@ -1,5 +1,7 @@
 # Cold start from a fresh GitHub clone
 
+**Verified scope (2026-11-13):** a separate empty-volume PostgreSQL/MongoDB/Neo4j project applied all 14 migrations and imported the tracked seed twice with stable counts (20 customers, 72 orders, 140 order lines, 126 stock rows, 67 payments, 42 products, 163 graph edges). The complete PIM/commerce/analytics/browser bootstrap is still unverified.
+
 This guide separates **initialization** from **restart**. It describes the audited bootstrap order for the tracked V3 seed baseline. It does not claim a successful empty-machine execution. See [validation status](#validation-status-and-known-limitations).
 
 Use Windows PowerShell from the repository root. Requirements: Git, Python 3.12, Docker Desktop/WSL2 running Linux containers, Compose with `include` support, internet access and the resources/ports listed in [README](../README.md#prerequisites). No ZIP, private backup, existing PIM configuration or existing `.local` file is required to reconstruct the tracked baseline. Git does not contain later local orders, authored revisions or private credentials.
@@ -239,3 +241,13 @@ Focused checks executed for this documentation change:
 | Secret/diff checks | Tracked-candidate local-secret scan and whitespace checks passed |
 
 No full regression campaign, seed replay, database reset or new stack was run for this documentation change. Remaining unverified: empty-store first boot, fresh PIM seeding/admin creation, full ordered bootstrap, initial analytics on new offsets/checkpoints and capacity/timing on a new Windows machine. Host dependency ranges, some image tags and external downloads also limit long-term reproducibility. No V3 requirements, source product identities/SKUs/prices or business logic were changed.
+
+## Isolated core-store acceptance check
+
+Run `.\.venv\Scripts\python.exe scripts/verify-isolated-core.py` from an initialized development checkout. It creates a unique `market-core-check-*` project with new PostgreSQL, MongoDB and Neo4j volumes and automatically allocated loopback ports. It reads pinned image names from Compose, but never starts production Compose, uses production credentials, or writes the root environment. Readiness is bounded; all 14 core migrations and source validation/import run, then the importer runs again and core record counts must remain stable (42 products, 163 graph relationships).
+
+Private generated credentials, a scoped Compose file and the result are under ignored `.local/market-core-check-*/`. Containers are stopped in `finally`; isolated data is retained for diagnosis. Do not publish that directory. Connection overrides `POSTGRES_PORT`, `MONGO_PORT` and `NEO4J_HTTP_URL` apply only to the Phase 2 importer and default to the original local endpoints.
+
+The manually dispatched GitHub workflow `isolated-core.yml` runs this same check on a fresh runner; remote execution is not claimed until its run succeeds.
+
+This is a **core database** cold-start check, not proof of the complete guide: UnoPim human administration/provisioning, publication, authentication bootstrap, Kafka/Spark, monitoring and browser checkout still need a complete empty-machine run. Keep that limitation visible to reviewers.

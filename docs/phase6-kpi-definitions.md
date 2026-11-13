@@ -1,5 +1,7 @@
 # Phase 6 KPI definitions
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 All money is integer EUR cents. Source currency mismatches stop publication rather than silently converting or summing currencies. Date boundaries are UTC, start inclusive/end exclusive. Payment timestamps are creation-cohort timestamps, not asserted historical capture or refund occurrence times.
 
 | Measure | Definition |

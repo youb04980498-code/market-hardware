@@ -1,5 +1,7 @@
 # Phase 8 backup and isolated recovery
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 ```powershell
 .\.venv\Scripts\python.exe scripts/backup-platform.py
 .\.venv\Scripts\python.exe scripts/backup-platform.py --restore-isolated

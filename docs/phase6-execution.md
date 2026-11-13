@@ -1,5 +1,7 @@
 ﻿# Phase 6 execution report
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 Phase 6 was accepted against the running local Docker stack on 2026-10-23. The source requirements and tracked seed fixtures were not changed.
 
 ## Implemented system

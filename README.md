@@ -189,3 +189,23 @@ PostgreSQL schemas are defined in `data/postgres/schema/migrations/`: four busin
 - [Analytics architecture](docs/phase6-analytics.md), [observability](docs/phase8-observability.md), [backup/recovery](docs/phase8-backup-recovery.md).
 - [EFREI assignment](docs/EFREI-assignment.md), [compliance matrix](docs/phase8-compliance-matrix.md), [recorded Phase 8 results](docs/phase8-final-report.md), [jury demonstrations](docs/phase8-jury-demo.md).
 - [Historical V1 architecture](docs/architecture/MARKET_HARDWARE_ARCHITECTURE.md): V3 and implementation ADRs take precedence.
+
+## Runtime layout
+
+Shared Python packages contain the implementation. Thin V3 entry points are the commands actually launched by Compose; they are intentionally small, not separate copies of business logic. See [ADR 0008](docs/ADR/0008-v3-entrypoints.md).
+
+| V3 entry point | Implementation | Compose service |
+| --- | --- | --- |
+| services/auth/main.py | market_commerce.auth | auth |
+| services/orders/main.py | market_commerce.orders | orders |
+| services/inventory/main.py | market_commerce.inventory | inventory |
+| services/payments/main.py | market_commerce.payments | payments |
+| services/catalog-graphql/main.py | market_catalog.api | catalog-graphql |
+| services/analytics/main.py | market_analytics.api | analytics |
+| workers/product-sync/main.py | market_catalog.sync | product-sync |
+| workers/outbox-publisher/main.py | market_commerce.outbox | outbox-publisher |
+| workers/checkout-saga/main.py | market_commerce.saga | checkout-saga |
+| workers/log-retention/main.py | market_commerce.log_retention | log-retention |
+| pipelines/lakehouse/main.py | market_analytics.worker | analytics-worker |
+
+[Documentation map and unimplemented scaffolds](docs/README.md). Phase reports are historical evidence; current readiness must be measured.

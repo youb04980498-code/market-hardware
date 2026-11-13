@@ -11,6 +11,9 @@ RUN python /app/jars-setup/download_jars.py /app/jars /app/jars-setup/jars.lock.
 COPY market_analytics /app/market_analytics
 COPY market_commerce /app/market_commerce
 COPY data/contracts/events /app/data/contracts/events
+COPY services/analytics /app/services/analytics
+COPY pipelines/lakehouse/main.py /app/pipelines/lakehouse/main.py
 RUN useradd --uid 10003 --create-home analytics
+ENV PYTHONPATH=/app
 USER analytics
-CMD ["python", "-m", "market_analytics.worker"]
+CMD ["python", "-m", "pipelines.lakehouse.main"]

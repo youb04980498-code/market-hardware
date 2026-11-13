@@ -1,5 +1,7 @@
 # Phase 8 resilience
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 Existing durability mechanisms are preserved: local transactions, immutable purchase snapshots, reservation locks/constraints, checkout idempotency, persisted Saga leases/attempts, exponential retry delay capped at 60 seconds, refund/release compensation, Kafka acknowledgement before publication markers and retained Spark checkpoints. HTTP timeouts remain five seconds with a two-second connection bound. The remote helper never adds blind HTTP retries to commands; durable, independently idempotent Saga steps own business retries.
 
 New per-target process-local circuit breakers open after five dependency failures, reject for 15 seconds, admit one HALF_OPEN probe and close on successful recovery. Only transport/5xx dependency failures trip the breaker; business rejections do not. A nonblocking eight-slot semaphore bounds concurrent requests per downstream dependency. Connection limits and database statement/lock timeouts provide further bounds. Circuits intentionally reset on process restart; business recovery remains persisted. These are local-process bulkheads, not a distributed concurrency limit.

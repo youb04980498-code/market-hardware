@@ -1,5 +1,7 @@
 # Phase 2: database schemas and seed data
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 Run from C:\market-hardware with Docker Desktop running:
 
 ```powershell

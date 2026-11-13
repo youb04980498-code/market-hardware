@@ -1,5 +1,7 @@
 # Phase 5: storefront and administration
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 One React application runs locally through the existing Traefik gateway. The repository structure, four business schemas, Phase 1–4 implementations, migrations and source datasets are preserved. No new backend or database migration is introduced.
 
 ## Upstream sources, licenses and audit

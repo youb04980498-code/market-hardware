@@ -1,5 +1,7 @@
 # Phase 6 failure recovery
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 Never delete Delta logs, checkpoint directories, Kafka topics, serving releases or Docker volumes to recover. Restore the failed dependency and restart only analytics-worker. The last complete serving version remains readable. A source/S3 error marks the pipeline ERROR; elapsed verification age also marks data stale. Kafka lag is timestamped independently of source snapshot freshness.
 
 | Failure | Durable behavior and action |

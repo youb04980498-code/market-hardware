@@ -1,5 +1,7 @@
 # Phase 6 architecture audit
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 Audited 2026-10-23, before implementation. Phase 5 commit: dcd6a50. Working tree clean. Existing JUnit reports contain 231 backend regressions, 45 commerce checks, 23 frontend checks and 15 browser checks, all passing. These are reported baseline evidence; the suites must be rerun for Phase 6 acceptance.
 
 ## Actual capabilities

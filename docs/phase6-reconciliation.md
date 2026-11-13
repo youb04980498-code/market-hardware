@@ -1,5 +1,7 @@
 # Phase 6 reconciliation
 
+> Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](README.md) for current setup and validation entry points.
+
 Every new source-content release compares independently calculated Python totals from the same repeatable-read source snapshot against Spark Gold read back from committed Delta. Checks include all orders, paid orders, captured gross, successful/inferred historical refunds, net revenue, all line quantities, captured sold units, product-attributed gross/refund/net, stock quantities/reservations and customer registry count. Every difference must be zero before publishing a pointer. Negative net/product balances or refunds exceeding captures stop publication. Source stock and currency guards reject impossible balances and unsupported currency.
 
 The audit's initial real snapshot contained 172 orders, 137 captured orders and 122 currently paid orders. Captures were 4,155,700 cents, refunds 531,400 cents and net 3,624,300 cents. Source inventory and test history are retained; later tests legitimately add isolated orders/payments/refunds. These are synthetic local figures, not real sales. The execution report records final measured totals and a real quarterly example.

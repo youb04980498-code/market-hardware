@@ -36,14 +36,14 @@ def settings():
 
 def pg(database='market_db', autocommit=False):
     env = settings()
-    return psycopg.connect(host='127.0.0.1', dbname=database,
+    return psycopg.connect(host='127.0.0.1', port=int(env.get('POSTGRES_PORT', '5432')), dbname=database,
                            user=env['POSTGRES_USER'], password=env['POSTGRES_PASSWORD'],
                            connect_timeout=10, autocommit=autocommit, row_factory=dict_row)
 
 
 def mongo():
     env = settings()
-    return MongoClient('127.0.0.1', username=env['MONGO_ROOT_USER'],
+    return MongoClient('127.0.0.1', port=int(env.get('MONGO_PORT', '27017')), username=env['MONGO_ROOT_USER'],
                        password=env['MONGO_ROOT_PASSWORD'], authSource='admin',
                        serverSelectionTimeoutMS=10000, tz_aware=True)
 
@@ -51,7 +51,7 @@ def mongo():
 def graph(statements):
     env = settings()
     with httpx.Client(timeout=60, trust_env=False) as client:
-        response = client.post('http://127.0.0.1:7474/db/neo4j/tx/commit',
+        response = client.post(env.get('NEO4J_HTTP_URL', 'http://127.0.0.1:7474') + '/db/neo4j/tx/commit',
                                auth=('neo4j', env['NEO4J_PASSWORD']),
                                json={'statements': statements})
         response.raise_for_status()
