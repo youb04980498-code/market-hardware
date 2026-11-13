@@ -31,7 +31,7 @@ export default function StoreLayout() {
         <nav aria-label="Navigation principale">
           <NavLink to="/shop">{t("shop")}</NavLink>
           <NavLink to="/pc-builder">
-            PC Builder <span className="mini-tag">Bientôt</span>
+            PC Builder <span className="mini-tag">Prototype</span>
           </NavLink>
           {isStaff(user) && <NavLink to="/admin">Administration</NavLink>}
         </nav>

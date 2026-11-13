@@ -1,0 +1,28 @@
+# Attach ONLY the new API to the retained local platform; no existing service is recreated.
+name: market-recommendations
+services:
+  recommendations:
+    image: market-hardware/recommendations:local
+    build:
+      context: .
+      dockerfile: services/recommendation-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      AUTH_URL: http://auth:8080
+      CATALOG_URL: http://catalog-graphql:8080
+      INVENTORY_URL: http://inventory:8080
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-google/gemma-4-26b-a4b-it:free}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 15s
+    ports: ["127.0.0.1:8091:8080"]
+    networks: [platform]
+networks:
+  platform:
+    external: true
+    name: ${MARKET_DOCKER_NETWORK:-market-hardware_default}

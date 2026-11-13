@@ -1,5 +1,10 @@
 http:
   routers:
+    recommendations:
+      rule: PathPrefix(`/api/ai`) || PathPrefix(`/api/recommendations`)
+      entryPoints: [web]
+      service: recommendations
+      middlewares: [catalog-limit, gateway-rate]
     analytics:
       rule: PathPrefix(`/api/analytics`)
       entryPoints: [web]
@@ -46,6 +51,10 @@ http:
       service: catalogue
       middlewares: [health-path]
   services:
+    recommendations:
+      loadBalancer:
+        servers:
+          - url: http://recommendations:8080
     analytics:
       loadBalancer:
         servers:

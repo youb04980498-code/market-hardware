@@ -90,3 +90,7 @@ The [entry-point map](docs/ARCHITECTURE.md#runtime-map) shows each V3 folder, im
 ## Contributing after the layout change
 
 From the repository root, run `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` to register service-owned Python packages. UI development runs from `ui/`. Rebuild the owned Compose images before restarting; use the unchanged service names and original environments/volumes. See [ADR 0009](docs/ADR/0009-service-owned-layout.md) for old-to-new ownership and validation scope.
+
+## PC Build Solver (optional feature)
+
+The [complete PC configurator](services/recommendation-service/README.md) uses deterministic constraints, live catalogue/stock reads and optional free OpenRouter interpretation. Current published metadata gaps can prevent a verified BOM; see the guide for launch commands and verification limits.
