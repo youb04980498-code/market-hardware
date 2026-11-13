@@ -114,6 +114,14 @@ describe("Status and resource feedback", () => {
   );
   it("shows a definitive declined payment only when complete", () =>
     expect(orderMessage("PAYMENT_FAILED", true)).toContain("Paiement refusé"));
+  it("never presents a lost last unit as a declined card", () => {
+    expect(orderMessage("PAYMENT_FAILED", true, "INVENTORY_REJECTED")).toBe(
+      "Rupture de stock — commande refusée, aucun paiement débité",
+    );
+    expect(orderMessage("PAYMENT_FAILED", true, "PAYMENT_DECLINED")).toContain(
+      "Paiement refusé",
+    );
+  });
   it("shows final success and refund distinctly", () => {
     expect(orderMessage("PAID", true)).toBe("Commande confirmée");
     expect(orderMessage("REFUNDED", true)).toBe("Commande remboursée");

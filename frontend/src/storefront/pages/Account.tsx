@@ -116,7 +116,7 @@ export function OrderDetail() {
         <>
           <section className="panel" aria-live="polite">
             <span className={"pill status-" + o.status}>{o.status}</span>
-            <h2>{orderMessage(o.status, o.complete)}</h2>
+            <h2>{orderMessage(o.status, o.complete, o.saga?.failure_code)}</h2>
             <p>
               Référence serveur #{o.order_id} · {money(o.total_cents)}
             </p>

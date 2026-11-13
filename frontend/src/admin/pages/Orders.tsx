@@ -27,12 +27,14 @@ import {
   type Range,
 } from "../components";
 import type { Order } from "../../types";
+import { isStockRejection } from "../../shared/orderStatus";
 export function Lifecycle({ o }: { o: Order }) {
   const confirmed = ["PAID", "SHIPPED", "DELIVERED"].includes(o.status);
   const step = o.saga?.step;
   const compensated =
     ["CANCELLED", "PAYMENT_FAILED", "REFUNDED"].includes(o.status) &&
     o.complete;
+  const outOfStock = isStockRejection(o.status, o.saga?.failure_code);
   const rows = [
     { title: "Commande créée", note: dateTime(o.created_at), state: "done" },
     {
@@ -41,30 +43,36 @@ export function Lifecycle({ o }: { o: Order }) {
         ? "Allocation confirmée par le statut de commande"
         : o.status === "STOCK_RESERVED"
           ? "Stock réservé"
-          : compensated
-            ? "Historique de réservation non exposé"
-            : "État détaillé non exposé",
+          : outOfStock
+            ? "Rupture : un autre client a obtenu la dernière unité"
+            : compensated
+              ? "Historique de réservation non exposé"
+              : "État détaillé non exposé",
       state:
         confirmed || o.status === "STOCK_RESERVED"
           ? "done"
-          : step === "RESERVE"
-            ? "current"
-            : "",
+          : outOfStock
+            ? "failed"
+            : step === "RESERVE"
+              ? "current"
+              : "",
     },
     {
       title: "Paiement traité",
       note: confirmed
         ? "Capture confirmée"
-        : o.status === "PAYMENT_FAILED"
-          ? "Paiement refusé · commande compensée"
-          : o.status === "REFUNDED"
-            ? "Paiement remboursé"
-            : step === "PAY"
-              ? "Traitement en cours"
-              : "À vérifier dans le paiement canonique",
+        : outOfStock
+          ? "Non tenté · aucun débit (rupture de stock)"
+          : o.status === "PAYMENT_FAILED"
+            ? "Paiement refusé · commande compensée"
+            : o.status === "REFUNDED"
+              ? "Paiement remboursé"
+              : step === "PAY"
+                ? "Traitement en cours"
+                : "À vérifier dans le paiement canonique",
       state: confirmed
         ? "done"
-        : o.status === "PAYMENT_FAILED"
+        : o.status === "PAYMENT_FAILED" && !outOfStock
           ? "failed"
           : step === "PAY"
             ? "current"
