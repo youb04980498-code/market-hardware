@@ -1,5 +1,5 @@
 # log-retention
 
-- Entry: `python workers/log-retention/main.py` with the repository root on PYTHONPATH (set by the image).
-- Implementation: `market_commerce.log_retention`; ownership: market_log_retention; technical monitoring retention only.
-- [Architecture and ownership](../../docs/ARCHITECTURE.md), [operation and recovery](../../docs/OPERATIONS.md).
+Runtime: `python -m log_retention.main`. Actual implementation is under `workers/log-retention/`; the Dockerfile builds this service independently using its pinned dependencies and shared libraries.
+
+Compose identity `log-retention`, API routes, role grants and persistent storage are retained. See [architecture](../../docs/ARCHITECTURE.md) and [operations](../../docs/OPERATIONS.md).

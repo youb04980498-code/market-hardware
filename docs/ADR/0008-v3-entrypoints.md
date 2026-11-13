@@ -1,6 +1,6 @@
 # ADR 0008: executable V3 entry points and shared implementations
 
-Accepted, 2026-11-13.
+Superseded for physical code placement by [ADR 0009](0009-service-owned-layout.md). Historical decision, 2026-11-13.
 
 Compose starts service wrappers with Uvicorn `main:app --app-dir services/<service>`, workers through their main.py scripts, and analytics through `python -m pipelines.lakehouse.main`. Images include these paths and set PYTHONPATH=/app so script execution can resolve shared packages. Exec-form commands preserve signal delivery; wrappers call existing worker main functions without adding subprocesses.
 

@@ -12,6 +12,6 @@ data/mongodb/db
 data/neo4j/data
 
 **/node_modules
-frontend/dist
-frontend/test-results
-frontend/playwright-report
+ui/dist
+ui/test-results
+ui/playwright-report

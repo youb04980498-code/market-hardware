@@ -4,9 +4,9 @@ from uuid import uuid4
 
 import pytest
 
-from market_analytics.events import parse_record
 from market_analytics.model import quarter_bounds, source_totals
 from market_analytics.serving import in_period, report_for_period
+from market_lakehouse.events import parse_record
 
 
 def envelope(**changes):

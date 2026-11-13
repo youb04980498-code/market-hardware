@@ -13,10 +13,6 @@ x-commerce-env: &commerce-env
   INVENTORY_URL: http://inventory:8080
   PAYMENTS_URL: http://payments:8080
 x-commerce: &commerce
-  image: market-hardware/commerce:phase4
-  build:
-    context: .
-    dockerfile: infrastructure/compose/commerce.Dockerfile
   profiles: [commerce]
   restart: unless-stopped
   healthcheck:
@@ -27,12 +23,12 @@ x-commerce: &commerce
     start_period: 30s
 services:
   analytics-worker:
-    profiles: [analytics]
-    image: market-hardware/analytics:phase6
+    image: market-hardware/analytics-worker:local
     build:
       context: .
-      dockerfile: pipelines/lakehouse/Dockerfile
-    command: [python, -m, pipelines.lakehouse.main]
+      dockerfile: data/pipelines/lakehouse/Dockerfile
+    command: ["python", "-m", "market_lakehouse.main"]
+    profiles: [analytics]
     environment:
       PG_HOST: postgres
       PG_ANALYTICS_READER_PASSWORD: ${PG_ANALYTICS_READER_PASSWORD:-}
@@ -62,12 +58,12 @@ services:
       retries: 5
       start_period: 600s
   analytics:
-    profiles: [analytics]
-    image: market-hardware/analytics:phase6
+    image: market-hardware/analytics:local
     build:
       context: .
-      dockerfile: pipelines/lakehouse/Dockerfile
-    command: [uvicorn, main:app, --app-dir, services/analytics, --host, 0.0.0.0, --port, '8080']
+      dockerfile: services/analytics-service/Dockerfile
+    command: ["uvicorn", "analytics_service.main:app", "--host", "0.0.0.0", "--port", "8080"]
+    profiles: [analytics]
     environment:
       PG_HOST: postgres
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
@@ -91,7 +87,7 @@ services:
     profiles: [frontend]
     image: market-hardware/frontend:phase5
     build:
-      context: ./frontend
+      context: ./ui
     restart: unless-stopped
     healthcheck:
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/frontend-health']
@@ -100,8 +96,12 @@ services:
       retries: 5
       start_period: 15s
   auth:
+    image: market-hardware/auth:local
+    build:
+      context: .
+      dockerfile: services/auth-service/Dockerfile
+    command: ["uvicorn", "auth_service.main:app", "--host", "0.0.0.0", "--port", "8080"]
     <<: *commerce
-    command: [uvicorn, main:app, --app-dir, services/auth, --host, 0.0.0.0, --port, '8080']
     environment:
       <<: *commerce-env
       PG_AUTH_PASSWORD: ${PG_AUTH_PASSWORD}
@@ -110,8 +110,12 @@ services:
       postgres:
         condition: service_healthy
   inventory:
+    image: market-hardware/inventory:local
+    build:
+      context: .
+      dockerfile: services/stock-service/Dockerfile
+    command: ["uvicorn", "stock_service.main:app", "--host", "0.0.0.0", "--port", "8080"]
     <<: *commerce
-    command: [uvicorn, main:app, --app-dir, services/inventory, --host, 0.0.0.0, --port, '8080']
     environment:
       <<: *commerce-env
       PG_INVENTORY_PASSWORD: ${PG_INVENTORY_PASSWORD}
@@ -121,8 +125,12 @@ services:
       auth:
         condition: service_healthy
   payments:
+    image: market-hardware/payments:local
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    command: ["uvicorn", "payment_service.main:app", "--host", "0.0.0.0", "--port", "8080"]
     <<: *commerce
-    command: [uvicorn, main:app, --app-dir, services/payments, --host, 0.0.0.0, --port, '8080']
     environment:
       <<: *commerce-env
       PG_PAYMENTS_PASSWORD: ${PG_PAYMENTS_PASSWORD}
@@ -132,8 +140,12 @@ services:
       auth:
         condition: service_healthy
   orders:
+    image: market-hardware/orders:local
+    build:
+      context: .
+      dockerfile: services/orders-service/Dockerfile
+    command: ["uvicorn", "orders_service.main:app", "--host", "0.0.0.0", "--port", "8080"]
     <<: *commerce
-    command: [uvicorn, main:app, --app-dir, services/orders, --host, 0.0.0.0, --port, '8080']
     environment:
       <<: *commerce-env
       PG_ORDERS_PASSWORD: ${PG_ORDERS_PASSWORD}
@@ -149,8 +161,12 @@ services:
       catalog-graphql:
         condition: service_healthy
   checkout-saga:
+    image: market-hardware/checkout-saga:local
+    build:
+      context: .
+      dockerfile: workers/checkout-saga/Dockerfile
+    command: ["python", "-m", "checkout_saga.main"]
     <<: *commerce
-    command: [python, workers/checkout-saga/main.py]
     environment:
       <<: *commerce-env
       PG_ORDERS_PASSWORD: ${PG_ORDERS_PASSWORD}
@@ -165,8 +181,12 @@ services:
       retries: 5
       start_period: 30s
   outbox-publisher:
+    image: market-hardware/outbox-publisher:local
+    build:
+      context: .
+      dockerfile: workers/outbox-publisher/Dockerfile
+    command: ["python", "-m", "outbox_publisher.main"]
     <<: *commerce
-    command: [python, workers/outbox-publisher/main.py]
     environment:
       PG_HOST: postgres
       PG_OUTBOX_PASSWORD: ${PG_OUTBOX_PASSWORD}
@@ -182,7 +202,7 @@ services:
         - python
         - -c
         - >-
-          from market_commerce.common import connection;
+          from market_common.common import connection;
           from datetime import datetime,UTC;
           c=connection('outbox');
           s=c.execute("SELECT checked_at FROM monitoring.worker_status WHERE worker_name='outbox'").fetchone();
@@ -192,11 +212,12 @@ services:
       retries: 5
       start_period: 30s
   catalog-graphql:
-    profiles: [catalog, commerce]
-    image: market-hardware/catalog:phase3
+    image: market-hardware/catalog-graphql:local
     build:
       context: .
-      dockerfile: services/catalog-graphql/Dockerfile
+      dockerfile: services/catalog-service/Dockerfile
+    command: ["uvicorn", "market_catalog.api:app", "--host", "0.0.0.0", "--port", "8080"]
+    profiles: [catalog, commerce]
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       MONGO_HOST: mongo
@@ -218,12 +239,12 @@ services:
       start_period: 30s
     restart: unless-stopped
   product-sync:
-    profiles: [catalog]
-    image: market-hardware/catalog:phase3
+    image: market-hardware/product-sync:local
     build:
       context: .
-      dockerfile: services/catalog-graphql/Dockerfile
-    command: [python, workers/product-sync/main.py]
+      dockerfile: workers/product-sync/Dockerfile
+    command: ["python", "-m", "product_sync.main"]
+    profiles: [catalog]
     environment:
       MONGO_HOST: mongo
       MONGO_CATALOG_SYNC_USER: ${MONGO_CATALOG_SYNC_USER}
@@ -262,7 +283,7 @@ services:
     ports:
       - "127.0.0.1:8080:80"
     volumes:
-      - ./infrastructure/traefik/catalog.yml:/etc/traefik/catalog.yml:ro
+      - ./gateway/traefik/catalog.yml:/etc/traefik/catalog.yml:ro
     depends_on:
       catalog-graphql:
         condition: service_healthy
@@ -386,8 +407,8 @@ services:
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
-      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./infrastructure/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
       - promdata:/prometheus
     restart: unless-stopped
 
@@ -401,15 +422,19 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - grafanadata:/var/lib/grafana
-      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
     restart: unless-stopped
 
   log-retention:
+    image: market-hardware/log-retention:local
+    build:
+      context: .
+      dockerfile: workers/log-retention/Dockerfile
+    command: ["python", "-m", "log_retention.main"]
     <<: *commerce
-    command: [python, workers/log-retention/main.py]
     profiles: [monitoring]
     environment:
       PG_LOG_RETENTION_PASSWORD: ${PG_LOG_RETENTION_PASSWORD:-}
@@ -420,7 +445,7 @@ services:
     profiles: [monitoring]
     command: ['--config.file=/etc/alertmanager/alertmanager.yml','--storage.path=/alertmanager','--data.retention=120h']
     volumes:
-      - ./infrastructure/prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertdata:/alertmanager
     ports: ['127.0.0.1:9093:9093']
     restart: unless-stopped
@@ -428,7 +453,7 @@ services:
     image: otel/opentelemetry-collector-contrib:0.120.0
     profiles: [monitoring]
     command: ['--config=/etc/otelcol/config.yml']
-    volumes: ['./infrastructure/otel/collector.yml:/etc/otelcol/config.yml:ro']
+    volumes: ['./observability/otel/collector.yml:/etc/otelcol/config.yml:ro']
     restart: unless-stopped
   jaeger-storage-init:
     image: postgres:16-alpine

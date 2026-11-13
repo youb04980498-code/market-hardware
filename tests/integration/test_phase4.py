@@ -19,8 +19,8 @@ from confluent_kafka import Consumer
 from dotenv import dotenv_values
 
 from data.seeds.phase2 import pg
-from market_commerce.common import ROOT, connection, fingerprint, now
-from market_commerce.outbox import Publisher, consume_once
+from market_common.common import ROOT, connection, fingerprint, now
+from outbox_publisher.main import Publisher, consume_once
 
 BASE = 'http://127.0.0.1:8080'
 
@@ -383,7 +383,7 @@ def test_cancel_ambiguous_captured_payment_reconciles_before_refund(commerce):
 
 
 def test_live_pim_price_change_preserves_purchase_snapshot(commerce):
-    from market_catalog.pim import UnoPim, approved
+    from product_sync.pim import UnoPim, approved
     order, _, _ = checkout(commerce)
     order = wait_order(commerce, order['order_id'], 'PAID')
     frozen = order['items'][0]['unit_price_cents']
@@ -398,7 +398,7 @@ def test_live_pim_price_change_preserves_purchase_snapshot(commerce):
             'mh_source_version': 'phase4-price-verification-' + str(version), 'mh_publication_version': str(version),
             'mh_approval_status': 'DRAFT', 'mh_approved_hash': ''})
         pim.approve('MH-CPU-1001')
-        docker('run', '--rm', '--no-deps', 'product-sync', 'python', '-m', 'market_catalog.sync', '--once')
+        docker('run', '--rm', '--no-deps', 'product-sync', 'python', '-m', 'product_sync.main', '--once')
 
     try:
         publish_price(original['price_cents'] + 100)
@@ -519,8 +519,8 @@ def test_two_publishers_claim_once():
 def test_outbox_envelopes_match_versioned_contract():
     from jsonschema import Draft202012Validator, FormatChecker
 
-    from market_commerce.outbox import envelope
-    schema = json.loads((ROOT / 'data/contracts/events/market.commerce.v1.schema.json').read_text())
+    from outbox_publisher.main import envelope
+    schema = json.loads((ROOT / 'contracts/events/market.commerce.v1.schema.json').read_text())
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     with pg() as conn:
         for owner in ['auth', 'orders', 'inventory', 'payments']:
@@ -533,7 +533,7 @@ def test_outbox_envelopes_match_versioned_contract():
 def test_crash_after_kafka_ack_redelivers_and_inbox_deduplicates():
     eid = new_event()
     docker('run', '--rm', '--no-deps', '-e', 'KAFKA_ENABLED=1', 'outbox-publisher', 'python', '-m',
-        'market_commerce.outbox', '--once', '--schema', 'auth', '--event-id', str(eid), '--crash-after-ack', expected=74)
+        'outbox_publisher.main', '--once', '--schema', 'auth', '--event-id', str(eid), '--crash-after-ack', expected=74)
     row = event_row(eid)
     assert row['published_at'] is None and row['claim_owner']
     assert Publisher(enabled=True).claim('auth', eid) is None

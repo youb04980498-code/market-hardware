@@ -5,7 +5,7 @@ import json
 import pytest
 
 from market_catalog.graph import candidates, valid_pair
-from market_catalog.pim import ROOT, PimError, approved, digest, to_document, validate
+from product_sync.pim import ROOT, PimError, approved, digest, to_document, validate
 
 FIXTURES = json.loads((ROOT / 'data/catalog/mongodb_products.json').read_text())
 PRODUCTS = {p['product_id']: p for p in FIXTURES}

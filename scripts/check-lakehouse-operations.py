@@ -11,8 +11,8 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 from delta.tables import DeltaTable
 from pyspark.sql import functions as F
 
-from market_analytics.alerts import windowed_orders
-from market_analytics.spark import path, session
+from market_lakehouse.alerts import windowed_orders
+from market_lakehouse.spark import path, session
 
 
 def main():

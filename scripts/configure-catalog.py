@@ -10,7 +10,7 @@ from pymongo import MongoClient
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from market_catalog.pim import UnoPim
+from product_sync.pim import UnoPim
 
 
 def main():

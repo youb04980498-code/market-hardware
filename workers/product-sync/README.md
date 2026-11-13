@@ -1,5 +1,5 @@
 # product-sync
 
-- Entry: `python workers/product-sync/main.py` with the repository root on PYTHONPATH (set by the image).
-- Implementation: `market_catalog.sync`; ownership: approved catalogue publication to MongoDB/Neo4j.
-- [Architecture and ownership](../../docs/ARCHITECTURE.md), [operation and recovery](../../docs/OPERATIONS.md).
+Runtime: `python -m product_sync.main`. Actual implementation is under `workers/product-sync/`; the Dockerfile builds this service independently using its pinned dependencies and shared libraries.
+
+Compose identity `product-sync`, API routes, role grants and persistent storage are retained. See [architecture](../../docs/ARCHITECTURE.md) and [operations](../../docs/OPERATIONS.md).

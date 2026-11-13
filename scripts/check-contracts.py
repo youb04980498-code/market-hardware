@@ -8,11 +8,14 @@ sys.path.insert(0, str(ROOT))
 
 
 def main(write=False):
-    from market_analytics import api
+    from analytics_service import main as api
+    from auth_service import main as auth
     from market_catalog import api as catalog
-    from market_commerce import auth, inventory, orders, payments
+    from orders_service import main as orders
+    from payment_service import main as payments
+    from stock_service import main as inventory
     for name, module in [('auth', auth), ('inventory', inventory), ('orders', orders), ('payments', payments), ('analytics', api), ('catalog-operations', catalog)]:
-        path = ROOT / 'data/contracts/openapi' / (name + '.v1.json')
+        path = ROOT / 'contracts/openapi' / (name + '.v1.json')
         generated = module.app.openapi()
         if write:
             path.write_text(json.dumps(generated, indent=2) + '\n', encoding='utf-8')

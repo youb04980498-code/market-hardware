@@ -11,7 +11,7 @@ Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, 
 | First installation | [Cold start](docs/COLD_START.md) |
 | Service layout, schemas and data flows | [Architecture](docs/ARCHITECTURE.md) |
 | Restart, verify, monitor, back up or recover | [Operations](docs/OPERATIONS.md) |
-| Requirements and design decisions | [V3 specification](docs/MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), [ADRs](docs/ADR/) |
+| Requirements and design decisions | [V3 specification](docs/MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), [ADRs](docs/ADR) |
 | Historical implementation evidence | [Archive](docs/archive/README.md) |
 
 [Documentation index and reserved scaffolds](docs/README.md). [Contributor instructions](AGENTS.md).
@@ -72,14 +72,21 @@ Use [the retained-state stop/restart procedure](docs/OPERATIONS.md#restart-and-s
 
 | Directory | Purpose |
 | --- | --- |
-| services/, workers/, pipelines/ | Executable V3 entry points, image inputs and pipeline tools |
-| market_commerce/, market_catalog/, market_analytics/ | Shared implementation packages |
-| data/ | Fixtures, contracts, schemas, migrations and seed import |
-| frontend/ | React storefront/admin, Nginx and browser tests |
-| infrastructure/ | Compose, PIM include, gateway, monitoring and tracing |
+| services/, workers/ | Actual API and worker implementations, dependencies and Dockerfiles |
+| libs/ | Shared utilities and analytics domain helpers |
+| contracts/ | OpenAPI, GraphQL and event contracts |
+| data/ | Schemas, migrations, fixtures, seeds and Spark/lakehouse pipelines |
+| ui/ | React storefront/admin, Nginx and browser tests |
+| infrastructure/ | UnoPim, MinIO build and third-party infrastructure |
+| gateway/, observability/ | Traefik routes, metrics, dashboards, alerts and tracing |
+| ci/, .github/workflows/ | CI documentation and executable GitHub Actions |
 | scripts/, tests/ | Setup, operational tooling and automated checks |
 | docs/ | Canonical guides, requirements, ADRs and historical archive |
 
 ## Runtime layout
 
-The [entry-point map](docs/ARCHITECTURE.md#runtime-map) shows each V3 folder, implementation package and Compose service. Runtime folders are intentionally thin; ownership is enforced through schema roles and public API boundaries.
+The [entry-point map](docs/ARCHITECTURE.md#runtime-map) shows each V3 folder, implementation package and Compose service. Service and worker folders contain their actual implementation; shared utilities live under libs/. Ownership remains enforced through schema roles and public API boundaries.
+
+## Contributing after the layout change
+
+From the repository root, run `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` to register service-owned Python packages. UI development runs from `ui/`. Rebuild the owned Compose images before restarting; use the unchanged service names and original environments/volumes. See [ADR 0009](docs/ADR/0009-service-owned-layout.md) for old-to-new ownership and validation scope.

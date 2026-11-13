@@ -86,7 +86,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Source fixture validation failed' }
 if ($LASTEXITCODE -ne 0) { throw 'Database migrations/import failed' }
 ```
 
-The runner creates the database if missing, applies checksum-verified SQL migrations from `data/postgres/schema/migrations/` in version order, creates restricted schema logins and maps source CSVs to actual tables. It loads roles, disabled fixture users, customers, orders/lines, warehouses/stock/reservations, payments/invoices, technical logs and selected historical outbox events. It does not replay every synthetic Kafka scenario as business history.
+The runner creates the database if missing, applies checksum-verified SQL migrations from `data/migrations/postgres/` in version order, creates restricted schema logins and maps source CSVs to actual tables. It loads roles, disabled fixture users, customers, orders/lines, warehouses/stock/reservations, payments/invoices, technical logs and selected historical outbox events. It does not replay every synthetic Kafka scenario as business history.
 
 Exactly four business schemas are used: `auth`, `orders`, `inventory`, `payments`. `monitoring` is technical. MongoDB `market_catalog.products` receives its validator, indexes and stable numeric IDs/prices; Neo4j receives constraints, nodes and only the supplied compatibility edges/provenance. Reimports preserve existing records and fail on conflicting source identities; they are not resets. Do not routinely reimport after product ownership transfers to PIM.
 
@@ -170,7 +170,7 @@ Inspect persisted initialization using these read-only host commands:
 .\.venv\Scripts\python.exe -c "from data.seeds.phase2 import pg; c=pg(); print(c.execute('SELECT schema_name FROM information_schema.schemata ORDER BY schema_name').fetchall()); print(c.execute('SELECT version FROM monitoring.schema_migrations ORDER BY version').fetchall()); print(c.execute('SELECT count(*) AS warehouses FROM inventory.warehouses').fetchone()); print(c.execute('SELECT count(*) AS stock_rows FROM inventory.stock').fetchone()); c.close()"
 .\.venv\Scripts\python.exe -c "from data.seeds.phase2 import mongo; c=mongo(); print('products',c.market_catalog.products.count_documents({})); print('ready active',c.market_catalog.products.count_documents({'active':True,'sync_state':'READY'})); print('validator',bool(c.market_catalog.command('listCollections',filter={'name':'products'})['cursor']['firstBatch'][0]['options'].get('validator'))); print('indexes',list(c.market_catalog.products.index_information())); c.close()"
 .\.venv\Scripts\python.exe -c "from data.seeds.phase2 import query; print(query('MATCH (p:Product) RETURN count(p) AS products')); print(query('MATCH (:Product)-[r:COMPATIBLE]->(:Product) RETURN count(r) AS relationships'))"
-.\.venv\Scripts\python.exe -c "from market_catalog.pim import UnoPim; p=UnoPim(); print('PIM products',sum(1 for x in p.products())); p.close()"
+.\.venv\Scripts\python.exe -c "from product_sync.pim import UnoPim; p=UnoPim(); print('PIM products',sum(1 for x in p.products())); p.close()"
 .\.venv\Scripts\python.exe -c "from market_analytics.config import connect,s3,bucket; c=connect('api'); print(c.execute('SELECT state,last_success_at FROM pipeline_status').fetchall()); print(c.execute('SELECT release_id FROM current_release').fetchall()); c.close(); r=s3().list_objects_v2(Bucket=bucket(),Delimiter='/'); print('lake prefixes',[p['Prefix'] for p in r.get('CommonPrefixes',[])])"
 ```
 

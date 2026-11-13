@@ -98,7 +98,7 @@ def migrate(connection):
         connection.execute('CREATE SCHEMA IF NOT EXISTS monitoring')
         connection.execute('''CREATE TABLE IF NOT EXISTS monitoring.schema_migrations
             (version text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())''')
-    for path in sorted((DATA / 'postgres/schema/migrations').glob('*.sql')):
+    for path in sorted((DATA / 'migrations/postgres').glob('*.sql')):
         content = path.read_text(encoding='utf-8')
         checksum = hashlib.sha256(content.encode()).hexdigest()
         with connection.transaction():
@@ -179,12 +179,12 @@ def graph_data():
 
 def configure_catalog(client):
     database = client.market_catalog
-    validator = read_json('mongodb/schema/products.validator.json')
+    validator = read_json('schemas/mongodb/products.validator.json')
     if 'products' not in database.list_collection_names():
         database.create_collection('products', validator=validator, validationLevel='strict', validationAction='error')
     else:
         database.command('collMod', 'products', validator=validator, validationLevel='strict', validationAction='error')
-    for index in read_json('mongodb/schema/products.indexes.json'):
+    for index in read_json('schemas/mongodb/products.indexes.json'):
         database.products.create_index(index['keys'], name=index['name'], unique=index.get('unique', False))
 
 
@@ -323,9 +323,9 @@ def seed(connection):
         configure_catalog(client)
         for document in products():
             client.market_catalog.products.update_one({'product_id': document['product_id']}, {'$setOnInsert': document}, upsert=True)
-    schema_statements = [part.strip() for part in (DATA / 'neo4j/schema.cypher').read_text().split(';') if part.strip()]
+    schema_statements = [part.strip() for part in (DATA / 'schemas/neo4j/schema.cypher').read_text().split(';') if part.strip()]
     graph([{'statement': statement} for statement in schema_statements])
-    statements = [part.strip() for part in (DATA / 'neo4j/import_v3.cypher').read_text().split(';') if part.strip()]
+    statements = [part.strip() for part in (DATA / 'schemas/neo4j/import_v3.cypher').read_text().split(';') if part.strip()]
     graph([{'statement': statement, 'parameters': {'nodes': nodes, 'edges': edges}} for statement in statements])
     print('Seed import completed without overwriting existing records.', flush=True)
 

@@ -15,8 +15,8 @@ from pymongo.errors import OperationFailure
 
 from market_catalog import graph
 from market_catalog.config import ROOT, mongo
-from market_catalog.pim import UnoPim, approved
-from market_catalog.sync import StalePublication, Worker
+from product_sync.main import StalePublication, Worker
+from product_sync.pim import UnoPim, approved
 
 SKU = 'MH-PHASE3-VERIFY-900001'
 
@@ -57,7 +57,7 @@ def container_sync():
             if delay > 0:
                 time.sleep(min(delay + 0.05, 5))
     result = subprocess.run(['docker', 'compose', '--profile', 'catalog', 'run', '--rm', '--no-deps',
-        'product-sync', 'python', '-m', 'market_catalog.sync', '--once'], cwd=ROOT,
+        'product-sync', 'python', '-m', 'product_sync.main', '--once'], cwd=ROOT,
         check=False, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr[-3000:]
 

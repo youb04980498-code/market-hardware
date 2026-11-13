@@ -1,0 +1,3 @@
+# Third-party infrastructure
+
+UnoPim owns infrastructure/unopim/ and its private environment; MinIO has its pinned-source build under infrastructure/minio/. PostgreSQL, MongoDB, Neo4j, Kafka and Redis use their pinned/configured root Compose services rather than duplicate empty configuration folders. Their service identities and named volumes are retained. Database schemas, migrations and fixtures belong under data/, not container volumes. Gateway routes live under gateway/; monitoring/tracing configuration under observability/. Each custom API/worker now has its own Dockerfile under services/, workers/ or data/pipelines/lakehouse/.

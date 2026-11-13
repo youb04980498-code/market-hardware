@@ -17,7 +17,7 @@ for ($attempt=0; $attempt -lt 30; $attempt++) {
 if (-not $storageReady) { throw 'MinIO S3 readiness failed.' }
 & .\.venv\Scripts\python.exe scripts/configure-analytics.py
 if ($LASTEXITCODE -ne 0) { throw 'Analytics provisioning failed.' }
-& docker compose --profile analytics build analytics-worker
+& docker compose --profile analytics build analytics-worker analytics
 if ($LASTEXITCODE -ne 0) { throw 'Analytics image build failed.' }
 & docker compose --profile analytics up -d --no-deps --wait --wait-timeout 900 analytics-worker analytics
 if ($LASTEXITCODE -ne 0) { throw 'Analytics readiness failed; inspect analytics-worker logs.' }

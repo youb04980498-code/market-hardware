@@ -1,5 +1,5 @@
 # checkout-saga
 
-- Entry: `python workers/checkout-saga/main.py` with the repository root on PYTHONPATH (set by the image).
-- Implementation: `market_commerce.saga`; ownership: market_orders_api; orders schema only.
-- [Architecture and ownership](../../docs/ARCHITECTURE.md), [operation and recovery](../../docs/OPERATIONS.md).
+Runtime: `python -m checkout_saga.main`. Actual implementation is under `workers/checkout-saga/`; the Dockerfile builds this service independently using its pinned dependencies and shared libraries.
+
+Compose identity `checkout-saga`, API routes, role grants and persistent storage are retained. See [architecture](../../docs/ARCHITECTURE.md) and [operations](../../docs/OPERATIONS.md).

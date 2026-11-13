@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from market_catalog.pim import UnoPim
+from product_sync.pim import UnoPim
 
 parser = argparse.ArgumentParser()
 parser.add_argument('sku')

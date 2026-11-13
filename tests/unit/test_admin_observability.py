@@ -2,7 +2,7 @@
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.testclient import TestClient
 
-from market_analytics.operations import register, trace_summary
+from analytics_service.operations import register, trace_summary
 
 
 def test_trace_summary_excludes_sensitive_attributes():

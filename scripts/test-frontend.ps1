@@ -6,7 +6,7 @@ if (-not $SkipBackend) {
     & powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-commerce.ps1
     if ($LASTEXITCODE -ne 0) { throw 'Backend regression checks failed.' }
 }
-Push-Location frontend
+Push-Location ui
 try {
     & npm.cmd ci --ignore-scripts
     if ($LASTEXITCODE -ne 0) { throw 'Frontend dependency install failed.' }

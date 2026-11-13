@@ -3,7 +3,7 @@ from pyspark.sql import functions as F
 
 from market_analytics.config import connect
 from market_analytics.model import KEYS, SCHEMAS, build_gold
-from market_analytics.spark import path, session
+from market_lakehouse.spark import path, session
 
 
 def main():

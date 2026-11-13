@@ -1,5 +1,5 @@
 # outbox-publisher
 
-- Entry: `python workers/outbox-publisher/main.py` with the repository root on PYTHONPATH (set by the image).
-- Implementation: `market_commerce.outbox`; ownership: market_outbox_worker; delivery columns only; Kafka acknowledgements required.
-- [Architecture and ownership](../../docs/ARCHITECTURE.md), [operation and recovery](../../docs/OPERATIONS.md).
+Runtime: `python -m outbox_publisher.main`. Actual implementation is under `workers/outbox-publisher/`; the Dockerfile builds this service independently using its pinned dependencies and shared libraries.
+
+Compose identity `outbox-publisher`, API routes, role grants and persistent storage are retained. See [architecture](../../docs/ARCHITECTURE.md) and [operations](../../docs/OPERATIONS.md).

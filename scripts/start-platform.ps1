@@ -6,7 +6,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Persistent stores unavailable' }
 if ($LASTEXITCODE -ne 0) { throw 'Operations migration failed' }
 & .\.venv\Scripts\python.exe scripts\configure-analytics.py
 if ($LASTEXITCODE -ne 0) { throw 'Analytics migration failed' }
-docker compose build auth catalog-graphql analytics frontend
+docker compose build auth inventory payments orders checkout-saga outbox-publisher log-retention catalog-graphql analytics frontend product-sync analytics-worker
 if ($LASTEXITCODE -ne 0) { throw 'Platform build failed' }
 docker compose --profile catalog --profile commerce --profile streaming --profile analytics --profile frontend --profile monitoring up -d --wait --wait-timeout 600
 if ($LASTEXITCODE -ne 0) { throw 'Platform readiness failed; inspect docker compose ps and logs' }

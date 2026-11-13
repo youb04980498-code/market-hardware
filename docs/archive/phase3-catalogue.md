@@ -100,7 +100,7 @@ Endpoint: http://localhost:8080/graphql through Traefik. Dependency readiness: h
 }
 ```
 
-product also accepts productId for the V3 example contract; supply exactly one of id/productId. Products and lookups default to active only; includeInactive:true explicitly includes inactive projections. Pagination sorts by product_id and caps pageSize at 100. Search uses MongoDB text indexes; category/brand/price filters have compound indexes. Categories/brands use all matching active projections, not just one page. GraphQL IDs are strings carrying positive 64-bit business IDs. Attributes use the typed JSON scalar to preserve category-specific structured specifications. The exported schema is data/contracts/catalog.graphql. Traefik limits request bodies; GraphQL limits nesting and masks dependency errors.
+product also accepts productId for the V3 example contract; supply exactly one of id/productId. Products and lookups default to active only; includeInactive:true explicitly includes inactive projections. Pagination sorts by product_id and caps pageSize at 100. Search uses MongoDB text indexes; category/brand/price filters have compound indexes. Categories/brands use all matching active projections, not just one page. GraphQL IDs are strings carrying positive 64-bit business IDs. Attributes use the typed JSON scalar to preserve category-specific structured specifications. The exported schema is data/contracts/graphql/catalog.graphql. Traefik limits request bodies; GraphQL limits nesting and masks dependency errors.
 
 ## Verification and retained test data
 
