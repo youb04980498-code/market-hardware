@@ -243,6 +243,26 @@ class UnoPim:
             'status': document['active'], 'parent': None, 'additional': None,
             'values': {'common': common, 'categories': ['mh_' + document['category'].lower()]}})
 
+    def import_volume(self, limit=None, progress=None, path=None):
+        """Author the generated volume catalogue (data/volume) in UnoPim and approve each revision.
+
+        Same path as import_seed: product-sync then publishes approved revisions to MongoDB/Neo4j.
+        Existing SKUs are skipped, so an interrupted import can be restarted."""
+        path = path or ROOT / 'data/volume/generated/catalog/products.json'
+        documents = json.loads(path.read_text(encoding='utf-8'))[:limit]
+        created = skipped = 0
+        for index, source in enumerate(documents, 1):
+            document = validate(dict(source, source_system='UnoPim', source_revision=1, description=''))
+            if self.product(document['sku']) is None:
+                self.create(document)
+                self.approve(document['sku'], preserve_timestamp=True)
+                created += 1
+            else:
+                skipped += 1
+            if progress:
+                progress(index, len(documents), created, skipped)
+        return created, skipped
+
     def import_seed(self):
         catalogue = {p['product_id']: p for p in json.loads((ROOT / 'data/catalog/mongodb_products.json').read_text())}
         with (ROOT / 'data/pim/products_import.csv').open(encoding='utf-8-sig', newline='') as stream:

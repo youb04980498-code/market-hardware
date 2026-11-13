@@ -45,3 +45,7 @@ metastore_db/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Volume dataset: regenerated deterministically by data/volume/generate.py
+data/volume/generated/
+data/volume/reports/

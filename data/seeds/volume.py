@@ -1,0 +1,330 @@
+"""Load the generated volume dataset (data/volume/generated) into the platform.
+
+Targets
+  bench  isolated PostgreSQL database `market_volume` (same migrations, no catalogue).
+         Safe for performance work: the application, its tests and its data are untouched.
+  main   the application: commerce history and stock in market_db, catalogue authored in UnoPim
+         and approved, then published to MongoDB/Neo4j by the product-sync worker (ADR 0002).
+
+Every SQL batch runs in its own transaction, so an interrupted load can simply be restarted.
+Rows already present are skipped (identifiers are fixed by the generator).
+
+Usage (repository root):
+    python data/seeds/volume.py load --target bench
+    python data/seeds/volume.py load --target main
+    python data/seeds/volume.py verify --target main
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+import time
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import psycopg
+from psycopg import sql
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import phase2 as db  # reuse connection helpers and conventions of the tracked seed importer
+
+ROOT = db.ROOT
+GENERATED = ROOT / 'data/volume/generated'
+LOCK = 734629206
+DATABASES = {'bench': 'market_volume', 'main': 'market_db'}
+
+ORDER_COLUMNS = ['order_id', 'customer_id', 'status', 'total_cents', 'currency', 'created_at', 'updated_at']
+ITEM_COLUMNS = ['order_item_id', 'order_id', 'product_id', 'quantity', 'unit_price_cents', 'sku', 'product_name',
+                'currency', 'publication_version', 'warehouse_id']
+PAYMENT_COLUMNS = ['payment_id', 'order_id', 'amount_cents', 'status', 'method', 'idempotency_key', 'currency',
+                   'simulation', 'attempts', 'created_at']
+INVOICE_COLUMNS = ['invoice_id', 'order_id', 'payment_id', 'invoice_number', 'issued_at', 'total_cents',
+                   'pdf_object_key', 'status']
+STAGES = {
+    'warehouses': ('inventory.warehouses', ['warehouse_id', 'name', 'city', 'capacity_units', 'classification']),
+    'stock': ('inventory.stock', ['product_id', 'warehouse_id', 'quantity', 'reserved_quantity']),
+    'customers': ('orders.customers', ['customer_id', 'first_name', 'last_name', 'email', 'created_at']),
+    'orders': ('orders.orders', ORDER_COLUMNS),
+    'order_items': ('orders.order_items', ITEM_COLUMNS),
+    'payments': ('payments.payments', PAYMENT_COLUMNS),
+    'invoices': ('payments.invoices', INVOICE_COLUMNS),
+}
+
+
+def manifest() -> dict:
+    path = GENERATED / 'manifest.json'
+    if not path.exists():
+        raise SystemExit('No generated dataset. Run: python data/volume/generate.py')
+    data = json.loads(path.read_text(encoding='utf-8'))
+    for relative, expected in data['files'].items():
+        if hashlib.sha256((GENERATED / relative).read_bytes()).hexdigest() != expected:
+            raise SystemExit('Generated file changed since generation: ' + relative)
+    return data
+
+
+def connect(target: str, autocommit: bool = False) -> psycopg.Connection:
+    return db.pg(DATABASES[target], autocommit=autocommit)
+
+
+def prepare_bench() -> None:
+    """Create market_volume and apply the tracked migrations (no service logins, no .env changes)."""
+    with db.pg('postgres', autocommit=True) as admin:
+        if not admin.execute("SELECT 1 FROM pg_database WHERE datname='market_volume'").fetchone():
+            admin.execute('CREATE DATABASE market_volume')
+    with connect('bench', autocommit=True) as connection:
+        apply_migrations(connection)
+
+
+def apply_migrations(connection) -> None:
+    with connection.transaction():
+        connection.execute('CREATE SCHEMA IF NOT EXISTS monitoring')
+        connection.execute('''CREATE TABLE IF NOT EXISTS monitoring.schema_migrations
+            (version text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())''')
+    for path in sorted((ROOT / 'data/migrations/postgres').glob('*.sql')):
+        content = path.read_text(encoding='utf-8')
+        checksum = hashlib.sha256(content.encode()).hexdigest()
+        with connection.transaction():
+            previous = connection.execute('SELECT checksum FROM monitoring.schema_migrations WHERE version=%s',
+                                          (path.name,)).fetchone()
+            if previous:
+                if previous['checksum'] != checksum:
+                    raise RuntimeError('Applied migration changed: ' + path.name)
+                continue
+            connection.execute(content)
+            connection.execute('INSERT INTO monitoring.schema_migrations(version,checksum) VALUES(%s,%s)', (path.name, checksum))
+        print('  migration ' + path.name, flush=True)
+
+
+def stage(connection, name: str) -> int:
+    """COPY one generated CSV into a session temp table shaped like its target."""
+    table, columns = STAGES[name]
+    schema, relation = table.split('.')
+    temp = 'stage_' + name
+    connection.execute(sql.SQL('CREATE TEMP TABLE IF NOT EXISTS {} (LIKE {}.{} INCLUDING DEFAULTS)').format(
+        sql.Identifier(temp), sql.Identifier(schema), sql.Identifier(relation)))
+    connection.execute(sql.SQL('TRUNCATE {}').format(sql.Identifier(temp)))
+    statement = sql.SQL('COPY {} ({}) FROM STDIN WITH (FORMAT csv, HEADER true)').format(
+        sql.Identifier(temp), sql.SQL(',').join(map(sql.Identifier, columns)))
+    with connection.cursor().copy(statement) as copy, (GENERATED / f'postgres/{name}.csv').open('rb') as source:
+        while chunk := source.read(1 << 20):
+            copy.write(chunk)
+    return connection.execute(sql.SQL('SELECT count(*) AS n FROM {}').format(sql.Identifier(temp))).fetchone()['n']
+
+
+def insert_missing(connection, name: str, key: str, where: sql.Composable | None = None) -> int:
+    where = where if where is not None else sql.SQL('true')
+    table, columns = STAGES[name]
+    schema, relation = table.split('.')
+    cols = sql.SQL(',').join(map(sql.Identifier, columns))
+    statement = sql.SQL('''INSERT INTO {}.{} ({cols}) SELECT {cols} FROM {} s
+        WHERE {} AND NOT EXISTS (SELECT 1 FROM {}.{} t WHERE t.{key}=s.{key}) ORDER BY s.{key}''').format(
+        sql.Identifier(schema), sql.Identifier(relation), sql.Identifier('stage_' + name), where,
+        sql.Identifier(schema), sql.Identifier(relation), cols=cols, key=sql.Identifier(key))
+    return connection.execute(statement).rowcount
+
+
+def seed_mode(connection) -> None:
+    # Historical statuses (PAID, DELIVERED...) are legal only in the audited snapshot-import mode
+    # of migration 002/004: database owner + transaction-local flag. Outbox events are not emitted.
+    connection.execute("SELECT set_config('market.seed_snapshot','on',true)")
+
+
+def months(data: dict) -> list[tuple[date, date]]:
+    start = date.fromisoformat(data['period']['start']).replace(day=1)
+    end = date.fromisoformat(data['period']['end'])
+    result = []
+    while start <= end:
+        following = date(start.year + (start.month == 12), start.month % 12 + 1, 1)
+        result.append((start, following))
+        start = following
+    return result
+
+
+def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
+    report = {'target': target, 'database': DATABASES[target], 'started_at': datetime.now(UTC).isoformat(), 'phases': []}
+
+    def phase(label, rows, seconds):
+        report['phases'].append({'phase': label, 'rows': rows, 'seconds': round(seconds, 2),
+                                 'rows_per_second': round(rows / seconds) if seconds else None})
+        print(f'  {label:<34} {rows:>8} rows {seconds:>8.1f} s', flush=True)
+
+    with connect(target, autocommit=True) as connection:
+        connection.execute('SELECT pg_advisory_lock(%s)', (LOCK,))
+        try:
+            began = time.perf_counter()
+            staged = sum(stage(connection, name) for name in STAGES if name != 'invoices' or with_invoices)
+            phase('COPY into staging tables', staged, time.perf_counter() - began)
+
+            for name, key in [('warehouses', 'warehouse_id'), ('customers', 'customer_id')]:
+                began = time.perf_counter()
+                with connection.transaction():
+                    rows = insert_missing(connection, name, key)
+                phase('insert ' + name, rows, time.perf_counter() - began)
+
+            began = time.perf_counter()
+            with connection.transaction():
+                rows = connection.execute('''INSERT INTO inventory.stock(product_id,warehouse_id,quantity,reserved_quantity)
+                    SELECT s.product_id,s.warehouse_id,s.quantity,0 FROM stage_stock s
+                    WHERE NOT EXISTS (SELECT 1 FROM inventory.stock t WHERE t.product_id=s.product_id AND t.warehouse_id=s.warehouse_id)
+                    ORDER BY s.warehouse_id,s.product_id''').rowcount
+            phase('insert stock (capacity trigger)', rows, time.perf_counter() - began)
+
+            totals = {'orders': 0, 'order_items': 0, 'payments': 0, 'invoices': 0}
+            seconds = dict.fromkeys(totals, 0.0)
+            for first, following in months(data):
+                # Month boundaries in UTC: the generator writes UTC timestamps, the server may run in Europe/Paris.
+                low, high = (sql.SQL('{}::timestamptz').format(sql.Literal(f'{d.isoformat()}T00:00:00Z')) for d in (first, following))
+                window = sql.SQL('s.created_at >= {} AND s.created_at < {}').format(low, high)
+                by_order = sql.SQL('s.order_id IN (SELECT order_id FROM stage_orders o WHERE o.created_at >= {} AND o.created_at < {})').format(low, high)
+                began = time.perf_counter()
+                with connection.transaction():
+                    seed_mode(connection)
+                    totals['orders'] += insert_missing(connection, 'orders', 'order_id', window)
+                    totals['order_items'] += insert_missing(connection, 'order_items', 'order_item_id', by_order)
+                    totals['payments'] += insert_missing(connection, 'payments', 'payment_id', by_order)
+                month_seconds = time.perf_counter() - began
+                seconds['orders'] += month_seconds
+                print(f'    {first:%Y-%m}: orders+lines+payments in {month_seconds:.1f} s', flush=True)
+                if with_invoices:
+                    began = time.perf_counter()
+                    with connection.transaction():
+                        seed_mode(connection)
+                        totals['invoices'] += insert_missing(connection, 'invoices', 'invoice_id', by_order)
+                    invoice_seconds = time.perf_counter() - began
+                    seconds['invoices'] += invoice_seconds
+                    print(f'    {first:%Y-%m}: invoices in {invoice_seconds:.1f} s', flush=True)
+            phase('insert orders + lines + payments', totals['orders'] + totals['order_items'] + totals['payments'], seconds['orders'])
+            if with_invoices:
+                phase('insert invoices', totals['invoices'], seconds['invoices'])
+            began = time.perf_counter()
+            connection.execute('ANALYZE')
+            phase('ANALYZE', 0, time.perf_counter() - began)
+        finally:
+            connection.execute('SELECT pg_advisory_unlock(%s)', (LOCK,))
+    report['finished_at'] = datetime.now(UTC).isoformat()
+    report['total_seconds'] = round(sum(p['seconds'] for p in report['phases']), 1)
+    return report
+
+
+def load_pim(limit: int | None) -> dict:
+    """Author the volume catalogue in UnoPim (REST) and approve it.
+
+    The catalogue is never written directly to MongoDB/Neo4j: UnoPim owns product content (ADR 0002)
+    and the storefront only lists revisions published by product-sync (sync_state READY)."""
+    sys.path.insert(0, str(ROOT))
+    from product_sync.pim import UnoPim
+
+    began = time.perf_counter()
+
+    def progress(index, total, created, skipped):
+        if index % 50 == 0 or index == total:
+            elapsed = time.perf_counter() - began
+            print(f'  UnoPim: {index}/{total} (created {created}, already present {skipped}) '
+                  f'{elapsed / 60:.1f} min, ~{elapsed / index * (total - index) / 60:.0f} min left', flush=True)
+
+    pim = UnoPim()
+    try:
+        created, skipped = pim.import_volume(limit=limit, progress=progress)
+    finally:
+        pim.close()
+    print('  product-sync now publishes the approved revisions to MongoDB and Neo4j (worker cycle: 15 s).')
+    return {'pim_created': created, 'pim_already_present': skipped, 'pim_seconds': round(time.perf_counter() - began, 1)}
+
+
+CHECKS = [
+    ('customers', "SELECT count(*) AS n FROM orders.customers WHERE customer_id BETWEEN 1000001 AND 9999999"),
+    ('orders', "SELECT count(*) AS n FROM orders.orders WHERE order_id BETWEEN 10000001 AND 19999999"),
+    ('order_items', "SELECT count(*) AS n FROM orders.order_items WHERE order_item_id BETWEEN 20000001 AND 29999999"),
+    ('payments', "SELECT count(*) AS n FROM payments.payments WHERE payment_id BETWEEN 30000001 AND 39999999"),
+    ('invoices', "SELECT count(*) AS n FROM payments.invoices WHERE invoice_id BETWEEN 40000001 AND 49999999"),
+    ('stock', "SELECT count(*) AS n FROM inventory.stock WHERE warehouse_id BETWEEN 101 AND 199"),
+    ('warehouses', "SELECT count(*) AS n FROM inventory.warehouses WHERE warehouse_id BETWEEN 101 AND 199"),
+]
+
+
+def verify(target: str, data: dict, catalog: bool = True) -> bool:
+    ok = True
+
+    def check(label, condition, detail=''):
+        nonlocal ok
+        ok &= bool(condition)
+        print(f"  [{'OK' if condition else 'KO'}] {label} {detail}", flush=True)
+
+    with connect(target) as connection:
+        for name, statement in CHECKS:
+            actual = connection.execute(statement).fetchone()['n']
+            expected = data['counts'][name]
+            if name == 'invoices' and actual == 0:
+                print(f'  [--] invoices not loaded (optional, see --with-invoices) expected {expected}')
+                continue
+            check(f'{name} count', actual == expected, f'{actual} / {expected}')
+        mismatched = connection.execute('''SELECT count(*) AS n FROM orders.orders o
+            WHERE o.order_id BETWEEN 10000001 AND 19999999 AND o.total_cents <>
+            (SELECT coalesce(sum(quantity::bigint*unit_price_cents),0) FROM orders.order_items i WHERE i.order_id=o.order_id)''').fetchone()['n']
+        check('order totals equal the sum of their lines', mismatched == 0, f'{mismatched} mismatches')
+        statuses = {row['status']: row['n'] for row in connection.execute('''SELECT status,count(*) AS n FROM orders.orders
+            WHERE order_id BETWEEN 10000001 AND 19999999 GROUP BY status''')}
+        check('order status distribution', statuses == data['order_status'], json.dumps(statuses, sort_keys=True))
+        revenue = connection.execute('''SELECT coalesce(sum(total_cents),0) AS n FROM orders.orders WHERE order_id BETWEEN 10000001 AND 19999999
+            AND status IN ('PAID','SHIPPED','DELIVERED')''').fetchone()['n']
+        check('recognised revenue', revenue == data['recognised_revenue_cents'], f'{revenue / 100:,.2f} EUR')
+        busiest = data['busiest_days'][0]
+        peak = connection.execute('''SELECT count(*) AS n FROM orders.orders WHERE order_id BETWEEN 10000001 AND 19999999
+            AND (created_at AT TIME ZONE 'UTC')::date = %s''', (busiest['date'],)).fetchone()['n']
+        check(f"peak day {busiest['date']} ({busiest['event']})", peak == busiest['orders'], f'{peak} orders')
+        for row in connection.execute('''SELECT w.warehouse_id,w.name,w.capacity_units,coalesce(sum(s.quantity),0) AS used
+            FROM inventory.warehouses w LEFT JOIN inventory.stock s USING(warehouse_id)
+            WHERE w.warehouse_id BETWEEN 101 AND 199 GROUP BY w.warehouse_id ORDER BY w.warehouse_id'''):
+            print(f"  [..] {row['name']:<22} utilisation {100 * row['used'] / row['capacity_units']:.1f} %")
+        if target == 'main':
+            # The tracked V3 fixtures (ids below the volume ranges) must be left exactly as they were.
+            fixture = connection.execute('''SELECT (SELECT count(*) FROM orders.orders WHERE order_id < 10000001) AS orders,
+                (SELECT count(*) FROM orders.customers WHERE customer_id < 1000001) AS customers,
+                (SELECT count(*) FROM inventory.warehouses WHERE warehouse_id < 101) AS warehouses''').fetchone()
+            print(f"  [..] tracked fixtures still present: {fixture['orders']} orders, {fixture['customers']} customers, "
+                  f"{fixture['warehouses']} warehouses")
+        connection.rollback()
+    if target == 'main' and catalog:
+        # Publication is asynchronous (UnoPim -> product-sync): report progress, it is not an error.
+        with db.mongo() as client:
+            ready = client.market_catalog.products.count_documents(
+                {'product_id': {'$gte': 100001, '$lte': 199999}, 'sync_state': 'READY'})
+        edges = db.query("MATCH (:Product)-[r:COMPATIBLE {provenance:'volume_rule_engine_v1'}]->(:Product) "
+                         "WHERE r.validation_status='RULE_VALIDATED' RETURN count(r) AS n")[0]['n']
+        print(f"  [..] catalogue published by product-sync: {ready} / {data['counts']['products']} products, "
+              f"{edges} / {data['counts']['compatibility_edges']} validated compatibility edges")
+    return ok
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('action', choices=['load', 'verify'])
+    parser.add_argument('--target', choices=list(DATABASES), required=True)
+    parser.add_argument('--with-invoices', action='store_true',
+                        help='also load ~190 000 invoices (slow before the trigger optimisation of step 2)')
+    parser.add_argument('--skip-catalog', action='store_true', help='main target: do not author the catalogue in UnoPim')
+    parser.add_argument('--pim-limit', type=int, help='main target: author only the first N products in UnoPim')
+    args = parser.parse_args()
+    data = manifest()
+    if args.action == 'load':
+        print(f"Loading {data['dataset']} (seed {data['seed']}) into target '{args.target}'", flush=True)
+        if args.target == 'bench':
+            prepare_bench()
+        report = load_sql(args.target, args.with_invoices, data)
+        if args.target == 'main' and not args.skip_catalog:
+            report['catalog'] = load_pim(args.pim_limit)
+        report['dataset'] = {k: data[k] for k in ('dataset', 'seed', 'scale', 'counts')}
+        path = ROOT / f'data/volume/reports/load-{args.target}.json'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, indent=1) + '\n', encoding='utf-8')
+        print(f"Done in {report['total_seconds']} s (report: {path.relative_to(ROOT)})")
+    if args.action == 'verify' or args.action == 'load':
+        print('Verification:')
+        if not verify(args.target, data, catalog=not args.skip_catalog):
+            raise SystemExit(1)
+
+
+if __name__ == '__main__':
+    main()

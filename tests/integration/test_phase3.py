@@ -280,7 +280,7 @@ def test_ids_metadata_and_graph_relations_match_published_revisions(pim, worker)
         assert products[pid]['publication_version'] == nodes[pid]['publication_version'] == source['publication_version']
         assert products[pid]['attributes'] == source['attributes']
         assert products[pid]['active'] == nodes[pid]['active'] == source['active']
-    allowed = {(int(e['from_id']), int(e['to_id']), e['type']) for e in graph.candidates()}
+    allowed = {(int(e['from_id']), int(e['to_id']), e['type']) for e in graph.all_candidates()}
     edges = graph.query('MATCH (a)-[r:COMPATIBLE]->(b) RETURN a.product_id AS a,b.product_id AS b,properties(r) AS r')
     for row in edges:
         a, b, rel = row['a'], row['b'], row['r']

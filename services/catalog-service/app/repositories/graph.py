@@ -1,5 +1,7 @@
 """Fixed parameterized Cypher over the Neo4j HTTP API, plus the explicit V3 fixture candidates."""
 import csv
+from collections import defaultdict
+from functools import lru_cache
 
 import httpx
 
@@ -20,9 +22,46 @@ def query(statement, **parameters):
         return [dict(zip(result['columns'], row['row'])) for row in result['data']]
 
 
+VOLUME_CANDIDATES = ROOT / 'data/volume/generated/neo4j/compatibility_edges.csv'
+
+
 def candidates():
+    """Tracked V3 fixture allowlist."""
     with (ROOT / 'data/neo4j/compatibility_edges.csv').open(encoding='utf-8-sig', newline='') as stream:
         return list(csv.DictReader(stream))
+
+
+@lru_cache(maxsize=2)
+def _indexed_candidates(volume_stamp):
+    """Allowlist indexed by product id: tracked fixtures plus the optional generated volume dataset.
+
+    Volume candidates are explicit rows written by data/volume/generate.py; like fixture rows they
+    are revalidated against the approved attributes at every publication (valid_pair)."""
+    rows = candidates()
+    if volume_stamp is not None:
+        with VOLUME_CANDIDATES.open(encoding='utf-8-sig', newline='') as stream:
+            rows += list(csv.DictReader(stream))
+    index = defaultdict(list)
+    for row in rows:
+        index[int(row['from_id'])].append(row)
+        if row['to_id'] != row['from_id']:
+            index[int(row['to_id'])].append(row)
+    return index, rows
+
+
+def _volume_stamp():
+    try:
+        return VOLUME_CANDIDATES.stat().st_mtime_ns
+    except FileNotFoundError:
+        return None
+
+
+def candidates_for(product_id):
+    return _indexed_candidates(_volume_stamp())[0].get(product_id, [])
+
+
+def all_candidates():
+    return _indexed_candidates(_volume_stamp())[1]
 
 
 def upsert_product(product_id, properties, edges, updated):

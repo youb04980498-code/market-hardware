@@ -189,7 +189,8 @@ def test_graph_and_cross_database_ids(connection):
     with db.mongo() as client:
         catalogue = {p['product_id']:p for p in client.market_catalog.products.find({}, {'_id':0})}
         mongo_ids = set(catalogue)
-    stock_ids = {row['product_id'] for row in connection.execute('SELECT DISTINCT product_id FROM inventory.stock')}
+    # The optional volume dataset (data/volume, product ids >= 100001) is checked by data/seeds/volume.py verify.
+    stock_ids = {row['product_id'] for row in connection.execute('SELECT DISTINCT product_id FROM inventory.stock WHERE product_id < 100001')}
     assert mongo_ids == set(actual_nodes)
     assert stock_ids == {n['product_id'] for n in nodes}
     assert stock_ids <= mongo_ids  # New PIM products need not have Inventory stock yet.
@@ -202,7 +203,8 @@ def test_graph_and_cross_database_ids(connection):
             assert actual['publication_version'] == product['publication_version']
             assert actual['source_version'] == product['source_version']
             assert json.loads(actual['technical_attributes_json']) == product['attributes']
-    actual_edges = db.query('MATCH (a:Product)-[r:COMPATIBLE]->(b:Product) RETURN a.product_id AS a,b.product_id AS b,properties(r) AS props')
+    actual_edges = db.query("MATCH (a:Product)-[r:COMPATIBLE]->(b:Product) WHERE coalesce(r.provenance,'') <> 'volume_rule_engine_v1' "
+                            'RETURN a.product_id AS a,b.product_id AS b,properties(r) AS props')
     assert len(actual_edges) == len(edges) == 163
     expected = {(e['from_id'],e['to_id'],e['rule'],e['relation_type']):e['properties'] for e in edges}
     for row in actual_edges:

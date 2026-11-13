@@ -3,10 +3,10 @@ import json
 from collections import Counter
 
 from ..repositories import graph
-from ..repositories.graph import candidates
+from ..repositories.graph import all_candidates, candidates, candidates_for
 from ..schemas.graphql import CompatibilityCandidate, product_type
 
-__all__ = ['candidates', 'compatible_products', 'sync_product', 'valid_pair']
+__all__ = ['all_candidates', 'candidates', 'candidates_for', 'compatible_products', 'sync_product', 'valid_pair']
 
 
 def valid_pair(relation, a, b):
@@ -42,7 +42,7 @@ def sync_product(document, published):
     properties.update({key: json.dumps(value, sort_keys=True) if isinstance(value, dict) else value
                        for key, value in attributes.items()})
     edges = []
-    for source in candidates():
+    for source in candidates_for(pid):
         a_id, b_id = int(source['from_id']), int(source['to_id'])
         if pid not in (a_id, b_id):
             continue

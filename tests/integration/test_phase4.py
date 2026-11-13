@@ -113,11 +113,16 @@ def test_gateway_openapi_health_and_catalogue(commerce):
         assert schema['paths'] and not any(p.startswith('/internal') for p in schema['paths'])
         assert 'HTTPBearer' in schema['components']['securitySchemes']
     result = request('POST', '/graphql', body={'query': '{products{total} product(id:"900001",includeInactive:true){active} compatibleProducts(productId:"1001",category:MOTHERBOARD){product{productId}}}'}).json()['data']
-    assert result['products']['total'] == 42
+    # The optional volume dataset (data/volume) adds products >= 100001 and its own provenance-tagged edges.
+    from catalog_service.core.config import mongo
+    with mongo('read') as client:
+        volume = client.market_catalog.products.count_documents({'product_id': {'$gte': 100001}, 'active': True})
+    assert result['products']['total'] == 42 + volume
     assert result['product']['active'] is False
     assert result['compatibleProducts']
     from catalog_service.repositories.graph import query
-    assert query("MATCH ()-[r:COMPATIBLE]->() WHERE r.validation_status='RULE_VALIDATED' RETURN count(r) AS n")[0]['n'] == 163
+    assert query("MATCH ()-[r:COMPATIBLE]->() WHERE r.validation_status='RULE_VALIDATED' "
+                 "AND coalesce(r.provenance,'') <> 'volume_rule_engine_v1' RETURN count(r) AS n")[0]['n'] == 163
 
 
 def test_registration_login_sessions_and_rotation(commerce):

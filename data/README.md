@@ -80,3 +80,7 @@ The invoice lifecycle fixture emits invoice.ready, matching the V3 notification 
 ## Published catalogue ownership
 
 Phase 3 imports the PIM CSV through explicit UnoPim REST mappings and publishes approved revisions with product-sync. After adoption, Phase 2 imports preserve those revisions; source fixtures remain tracked and unchanged. See [Phase 3](../docs/archive/phase3-catalogue.md).
+
+## Volume dataset
+
+`data/volume/` generates a deterministic one-year dataset (about 1 950 products, 200 000 orders, Black Friday scenario) on demand; generated files are not tracked. See [docs/volume-data.md](../docs/volume-data.md).

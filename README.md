@@ -12,6 +12,7 @@ Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, 
 | Service layout, schemas and data flows | [Architecture](docs/ARCHITECTURE.md) |
 | Restart, verify, monitor, back up or recover | [Operations](docs/OPERATIONS.md) |
 | Requirements and design decisions | [V3 specification](docs/MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), [ADRs](docs/ADR) |
+| Volume dataset and Black Friday scenario | [Volume data](docs/volume-data.md) |
 | Historical implementation evidence | [Archive](docs/archive/README.md) |
 
 [Documentation index and reserved scaffolds](docs/README.md). [Contributor instructions](AGENTS.md).
