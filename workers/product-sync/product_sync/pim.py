@@ -10,7 +10,7 @@ from urllib.parse import quote
 import httpx
 from jsonschema import Draft202012Validator
 
-from market_catalog.config import ROOT, settings
+from catalog_service.core.config import ROOT, settings
 
 COMMON = ['product_id', 'name', 'description', 'brand', 'category', 'price_cents', 'currency',
           'source_version', 'source_revision', 'publication_version', 'published_at',

@@ -18,7 +18,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pip check
       - run: python -m ruff check services workers libs data/pipelines/lakehouse/market_lakehouse tests data/seeds/phase2.py scripts/configure-operations.py scripts/backup-platform.py scripts/check-*.py
-      - run: python -m pytest tests/unit -q
+      - run: python -m pytest tests/unit services -q
       - run: python scripts/check-contracts.py
       - run: python scripts/check-secrets.py
       - run: cp infrastructure/unopim/.env.example infrastructure/unopim/.env

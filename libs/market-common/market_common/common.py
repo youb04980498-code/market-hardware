@@ -170,6 +170,20 @@ def event(conn, schema, kind, aggregate_type, aggregate_id, payload, key=None):
         (uuid4(), kind, aggregate_type, str(aggregate_id), Jsonb(payload), cid, uuid5(NAMESPACE_URL, cid + ':' + (key or 'request')), key))
 
 
+def public_routes(routes):
+    """Routes for the public OpenAPI document: everything except /internal/ service-to-service calls.
+
+    FastAPI 0.16x keeps included routers as lazy wrappers exposing `original_router`; services include
+    their routers without a prefix, so the nested routes already carry their full paths.
+    """
+    for route in routes:
+        nested = getattr(route, 'original_router', None)
+        if nested is not None:
+            yield from public_routes(nested.routes)
+        elif not (getattr(route, 'path', None) or '').startswith('/internal/'):
+            yield route
+
+
 def create_app(service):
     app = FastAPI(title='Market Hardware ' + service.title(), docs_url=f'/api/{service}/docs',
                   openapi_url=f'/api/{service}/openapi.json', redoc_url=None)
@@ -178,7 +192,7 @@ def create_app(service):
     def public_openapi():
         if app.openapi_schema is None:
             app.openapi_schema = get_openapi(title=app.title, version='4.0.0',
-                routes=[r for r in app.routes if not r.path.startswith('/internal/')])
+                routes=list(public_routes(app.routes)))
         return app.openapi_schema
     app.openapi = public_openapi
     app.add_middleware(CORSMiddleware, allow_origins=['http://localhost:5173', 'http://127.0.0.1:5173'],

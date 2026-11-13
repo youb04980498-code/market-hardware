@@ -13,8 +13,9 @@ import httpx
 import pytest
 from pymongo.errors import OperationFailure
 
-from market_catalog import graph
-from market_catalog.config import ROOT, mongo
+from catalog_service.core.config import ROOT, mongo
+from catalog_service.repositories import graph
+from catalog_service.services import compatibility
 from product_sync.main import StalePublication, Worker
 from product_sync.pim import UnoPim, approved
 
@@ -200,16 +201,16 @@ def test_creation_approval_update_partial_failure_and_deactivation(pim, worker, 
     assert approved(pim.product(SKU)) is None
     pim.approve(SKU)
     updated = approved(pim.product(SKU))
-    original = graph.sync_product
+    original = compatibility.sync_product
 
     def fail_graph(*args, **kwargs):
         raise RuntimeError('Injected graph outage')
 
     with monkeypatch.context() as patch:
-        patch.setattr(graph, 'sync_product', fail_graph)
+        patch.setattr(compatibility, 'sync_product', fail_graph)
         with pytest.raises(RuntimeError, match='Injected graph outage'):
             worker.publish(updated)
-    assert graph.sync_product is original
+    assert compatibility.sync_product is original
     assert worker.db.sync_jobs.find_one({'_id': f'900001:{version}'})['state'] == 'ERROR'
     assert worker.db.sync_errors.find_one({'product_id': 900001, 'error_code': 'RuntimeError'})
     assert gql('{product(id:"900001"){sku}}')['data']['product'] is None
@@ -285,7 +286,7 @@ def test_ids_metadata_and_graph_relations_match_published_revisions(pim, worker)
         a, b, rel = row['a'], row['b'], row['r']
         assert a in nodes and b in nodes and (a, b, rel['relation_type']) in allowed
         if rel['validation_status'] == 'RULE_VALIDATED':
-            assert graph.valid_pair(rel['relation_type'], products[a], products[b])
+            assert compatibility.valid_pair(rel['relation_type'], products[a], products[b])
             assert rel['from_publication_version'] == products[a]['publication_version']
             assert rel['to_publication_version'] == products[b]['publication_version']
 

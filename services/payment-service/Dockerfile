@@ -5,6 +5,7 @@ COPY services/payment-service/requirements.lock /app/requirements.lock
 RUN pip install --no-cache-dir -r /app/requirements.txt -c /app/requirements.lock
 COPY libs/market-common /app/libs/market-common
 COPY services/payment-service /app/services/payment-service
+RUN ln -s app /app/services/payment-service/payment_service
 ENV PYTHONPATH=/app:/app/libs/market-common:/app/libs/market-analytics:/app/services/catalog-service:/app/services/analytics-service:/app/data/pipelines/lakehouse:/app/services/auth-service:/app/services/orders-service:/app/services/stock-service:/app/services/payment-service:/app/workers/product-sync:/app/workers/outbox-publisher:/app/workers/checkout-saga:/app/workers/log-retention
 RUN useradd --uid 10002 --create-home market
 USER market

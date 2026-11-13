@@ -216,7 +216,7 @@ services:
     build:
       context: .
       dockerfile: services/catalog-service/Dockerfile
-    command: ["uvicorn", "market_catalog.api:app", "--host", "0.0.0.0", "--port", "8080"]
+    command: ["uvicorn", "catalog_service.main:app", "--host", "0.0.0.0", "--port", "8080"]
     profiles: [catalog, commerce]
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
@@ -262,7 +262,7 @@ services:
       unopim:
         condition: service_healthy
     healthcheck:
-      test: [CMD, python, -c, "from market_catalog.config import mongo; from datetime import datetime, UTC; s=mongo().market_catalog.sync_status.find_one({'_id':'worker'}); assert s and (datetime.now(UTC)-s['checked_at']).total_seconds()<120 and s['failures']==0"]
+      test: [CMD, python, -c, "from catalog_service.core.config import mongo; from datetime import datetime, UTC; s=mongo().market_catalog.sync_status.find_one({'_id':'worker'}); assert s and (datetime.now(UTC)-s['checked_at']).total_seconds()<120 and s['failures']==0"]
       interval: 30s
       timeout: 12s
       retries: 5

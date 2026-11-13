@@ -56,3 +56,5 @@ Preserve Phase 6 financial semantics. Durable operational alerts live in market_
 ## Service-owned layout
 
 The physical layout in ADR 0009 supersedes the thin-wrapper layout from ADR 0008. Actual API implementations are under services/*-service/, worker implementations under workers/, Spark under data/pipelines/, shared libraries under libs/, contracts under contracts/, React under ui/, gateway under gateway/, and monitoring under observability/. Install requirements-dev.txt to register local Python package mappings. Never recreate volumes or rotate credentials because a source directory moved.
+
+Inside each API service, follow ADR 0010: `app/` (imported as `<name>_service`) holds `main.py`, `routers/`, `schemas/`, `services/`, `clients/`, `repositories/`, `models/`, `security/`, `core/` and `exceptions/`; unit tests go in the service `tests/` folder and its variables in `.env.example`. Keep SQL in repositories and transactions, locks and idempotence in services; routers hold no SQL. Migrations stay in `data/migrations/` because they span schemas and their checksums are recorded live. Run unit tests with `pytest tests/unit services`.
