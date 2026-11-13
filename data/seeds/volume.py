@@ -192,6 +192,9 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
                     with connection.transaction():
                         seed_mode(connection)
                         totals['invoices'] += insert_missing(connection, 'invoices', 'invoice_id', by_order)
+                    # The table starts almost empty: refresh its statistics so the next month's
+                    # NOT EXISTS probe and invoice checks are planned for its real size.
+                    connection.execute('ANALYZE payments.invoices')
                     invoice_seconds = time.perf_counter() - began
                     seconds['invoices'] += invoice_seconds
                     print(f'    {first:%Y-%m}: invoices in {invoice_seconds:.1f} s', flush=True)
@@ -233,15 +236,32 @@ def load_pim(limit: int | None) -> dict:
     return {'pim_created': created, 'pim_already_present': skipped, 'pim_seconds': round(time.perf_counter() - began, 1)}
 
 
-CHECKS = [
-    ('customers', "SELECT count(*) AS n FROM orders.customers WHERE customer_id BETWEEN 1000001 AND 9999999"),
-    ('orders', "SELECT count(*) AS n FROM orders.orders WHERE order_id BETWEEN 10000001 AND 19999999"),
-    ('order_items', "SELECT count(*) AS n FROM orders.order_items WHERE order_item_id BETWEEN 20000001 AND 29999999"),
-    ('payments', "SELECT count(*) AS n FROM payments.payments WHERE payment_id BETWEEN 30000001 AND 39999999"),
-    ('invoices', "SELECT count(*) AS n FROM payments.invoices WHERE invoice_id BETWEEN 40000001 AND 49999999"),
-    ('stock', "SELECT count(*) AS n FROM inventory.stock WHERE warehouse_id BETWEEN 101 AND 199"),
-    ('warehouses', "SELECT count(*) AS n FROM inventory.warehouses WHERE warehouse_id BETWEEN 101 AND 199"),
-]
+# Generated identifiers are contiguous from base+1. Checks stop at base+count: once the dataset is loaded,
+# phase2.py advances the identity sequences past it, so live rows (checkouts, test warehouses) legitimately
+# take the following identifiers inside the reserved ranges and must not be counted as dataset rows.
+RANGES = {
+    'customers': ('orders.customers', 'customer_id', 1_000_000),
+    'orders': ('orders.orders', 'order_id', 10_000_000),
+    'order_items': ('orders.order_items', 'order_item_id', 20_000_000),
+    'payments': ('payments.payments', 'payment_id', 30_000_000),
+    'invoices': ('payments.invoices', 'invoice_id', 40_000_000),
+    'warehouses': ('inventory.warehouses', 'warehouse_id', 100),
+}
+
+
+def bounds(data: dict, name: str) -> tuple[int, int]:
+    base = RANGES[name][2]
+    return base + 1, base + data['counts'][name]
+
+
+def count_statement(data: dict, name: str) -> tuple[str, tuple[int, int]]:
+    if name == 'stock':
+        return 'SELECT count(*) AS n FROM inventory.stock WHERE warehouse_id BETWEEN %s AND %s', bounds(data, 'warehouses')
+    table, key, _ = RANGES[name]
+    return f'SELECT count(*) AS n FROM {table} WHERE {key} BETWEEN %s AND %s', bounds(data, name)
+
+
+CHECKS = ['customers', 'orders', 'order_items', 'payments', 'invoices', 'stock', 'warehouses']
 
 
 def verify(target: str, data: dict, catalog: bool = True) -> bool:
@@ -253,30 +273,32 @@ def verify(target: str, data: dict, catalog: bool = True) -> bool:
         print(f"  [{'OK' if condition else 'KO'}] {label} {detail}", flush=True)
 
     with connect(target) as connection:
-        for name, statement in CHECKS:
-            actual = connection.execute(statement).fetchone()['n']
+        for name in CHECKS:
+            statement, parameters = count_statement(data, name)
+            actual = connection.execute(statement, parameters).fetchone()['n']
             expected = data['counts'][name]
             if name == 'invoices' and actual == 0:
                 print(f'  [--] invoices not loaded (optional, see --with-invoices) expected {expected}')
                 continue
             check(f'{name} count', actual == expected, f'{actual} / {expected}')
+        orders = bounds(data, 'orders')
         mismatched = connection.execute('''SELECT count(*) AS n FROM orders.orders o
-            WHERE o.order_id BETWEEN 10000001 AND 19999999 AND o.total_cents <>
-            (SELECT coalesce(sum(quantity::bigint*unit_price_cents),0) FROM orders.order_items i WHERE i.order_id=o.order_id)''').fetchone()['n']
+            WHERE o.order_id BETWEEN %s AND %s AND o.total_cents <>
+            (SELECT coalesce(sum(quantity::bigint*unit_price_cents),0) FROM orders.order_items i WHERE i.order_id=o.order_id)''', orders).fetchone()['n']
         check('order totals equal the sum of their lines', mismatched == 0, f'{mismatched} mismatches')
         statuses = {row['status']: row['n'] for row in connection.execute('''SELECT status,count(*) AS n FROM orders.orders
-            WHERE order_id BETWEEN 10000001 AND 19999999 GROUP BY status''')}
+            WHERE order_id BETWEEN %s AND %s GROUP BY status''', orders)}
         check('order status distribution', statuses == data['order_status'], json.dumps(statuses, sort_keys=True))
-        revenue = connection.execute('''SELECT coalesce(sum(total_cents),0) AS n FROM orders.orders WHERE order_id BETWEEN 10000001 AND 19999999
-            AND status IN ('PAID','SHIPPED','DELIVERED')''').fetchone()['n']
+        revenue = connection.execute('''SELECT coalesce(sum(total_cents),0) AS n FROM orders.orders WHERE order_id BETWEEN %s AND %s
+            AND status IN ('PAID','SHIPPED','DELIVERED')''', orders).fetchone()['n']
         check('recognised revenue', revenue == data['recognised_revenue_cents'], f'{revenue / 100:,.2f} EUR')
         busiest = data['busiest_days'][0]
-        peak = connection.execute('''SELECT count(*) AS n FROM orders.orders WHERE order_id BETWEEN 10000001 AND 19999999
-            AND (created_at AT TIME ZONE 'UTC')::date = %s''', (busiest['date'],)).fetchone()['n']
+        peak = connection.execute('''SELECT count(*) AS n FROM orders.orders WHERE order_id BETWEEN %s AND %s
+            AND (created_at AT TIME ZONE 'UTC')::date = %s''', (*orders, busiest['date'])).fetchone()['n']
         check(f"peak day {busiest['date']} ({busiest['event']})", peak == busiest['orders'], f'{peak} orders')
         for row in connection.execute('''SELECT w.warehouse_id,w.name,w.capacity_units,coalesce(sum(s.quantity),0) AS used
             FROM inventory.warehouses w LEFT JOIN inventory.stock s USING(warehouse_id)
-            WHERE w.warehouse_id BETWEEN 101 AND 199 GROUP BY w.warehouse_id ORDER BY w.warehouse_id'''):
+            WHERE w.warehouse_id BETWEEN %s AND %s GROUP BY w.warehouse_id ORDER BY w.warehouse_id''', bounds(data, 'warehouses')):
             print(f"  [..] {row['name']:<22} utilisation {100 * row['used'] / row['capacity_units']:.1f} %")
         if target == 'main':
             # The tracked V3 fixtures (ids below the volume ranges) must be left exactly as they were.
