@@ -250,6 +250,10 @@ def fingerprint():
             if name == 'monitoring.worker_status':
                 continue  # Live worker heartbeats are not seed-owned business state.
             values = [db.canonical(value) for value in connection.execute('SELECT * FROM '+name).fetchall()]
+            if name == 'monitoring.application_logs':
+                # Running services append request logs continuously; only seed-owned rows must stay identical.
+                seed_ids = {int(row['log_id']) for row in db.read_csv('monitoring/application_logs.csv')}
+                values = [value for value in values if int(value['log_id']) in seed_ids]
             if name.endswith('.outbox_events'):
                 runtime = {'published_at','delivery_attempts','next_attempt_at','claim_owner','claim_until','last_error','kafka_partition','kafka_offset'}
                 values = [{k:v for k,v in value.items() if k not in runtime} for value in values]
