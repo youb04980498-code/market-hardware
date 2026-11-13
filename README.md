@@ -1,63 +1,20 @@
 # Market Hardware V3
 
-A local e-commerce and data engineering platform for computer hardware. GitHub stores the code, contracts and synthetic seed data; Docker runs the application and databases on your machine.
+A local e-commerce and data platform for computer hardware. Docker runs the application and stores; GitHub holds source, contracts and synthetic seed data.
 
-The [V3 requirements](docs/MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md) define the target. See the [compliance matrix](docs/phase8-compliance-matrix.md) for implemented and outstanding requirements. AI/PC Builder (Phase 7), automatic invoice PDFs and confirmation-email workers remain unfinished. Payments are simulated; this deployment uses local loopback HTTP.
+Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, Orders, Inventory and simulated Payments; durable checkout Sagas/outboxes; Kafka, Spark/Delta analytics; monitoring, alerts and isolated recovery tooling. **AI/PC Builder, automatic invoice PDFs and confirmation-email workers remain unfinished.** Local payments are simulated and the gateway uses loopback HTTP.
 
-## Features
+## Read this first
 
-- UnoPim authoring, explicit approval and versioned publication to MongoDB, with validated compatibility relationships in Neo4j.
-- React storefront and role-protected administration: catalogue, orders, inventory, analytics, observability and alerts.
-- Auth, Orders, Inventory and Payments REST services; catalogue GraphQL; durable checkout Saga, stock reservations, refunds and transactional outboxes.
-- Kafka publication after broker acknowledgement; Spark Structured Streaming, Delta Lake on MinIO, analytics serving data and quarterly batch reports.
-- Persistent business alerts, warehouse utilization, Prometheus/Grafana monitoring, OpenTelemetry/Jaeger tracing and technical-log retention.
-- Tracked seed data, additive SQL migrations and backup/recovery tooling. Existing-installation test results do not prove a fresh-clone installation works.
-
-## Architecture
-
-```mermaid
-flowchart LR
-  Browser --> Gateway[Traefik]
-  Gateway --> Web[React / Nginx]
-  Gateway --> Commerce[Auth / Orders / Inventory / Payments]
-  Gateway --> Catalog[Catalogue GraphQL]
-  Gateway --> Analytics[Analytics API]
-  Commerce --> PG[(PostgreSQL market_db)]
-  PIM[UnoPim + dedicated PostgreSQL / Redis / Elasticsearch] --> Sync[Product-sync: approved revisions]
-  Sync --> Mongo[(MongoDB)]
-  Sync --> Neo[(Neo4j)]
-  Catalog --> Mongo
-  Catalog --> Neo
-  Commerce -->|HTTP catalogue reads| Catalog
-  PG -->|schema-owned outboxes| Publisher[Outbox publisher]
-  Publisher --> Kafka
-  Kafka --> Spark[Spark worker]
-  PG -->|restricted read-only export| Spark
-  Catalog -->|published product reads| Spark
-  Spark --> Lake[(MinIO / Delta)]
-  Spark --> Serving[(PostgreSQL market_analytics)]
-  Serving --> Analytics
-  APIs[Instrumented APIs] --> OTel[OTel Collector / Jaeger]
-  Metrics[API metrics / exporters / gateway] --> Prom[Prometheus / Alertmanager]
-  Prom --> Grafana
-```
-
-Business schemas have separate logins; cross-service operations use HTTP. Analytics source export is an explicit restricted read-only exception documented in the [ADRs](docs/ADR/). UnoPim does not write directly to commerce tables. Monitoring is separate from the business data flow.
-
-## Technology stack
-
-| Area | Implementation |
+| Need | Canonical guide |
 | --- | --- |
-| UI / gateway | React, TypeScript, Vite, Nginx, Traefik 3.5 |
-| APIs / authentication | Python 3.12, FastAPI, Strawberry GraphQL, Argon2id, JWT |
-| Operational stores | PostgreSQL 16, MongoDB 7, Neo4j 5.26 Community |
-| PIM | Digest-pinned UnoPim, dedicated PostgreSQL, Redis, Elasticsearch, Mailpit |
-| Events | Apache Kafka 4.1.2, KRaft, transactional outbox |
-| Analytics | Spark 3.5.7, Delta Spark 3.3.2, MinIO S3, separate analytics database |
-| Operations | Prometheus, Grafana, Alertmanager, OpenTelemetry Collector, Jaeger, exporters |
-| Initialization | PowerShell, Python/psycopg, checksum-verified SQL migrations, CSV/JSON/JSONL fixtures |
+| First installation | [Cold start](docs/COLD_START.md) |
+| Service layout, schemas and data flows | [Architecture](docs/ARCHITECTURE.md) |
+| Restart, verify, monitor, back up or recover | [Operations](docs/OPERATIONS.md) |
+| Requirements and design decisions | [V3 specification](docs/MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), [ADRs](docs/ADR) |
+| Historical implementation evidence | [Archive](docs/archive/README.md) |
 
-Exact inputs are in [Compose](docker-compose.yml), its [UnoPim include](infrastructure/unopim/compose.yaml), Dockerfiles and dependency locks. Some base image tags and host development dependencies remain floating; installation is not guaranteed byte-for-byte identical over time.
+[Documentation index and reserved scaffolds](docs/README.md). [Contributor instructions](AGENTS.md).
 
 ## Prerequisites
 
@@ -70,43 +27,20 @@ Exact inputs are in [Compose](docker-compose.yml), its [UnoPim include](infrastr
 
 ## Quick Start: first installation
 
-Read [Cold Start](docs/COLD_START.md) before running these stages. Copying `.env.example` alone is insufficient: it contains placeholders and blank credentials generated by later provisioning.
+Follow [the installation guide](docs/COLD_START.md) stage by stage. Copying `.env.example` alone is insufficient. It explains secret generation, base databases, migrations, seed loading, human UnoPim administration, publication, commerce and analytics provisioning.
 
-On a machine with **no Market Hardware containers or volumes**:
-
-```powershell
-git clone https://github.com/youb04980498-code/market-hardware.git
-cd market-hardware
-Copy-Item .env.example .env
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-cold-start.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install-market.ps1 -SkipPackages -SkipContainers
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-market.ps1 -WithKafka
-.\.venv\Scripts\python.exe data/seeds/phase2.py all
-if ($LASTEXITCODE -ne 0) { throw 'Database initialization failed' }
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-catalog.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-commerce.ps1 -WithKafka
-foreach ($topic in @('market.auth.v1','market.orders.v1','market.inventory.v1','market.payments.v1')) {
-    docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:19092 --create --if-not-exists --topic $topic --partitions 1 --replication-factor 1
-    if ($LASTEXITCODE -ne 0) { throw "Topic initialization failed: $topic" }
-}
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-analytics.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-platform.ps1
-```
-
-Run stages separately and stop at the first error; interactive PowerShell does not automatically stop after a failed native command. Create a human UnoPim admin separately using the interactive command in [Cold Start](docs/COLD_START.md#5-create-a-human-pim-administrator). Generated commerce credentials are saved directly in ignored `.env`.
-
-**This complete cold-start sequence has not been executed against an empty isolated stack.** Existing-stack readiness is separate evidence. See [validation status](docs/COLD_START.md#validation-status-and-known-limitations).
+**Verification boundary:** isolated fresh core databases and repeat seed imports passed on 2026-11-13. The complete empty-machine PIM-to-frontend bootstrap remains unverified. Retained-stack health does not prove that full path.
 
 ## Start an existing installation
 
-Keep the original root `.env`, `infrastructure/unopim/.env`, `.venv` and volumes:
+Retain the original root/PIM environments and all volumes, then run from the repository root:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-platform.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-platform.ps1
 ```
 
-This applies additive operations/analytics setup and starts all implemented profiles without reseeding business data. It assumes database initialization, PIM integration, service accounts and `KAFKA_ENABLED=1` already exist. Never copy the example over an existing `.env`, regenerate passwords for populated volumes or routinely reseed during restart.
+This assumes completed provisioning and enabled Kafka publication. Never replace populated-installation credentials with templates or reseed during routine restart. [Detailed checks and recovery](docs/OPERATIONS.md).
 
 ## Local access and accounts
 
@@ -128,64 +62,31 @@ Commerce provisioning creates separate admin/customer/second-customer accounts, 
 
 ## Verification
 
-```powershell
-docker compose config --quiet
-docker compose --profile catalog --profile commerce --profile streaming --profile analytics --profile frontend --profile monitoring ps -a
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-market.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-platform.ps1
-.\.venv\Scripts\python.exe scripts/check-contracts.py
-```
-
-`verify-market` checks store authentication, required infrastructure Docker health and persistent mounts. `verify-platform` checks frontend HTTP, catalogue readiness, monitoring endpoints and nonempty/all-up Prometheus targets. Neither proves a completed checkout, full seed import or initial Spark output. Use the read-only checks in [Cold Start](docs/COLD_START.md#8-verify-initialization).
-
-The `verify-data`, `verify-catalog`, `verify-commerce`, `verify-frontend` and `verify-analytics` scripts run integration/browser tests. They can create retained records, pause workers or exercise recovery. Full test campaigns are separate from basic startup.
-
-## Troubleshooting
-
-| Symptom | Action |
-| --- | --- |
-| Docker stopped / WSL failure | Start Docker Desktop, confirm Linux containers with `docker info`, resolve WSL2/virtualization before continuing. |
-| Port conflict | Inspect `Get-NetTCPConnection -State Listen`; stop the conflicting application. Port changes require auditing scripts, routes and UnoPim's fixed Host header. |
-| Missing environment / blank credentials | New install: prepare before Compose, then provision in order. Existing install: recover original ignored files; do not replace secrets. |
-| Unhealthy container | Inspect `docker compose ps -a` and `docker compose logs --tail 100 <service>`; fix the first failing dependency. Keep credential-bearing logs private. |
-| UnoPim initialization/login fails | Allow migrations/indexing to finish; inspect its PostgreSQL/Elasticsearch dependencies. `/up` does not prove an admin exists. Never run `unopim:install` as repair: it invokes `migrate:fresh`. |
-| Empty catalogue / missing PIM counters | Check Phase 2 import, PIM integration, approvals and `product-sync`. Staff metrics also require Auth. |
-| Spark delayed / empty charts | Check all four topics, `KAFKA_ENABLED=1`, MinIO and worker logs. Initial source refresh precedes streaming. Seed dates may fall outside today's dashboard range. |
-| JVM killed / build fails | Check Docker memory/disk; allow resources for Spark, Elasticsearch and Neo4j. First MinIO compilation/JAR downloads take time. |
-| PowerShell policy blocks scripts | Use the shown per-process `-ExecutionPolicy Bypass`; no permanent machine policy change is required. |
+Use the [operations verification table](docs/OPERATIONS.md#verification). Readiness, business acceptance and recovery are separate checks. Tests may create retained records or deliberately interrupt workers; run them sequentially.
 
 ## Safe stop and restart
 
-```powershell
-docker compose --profile catalog --profile commerce --profile streaming --profile analytics --profile frontend --profile monitoring stop -t 60
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-platform.ps1
-```
-
-`stop` retains containers and volumes. `down` removes selected containers/networks but retains named volumes by default. Never add `-v`/`--volumes`, prune volumes or reset Docker Desktop to repair startup: those actions can destroy databases, PIM storage, Kafka offsets and lakehouse checkpoints. See [backup/recovery](docs/phase8-backup-recovery.md).
+Use [the retained-state stop/restart procedure](docs/OPERATIONS.md#restart-and-stop). Never delete volumes or reset checkpoints to repair a startup problem.
 
 ## Repository layout
 
-```text
-data/                 fixtures, contracts, SQL migrations, Mongo/Neo4j schemas, seeds
-market_catalog/       PIM adapter, approved publication, GraphQL, operations status
-market_commerce/      Auth, Orders, Inventory, Payments, Saga, outbox, retention
-market_analytics/     Spark/Delta pipelines, serving API and alerts
-services/             API entry points and container dependencies
-workers/              worker entry points and documentation
-pipelines/            analytics image, pinned Spark JARs and pipeline documentation
-frontend/             React storefront/admin, Nginx, browser tests
-infrastructure/       Compose include, gateway, monitoring, tracing, MinIO build
-scripts/              Windows setup/start/verification and backup tooling
-tests/                automated unit, integration, acceptance and recovery checks
-docs/                 requirements, ADRs, implementation reports and evidence
-```
+| Directory | Purpose |
+| --- | --- |
+| services/, workers/ | API and worker implementations, dependencies and Dockerfiles; each API has `app/` (routers, schemas, services, clients, repositories, models, security, core, exceptions), `tests/` and `.env.example` |
+| libs/ | Shared utilities and analytics domain helpers |
+| contracts/ | OpenAPI, GraphQL and event contracts |
+| data/ | Schemas, migrations, fixtures, seeds and Spark/lakehouse pipelines |
+| ui/ | React storefront/admin, Nginx and browser tests |
+| infrastructure/ | UnoPim, MinIO build and third-party infrastructure |
+| gateway/, observability/ | Traefik routes, metrics, dashboards, alerts and tracing |
+| ci/, .github/workflows/ | CI documentation and executable GitHub Actions |
+| scripts/, tests/ | Setup, operational tooling and automated checks |
+| docs/ | Canonical guides, requirements, ADRs and historical archive |
 
-PostgreSQL schemas are defined in `data/postgres/schema/migrations/`: four business schemas `auth`, `orders`, `inventory`, `payments`, plus technical `monitoring` in `market_db`. Analytics uses separate `market_analytics` and migrations under `data/analytics/`.
+## Runtime layout
 
-## Further documentation
+The [entry-point map](docs/ARCHITECTURE.md#runtime-map) shows each V3 folder, implementation package and Compose service. Service and worker folders contain their actual implementation; shared utilities live under libs/. Ownership remains enforced through schema roles and public API boundaries.
 
-- [Fresh installation](docs/COLD_START.md), [development conventions](AGENTS.md).
-- [Database mappings](docs/phase2-database-setup.md), [PIM/catalogue](docs/phase3-catalogue.md), [commerce/Saga](docs/phase4-commerce.md), [frontend](docs/phase5-frontend.md).
-- [Analytics architecture](docs/phase6-analytics.md), [observability](docs/phase8-observability.md), [backup/recovery](docs/phase8-backup-recovery.md).
-- [EFREI assignment](docs/EFREI-assignment.md), [compliance matrix](docs/phase8-compliance-matrix.md), [recorded Phase 8 results](docs/phase8-final-report.md), [jury demonstrations](docs/phase8-jury-demo.md).
-- [Historical V1 architecture](docs/architecture/MARKET_HARDWARE_ARCHITECTURE.md): V3 and implementation ADRs take precedence.
+## Contributing after the layout change
+
+From the repository root, run `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt` to register service-owned Python packages. UI development runs from `ui/`. Rebuild the owned Compose images before restarting; use the unchanged service names and original environments/volumes. See [ADR 0009](docs/ADR/0009-service-owned-layout.md) for old-to-new ownership and [ADR 0010](docs/ADR/0010-service-internal-layout.md) for the folder layout inside each service. Unit tests: `.\.venv\Scripts\python.exe -m pytest tests/unit services -q`.

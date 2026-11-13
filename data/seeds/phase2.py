@@ -36,14 +36,14 @@ def settings():
 
 def pg(database='market_db', autocommit=False):
     env = settings()
-    return psycopg.connect(host='127.0.0.1', dbname=database,
+    return psycopg.connect(host='127.0.0.1', port=int(env.get('POSTGRES_PORT', '5432')), dbname=database,
                            user=env['POSTGRES_USER'], password=env['POSTGRES_PASSWORD'],
                            connect_timeout=10, autocommit=autocommit, row_factory=dict_row)
 
 
 def mongo():
     env = settings()
-    return MongoClient('127.0.0.1', username=env['MONGO_ROOT_USER'],
+    return MongoClient('127.0.0.1', port=int(env.get('MONGO_PORT', '27017')), username=env['MONGO_ROOT_USER'],
                        password=env['MONGO_ROOT_PASSWORD'], authSource='admin',
                        serverSelectionTimeoutMS=10000, tz_aware=True)
 
@@ -51,7 +51,7 @@ def mongo():
 def graph(statements):
     env = settings()
     with httpx.Client(timeout=60, trust_env=False) as client:
-        response = client.post('http://127.0.0.1:7474/db/neo4j/tx/commit',
+        response = client.post(env.get('NEO4J_HTTP_URL', 'http://127.0.0.1:7474') + '/db/neo4j/tx/commit',
                                auth=('neo4j', env['NEO4J_PASSWORD']),
                                json={'statements': statements})
         response.raise_for_status()
@@ -98,7 +98,7 @@ def migrate(connection):
         connection.execute('CREATE SCHEMA IF NOT EXISTS monitoring')
         connection.execute('''CREATE TABLE IF NOT EXISTS monitoring.schema_migrations
             (version text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())''')
-    for path in sorted((DATA / 'postgres/schema/migrations').glob('*.sql')):
+    for path in sorted((DATA / 'migrations/postgres').glob('*.sql')):
         content = path.read_text(encoding='utf-8')
         checksum = hashlib.sha256(content.encode()).hexdigest()
         with connection.transaction():
@@ -179,12 +179,12 @@ def graph_data():
 
 def configure_catalog(client):
     database = client.market_catalog
-    validator = read_json('mongodb/schema/products.validator.json')
+    validator = read_json('schemas/mongodb/products.validator.json')
     if 'products' not in database.list_collection_names():
         database.create_collection('products', validator=validator, validationLevel='strict', validationAction='error')
     else:
         database.command('collMod', 'products', validator=validator, validationLevel='strict', validationAction='error')
-    for index in read_json('mongodb/schema/products.indexes.json'):
+    for index in read_json('schemas/mongodb/products.indexes.json'):
         database.products.create_index(index['keys'], name=index['name'], unique=index.get('unique', False))
 
 
@@ -323,9 +323,9 @@ def seed(connection):
         configure_catalog(client)
         for document in products():
             client.market_catalog.products.update_one({'product_id': document['product_id']}, {'$setOnInsert': document}, upsert=True)
-    schema_statements = [part.strip() for part in (DATA / 'neo4j/schema.cypher').read_text().split(';') if part.strip()]
+    schema_statements = [part.strip() for part in (DATA / 'schemas/neo4j/schema.cypher').read_text().split(';') if part.strip()]
     graph([{'statement': statement} for statement in schema_statements])
-    statements = [part.strip() for part in (DATA / 'neo4j/import_v3.cypher').read_text().split(';') if part.strip()]
+    statements = [part.strip() for part in (DATA / 'schemas/neo4j/import_v3.cypher').read_text().split(';') if part.strip()]
     graph([{'statement': statement, 'parameters': {'nodes': nodes, 'edges': edges}} for statement in statements])
     print('Seed import completed without overwriting existing records.', flush=True)
 

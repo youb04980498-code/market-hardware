@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 function Get-PendingSagaCount {
     $code = @'
-from market_commerce.common import connection
+from market_common.common import connection
 with connection('orders') as conn:
     print(conn.execute("SELECT count(*) AS n FROM orders.sagas WHERE step<>'DONE'").fetchone()['n'])
 '@

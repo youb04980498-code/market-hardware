@@ -11,7 +11,7 @@ from psycopg import sql
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from data.seeds.phase2 import pg
-from market_analytics.source import COLUMNS
+from market_lakehouse.source import COLUMNS
 
 
 def main():
@@ -42,7 +42,7 @@ def main():
         conn.execute('SET ROLE market_analytics_writer')
         conn.execute('''CREATE TABLE IF NOT EXISTS schema_migrations
             (version text PRIMARY KEY,checksum text NOT NULL,applied_at timestamptz NOT NULL DEFAULT now())''')
-        for migration in sorted((ROOT / 'data/analytics').glob('*.sql')):
+        for migration in sorted((ROOT / 'data/migrations/analytics').glob('*.sql')):
             checksum = hashlib.sha256(migration.read_bytes()).hexdigest()
             applied = conn.execute('SELECT checksum FROM schema_migrations WHERE version=%s', (migration.name,)).fetchone()
             if applied:

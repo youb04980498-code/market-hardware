@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from market_analytics.alerts import recent
+from market_lakehouse.alerts import recent
 
 NOW = datetime(2026, 11, 13, 12, 0, tzinfo=UTC)
 

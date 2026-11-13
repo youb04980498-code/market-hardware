@@ -1,5 +1,7 @@
 # Cold start from a fresh GitHub clone
 
+**Verified scope (2026-11-13):** a separate empty-volume PostgreSQL/MongoDB/Neo4j project applied all 14 migrations and imported the tracked seed twice with stable counts (20 customers, 72 orders, 140 order lines, 126 stock rows, 67 payments, 42 products, 163 graph edges). The complete PIM/commerce/analytics/browser bootstrap is still unverified.
+
 This guide separates **initialization** from **restart**. It describes the audited bootstrap order for the tracked V3 seed baseline. It does not claim a successful empty-machine execution. See [validation status](#validation-status-and-known-limitations).
 
 Use Windows PowerShell from the repository root. Requirements: Git, Python 3.12, Docker Desktop/WSL2 running Linux containers, Compose with `include` support, internet access and the resources/ports listed in [README](../README.md#prerequisites). No ZIP, private backup, existing PIM configuration or existing `.local` file is required to reconstruct the tracked baseline. Git does not contain later local orders, authored revisions or private credentials.
@@ -84,7 +86,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Source fixture validation failed' }
 if ($LASTEXITCODE -ne 0) { throw 'Database migrations/import failed' }
 ```
 
-The runner creates the database if missing, applies checksum-verified SQL migrations from `data/postgres/schema/migrations/` in version order, creates restricted schema logins and maps source CSVs to actual tables. It loads roles, disabled fixture users, customers, orders/lines, warehouses/stock/reservations, payments/invoices, technical logs and selected historical outbox events. It does not replay every synthetic Kafka scenario as business history.
+The runner creates the database if missing, applies checksum-verified SQL migrations from `data/migrations/postgres/` in version order, creates restricted schema logins and maps source CSVs to actual tables. It loads roles, disabled fixture users, customers, orders/lines, warehouses/stock/reservations, payments/invoices, technical logs and selected historical outbox events. It does not replay every synthetic Kafka scenario as business history.
 
 Exactly four business schemas are used: `auth`, `orders`, `inventory`, `payments`. `monitoring` is technical. MongoDB `market_catalog.products` receives its validator, indexes and stable numeric IDs/prices; Neo4j receives constraints, nodes and only the supplied compatibility edges/provenance. Reimports preserve existing records and fail on conflicting source identities; they are not resets. Do not routinely reimport after product ownership transfers to PIM.
 
@@ -168,7 +170,7 @@ Inspect persisted initialization using these read-only host commands:
 .\.venv\Scripts\python.exe -c "from data.seeds.phase2 import pg; c=pg(); print(c.execute('SELECT schema_name FROM information_schema.schemata ORDER BY schema_name').fetchall()); print(c.execute('SELECT version FROM monitoring.schema_migrations ORDER BY version').fetchall()); print(c.execute('SELECT count(*) AS warehouses FROM inventory.warehouses').fetchone()); print(c.execute('SELECT count(*) AS stock_rows FROM inventory.stock').fetchone()); c.close()"
 .\.venv\Scripts\python.exe -c "from data.seeds.phase2 import mongo; c=mongo(); print('products',c.market_catalog.products.count_documents({})); print('ready active',c.market_catalog.products.count_documents({'active':True,'sync_state':'READY'})); print('validator',bool(c.market_catalog.command('listCollections',filter={'name':'products'})['cursor']['firstBatch'][0]['options'].get('validator'))); print('indexes',list(c.market_catalog.products.index_information())); c.close()"
 .\.venv\Scripts\python.exe -c "from data.seeds.phase2 import query; print(query('MATCH (p:Product) RETURN count(p) AS products')); print(query('MATCH (:Product)-[r:COMPATIBLE]->(:Product) RETURN count(r) AS relationships'))"
-.\.venv\Scripts\python.exe -c "from market_catalog.pim import UnoPim; p=UnoPim(); print('PIM products',sum(1 for x in p.products())); p.close()"
+.\.venv\Scripts\python.exe -c "from product_sync.pim import UnoPim; p=UnoPim(); print('PIM products',sum(1 for x in p.products())); p.close()"
 .\.venv\Scripts\python.exe -c "from market_analytics.config import connect,s3,bucket; c=connect('api'); print(c.execute('SELECT state,last_success_at FROM pipeline_status').fetchall()); print(c.execute('SELECT release_id FROM current_release').fetchall()); c.close(); r=s3().list_objects_v2(Bucket=bucket(),Delimiter='/'); print('lake prefixes',[p['Prefix'] for p in r.get('CommonPrefixes',[])])"
 ```
 
@@ -202,7 +204,7 @@ Full integration/recovery commands are documented in the phase reports. They int
 | MinIO / Spark | Bucket provisioning, first snapshot/Delta processing, new checkpoints and serving release | Original Delta history, checkpoints, report versions and job evidence |
 | Monitoring / traces | Tracked provisioning/rules/config and fresh persistent storage | Old metrics, alert history and traces |
 
-Use [backup/recovery](phase8-backup-recovery.md) to recover an existing installation's history. A Git clone is a baseline reconstruction, not a backup restore. Automatic retention may remove old technical logs; commercial history is not subject to that purge.
+Use [backup/recovery](archive/phase8-backup-recovery.md) to recover an existing installation's history. A Git clone is a baseline reconstruction, not a backup restore. Automatic retention may remove old technical logs; commercial history is not subject to that purge.
 
 ## Failures, resume and safe shutdown
 
@@ -214,7 +216,7 @@ For retained-state restart use `start-platform.ps1`. For safe stop:
 docker compose --profile catalog --profile commerce --profile streaming --profile analytics --profile frontend --profile monitoring stop -t 60
 ```
 
-No volume deletion or destructive cleanup is part of this procedure. See the [troubleshooting table](../README.md#troubleshooting) for Docker/WSL, ports, missing credentials, PIM initialization and Spark resource failures.
+No volume deletion or destructive cleanup is part of this procedure. See the [troubleshooting table](OPERATIONS.md#diagnose-failures) for Docker/WSL, ports, missing credentials, PIM initialization and Spark resource failures.
 
 ## Validation status and known limitations
 
@@ -239,3 +241,13 @@ Focused checks executed for this documentation change:
 | Secret/diff checks | Tracked-candidate local-secret scan and whitespace checks passed |
 
 No full regression campaign, seed replay, database reset or new stack was run for this documentation change. Remaining unverified: empty-store first boot, fresh PIM seeding/admin creation, full ordered bootstrap, initial analytics on new offsets/checkpoints and capacity/timing on a new Windows machine. Host dependency ranges, some image tags and external downloads also limit long-term reproducibility. No V3 requirements, source product identities/SKUs/prices or business logic were changed.
+
+## Isolated core-store acceptance check
+
+Run `.\.venv\Scripts\python.exe scripts/verify-isolated-core.py` from an initialized development checkout. It creates a unique `market-core-check-*` project with new PostgreSQL, MongoDB and Neo4j volumes and automatically allocated loopback ports. It reads pinned image names from Compose, but never starts production Compose, uses production credentials, or writes the root environment. Readiness is bounded; all 14 core migrations and source validation/import run, then the importer runs again and core record counts must remain stable (42 products, 163 graph relationships).
+
+Private generated credentials, a scoped Compose file and the result are under ignored `.local/market-core-check-*/`. Containers are stopped in `finally`; isolated data is retained for diagnosis. Do not publish that directory. Connection overrides `POSTGRES_PORT`, `MONGO_PORT` and `NEO4J_HTTP_URL` apply only to the Phase 2 importer and default to the original local endpoints.
+
+The manually dispatched GitHub workflow `isolated-core.yml` runs this same check on a fresh runner; remote execution is not claimed until its run succeeds.
+
+This is a **core database** cold-start check, not proof of the complete guide: UnoPim human administration/provisioning, publication, authentication bootstrap, Kafka/Spark, monitoring and browser checkout still need a complete empty-machine run. Keep that limitation visible to reviewers.

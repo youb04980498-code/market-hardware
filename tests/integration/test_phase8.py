@@ -5,9 +5,9 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from market_analytics.alerts import reconcile
 from market_analytics.config import connect
-from market_analytics.source import capture
+from market_lakehouse.alerts import reconcile
+from market_lakehouse.source import capture
 from tests.integration.test_phase4 import (
     checkout,
     docker,
@@ -85,7 +85,7 @@ def test_monitoring_real_scrapes_dashboards_and_rules(commerce):
     for uid in ('platform-health', 'streaming-lakehouse', 'commerce-operations'):
         from dotenv import dotenv_values
 
-        from market_commerce.common import ROOT
+        from market_common.common import ROOT
         config = dotenv_values(ROOT / '.env')
         response = httpx.get('http://localhost:3000/api/dashboards/uid/market-' + uid,
             auth=('admin', config['GRAFANA_ADMIN_PASSWORD']), timeout=10)
@@ -191,7 +191,7 @@ def test_technical_log_purge_preserves_recent_logs_and_business_permissions():
 def test_isolated_restore_evidence():
     import json
 
-    from market_commerce.common import ROOT
+    from market_common.common import ROOT
     reports = sorted((ROOT / '.local/backups').glob('*/report.json'))
     assert reports, 'Run scripts/backup-platform.py --restore-isolated first'
     report = json.loads(reports[-1].read_text(encoding='utf-8'))

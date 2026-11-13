@@ -1,3 +1,5 @@
-# Transactional outbox publisher
+# outbox-publisher
 
-Entry point: python -m market_commerce.outbox. The implementation in market_commerce/outbox.py uses committed PostgreSQL claims and Kafka acknowledgement before marking publication. Delivery is at least once; a persisted verification inbox demonstrates duplicate handling. KAFKA_ENABLED=0 leaves events queued. See docs/phase4-commerce.md and the versioned event contract.
+Runtime: `python -m outbox_publisher.main`. Actual implementation is under `workers/outbox-publisher/`; the Dockerfile builds this service independently using its pinned dependencies and shared libraries.
+
+Compose identity `outbox-publisher`, API routes, role grants and persistent storage are retained. See [architecture](../../docs/ARCHITECTURE.md) and [operations](../../docs/OPERATIONS.md).

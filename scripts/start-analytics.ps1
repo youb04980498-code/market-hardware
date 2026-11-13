@@ -17,7 +17,7 @@ for ($attempt=0; $attempt -lt 30; $attempt++) {
 if (-not $storageReady) { throw 'MinIO S3 readiness failed.' }
 & .\.venv\Scripts\python.exe scripts/configure-analytics.py
 if ($LASTEXITCODE -ne 0) { throw 'Analytics provisioning failed.' }
-& docker compose --profile analytics build analytics-worker
+& docker compose --profile analytics build analytics-worker analytics
 if ($LASTEXITCODE -ne 0) { throw 'Analytics image build failed.' }
 # The API reports 503 until the worker publishes its first serving release. On a cold start that
 # initial Spark refresh outlasts the API healthcheck (30s start period + 5 x 15s), so Compose marks

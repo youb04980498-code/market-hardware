@@ -1,0 +1,18 @@
+name: Fresh core database bootstrap (not full platform)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fresh-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: cp .env.example .env && cp infrastructure/unopim/.env.example infrastructure/unopim/.env
+      - run: python scripts/verify-isolated-core.py
+      # Credentials and volume diagnostics in .local must never be uploaded as artifacts.

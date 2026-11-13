@@ -1,7 +1,5 @@
-# Product synchronization
+# product-sync
 
-Entry point: python -m market_catalog.sync (poll) or python -m market_catalog.sync --once.
-The shared market_catalog/pim.py, sync.py and graph.py implement UnoPim REST mapping, approval checks,
-durable jobs, stale-revision rejection, retries and explicit compatibility predicates.
-The root Compose catalog profile runs this worker locally; it does not need Kafka.
-See ../../docs/phase3-catalogue.md for authoring, approval, recovery and verification commands.
+Runtime: `python -m product_sync.main`. Actual implementation is under `workers/product-sync/`; the Dockerfile builds this service independently using its pinned dependencies and shared libraries.
+
+Compose identity `product-sync`, API routes, role grants and persistent storage are retained. See [architecture](../../docs/ARCHITECTURE.md) and [operations](../../docs/OPERATIONS.md).

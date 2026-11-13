@@ -22,7 +22,7 @@ try {
 }
 & .\.venv\Scripts\python.exe -m pytest tests/integration/test_phase8.py -q --tb=short --junitxml=.local/phase8-acceptance.xml
 if ($LASTEXITCODE -ne 0) { throw 'Operations acceptance failed' }
-Push-Location frontend
+Push-Location ui
 try {
     npm run lint
     if ($LASTEXITCODE -ne 0) { throw 'Frontend lint failed' }

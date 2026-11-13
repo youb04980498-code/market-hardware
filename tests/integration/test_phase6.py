@@ -13,9 +13,9 @@ from dotenv import dotenv_values
 from market_analytics.cli import submit
 from market_analytics.config import ROOT, bucket, connect, s3
 from market_analytics.model import source_totals
-from market_analytics.pipeline import publish
 from market_analytics.serving import current
-from market_analytics.source import capture
+from market_lakehouse.pipeline import publish
+from market_lakehouse.source import capture
 from tests.integration.test_phase4 import login, request
 
 

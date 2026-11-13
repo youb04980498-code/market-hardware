@@ -1,6 +1,6 @@
 import pytest
 
-from market_commerce.resilience import Circuit, DependencyUnavailable
+from market_common.resilience import Circuit, DependencyUnavailable
 
 
 def test_breaker_closed_open_half_open_recovery():
@@ -41,13 +41,13 @@ def test_failed_half_open_probe_reopens():
 
 @pytest.mark.parametrize('raw', ['not-json', '{}', 'null', '{"event_type":"order.created","version":2}', '[]'])
 def test_spike_detector_excludes_invalid_envelopes(raw):
-    from market_analytics.alerts import valid_order_event
+    from market_lakehouse.alerts import valid_order_event
     assert valid_order_event(raw) is False
 
 
 def test_catalog_metrics_do_not_import_commerce_database_dependencies(monkeypatch):
     import sys
 
-    from market_commerce.telemetry import update_business_metrics
-    monkeypatch.setitem(sys.modules, 'market_commerce.common', None)
+    from market_common.telemetry import update_business_metrics
+    monkeypatch.setitem(sys.modules, 'market_common.common', None)
     update_business_metrics('catalog')

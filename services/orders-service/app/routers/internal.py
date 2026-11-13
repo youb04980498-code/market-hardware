@@ -1,0 +1,28 @@
+"""/internal endpoints called by Stock and Payment with a service token. Not in the public OpenAPI."""
+from fastapi import APIRouter
+
+from ..security.dependencies import trusted
+from ..services import checkout
+from ..services.read_model import read_order
+
+router = APIRouter()
+
+
+@router.get('/internal/orders/{order_id}', dependencies=trusted('inventory', 'payments'))
+def internal_order(order_id: int):
+    return read_order(order_id, internal_view=True)
+
+
+@router.post('/internal/orders/{order_id}/resume', dependencies=trusted('payments'))
+def internal_resume(order_id: int):
+    return checkout.resume(order_id)
+
+
+@router.post('/internal/orders/{order_id}/expire', dependencies=trusted('inventory'))
+def expire_context(order_id: int):
+    return checkout.expiry_decision(order_id)
+
+
+@router.post('/internal/orders/{order_id}/refund-status', dependencies=trusted('payments'))
+def refund_status(order_id: int):
+    return checkout.reconcile_refund(order_id)

@@ -3,14 +3,14 @@ param([switch]$WithKafka)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 if (-not (Test-Path '.env')) { throw 'Local .env is missing; initialize the existing infrastructure first.' }
-& .\.venv\Scripts\python.exe -m pip install -r services/commerce-requirements.txt
+& .\.venv\Scripts\python.exe -m pip install -r libs/market-common/requirements.txt
 if ($LASTEXITCODE -ne 0) { throw 'Commerce dependency installation failed.' }
 & .\.venv\Scripts\python.exe scripts/configure-commerce.py
 if ($LASTEXITCODE -ne 0) { throw 'Commerce configuration/migrations failed.' }
 $env:KAFKA_ENABLED = if ($WithKafka) { '1' } else { '0' }
 & .\.venv\Scripts\python.exe -c "import os; from dotenv import set_key; set_key('.env','KAFKA_ENABLED',os.environ['KAFKA_ENABLED'])"
 if ($LASTEXITCODE -ne 0) { throw 'Could not persist the local Kafka mode in .env.' }
-& docker compose --profile catalog --profile commerce build auth
+& docker compose --profile catalog --profile commerce build auth inventory payments orders checkout-saga outbox-publisher log-retention
 if ($LASTEXITCODE -ne 0) { throw 'Commerce image build failed.' }
 if ($WithKafka) {
     & docker compose --profile streaming up -d --wait --wait-timeout 180 kafka
