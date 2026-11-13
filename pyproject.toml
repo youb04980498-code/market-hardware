@@ -8,7 +8,21 @@ version = "0.1.0"
 requires-python = ">=3.12"
 
 [tool.setuptools]
-packages = ["market_common", "market_analytics", "catalog_service", "analytics_service", "market_lakehouse", "auth_service", "orders_service", "stock_service", "payment_service", "product_sync", "outbox_publisher", "checkout_saga", "log_retention"]
+packages = [
+    "market_common",
+    "market_analytics",
+    "catalog_service", "catalog_service.clients", "catalog_service.core", "catalog_service.exceptions", "catalog_service.models", "catalog_service.repositories", "catalog_service.routers", "catalog_service.schemas", "catalog_service.security", "catalog_service.services",
+    "analytics_service", "analytics_service.clients", "analytics_service.core", "analytics_service.exceptions", "analytics_service.models", "analytics_service.repositories", "analytics_service.routers", "analytics_service.schemas", "analytics_service.security", "analytics_service.services",
+    "market_lakehouse",
+    "auth_service", "auth_service.clients", "auth_service.core", "auth_service.exceptions", "auth_service.models", "auth_service.repositories", "auth_service.routers", "auth_service.schemas", "auth_service.security", "auth_service.services",
+    "orders_service", "orders_service.clients", "orders_service.core", "orders_service.exceptions", "orders_service.models", "orders_service.repositories", "orders_service.routers", "orders_service.schemas", "orders_service.security", "orders_service.services",
+    "stock_service", "stock_service.clients", "stock_service.core", "stock_service.exceptions", "stock_service.models", "stock_service.repositories", "stock_service.routers", "stock_service.schemas", "stock_service.security", "stock_service.services",
+    "payment_service", "payment_service.clients", "payment_service.core", "payment_service.exceptions", "payment_service.models", "payment_service.repositories", "payment_service.routers", "payment_service.schemas", "payment_service.security", "payment_service.services",
+    "product_sync",
+    "outbox_publisher",
+    "checkout_saga",
+    "log_retention",
+]
 
 [tool.setuptools.package-dir]
 market_common = "libs/market-common/market_common"
