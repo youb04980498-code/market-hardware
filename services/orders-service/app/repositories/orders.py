@@ -28,10 +28,10 @@ def upsert_customer(conn, user):
                 (user['user_id'], user['first_name'], user['last_name'], user['email'])).fetchone()['customer_id']
 
 
-def insert_pending(conn, customer_id, auth_user_id, checkout_key, total_cents, currency) -> int:
-    return conn.execute('''INSERT INTO orders.orders(customer_id,auth_user_id,checkout_key,status,total_cents,currency)
-                VALUES(%s,%s,%s,'PENDING',%s,%s) RETURNING order_id''',
-                (customer_id, auth_user_id, checkout_key, total_cents, currency)).fetchone()['order_id']
+def insert_pending(conn, customer_id, auth_user_id, checkout_key, total_cents, currency, discount_cents=0) -> int:
+    return conn.execute('''INSERT INTO orders.orders(customer_id,auth_user_id,checkout_key,status,total_cents,currency,discount_cents)
+                VALUES(%s,%s,%s,'PENDING',%s,%s,%s) RETURNING order_id''',
+                (customer_id, auth_user_id, checkout_key, total_cents, currency, discount_cents)).fetchone()['order_id']
 
 
 def insert_item(conn, order_id, line):

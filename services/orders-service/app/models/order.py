@@ -11,6 +11,7 @@ class OrderRow(TypedDict):
     checkout_key: str | None
     status: str
     total_cents: int
+    discount_cents: int
     currency: str
     created_at: datetime
     updated_at: datetime

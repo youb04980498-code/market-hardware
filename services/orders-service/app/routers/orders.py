@@ -12,7 +12,7 @@ REQUEST_KEY = Header(min_length=8, max_length=128)
 
 @router.post('/api/orders/cart/validate')
 def validate_cart(body: Checkout, user=USER):
-    return checkout.validate_cart(body)
+    return checkout.validate_cart(body, user)
 
 
 @router.post('/api/orders/testing/plans', status_code=201)

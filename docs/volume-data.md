@@ -17,8 +17,10 @@ Il est **déterministe** : même graine + mêmes paramètres = fichiers identiqu
 | Commandes | 200 000 | du 01/11/2025 au 31/10/2026, 368 212 lignes, ~10 000 PC complets compatibles |
 | Paiements | 202 810 | dont des refus suivis d'un nouvel essai réussi |
 | Factures | 189 588 | une par paiement réussi ou remboursé (chargement optionnel, voir plus bas) |
+| Codes promo | 5 | BLACKFRIDAY2025 (−10 % dès 150 €), CYBERMONDAY2025 (−25 € dès 300 €), SOLDESHIVER2026 et SOLDESETE2026 (−5 % dès 100 €), BIENVENUE10 (−10 € sur la première commande dès 100 €) |
+| Utilisations de codes | 11 424 | dont 876 rendues (commande refusée, annulée ou remboursée) ; total de commande = lignes − remise ([ADR 0012](ADR/0012-codes-promo.md)) |
 
-Répartition des statuts : 183 917 livrées, 992 expédiées, 514 payées, 4 165 remboursées, 7 446 paiements refusés, 2 966 annulées. Chiffre d'affaires reconnu : ~94 M€.
+Répartition des statuts : 183 917 livrées, 992 expédiées, 514 payées, 4 165 remboursées, 7 446 paiements refusés, 2 966 annulées. Chiffre d'affaires reconnu : 93,65 M€, après 292 554 € de remises par code (les prix barrés des événements restent appliqués sur les lignes).
 
 ## Catalogue réel (source Kaggle)
 
@@ -100,7 +102,7 @@ UnoPim est limité à environ 2 requêtes par seconde : comptez ~1 h 15 pour 1 9
 
 ### Garanties du chargeur
 
-- Les identifiants sont éloignés de ceux des fixtures : produits à partir de 100001, clients de 1000001, commandes de 10000001, paiements de 30000001, factures de 40000001, entrepôts de 101 à 104.
+- Les identifiants sont éloignés de ceux des fixtures : produits à partir de 100001, clients de 1000001, commandes de 10000001, paiements de 30000001, factures de 40000001, entrepôts de 101 à 104, codes promo de 101, utilisations de codes de 50000001. `verify` ne compte que les identifiants générés (base + 1 à base + nombre du manifeste) : les lignes réelles créées ensuite prennent la suite dans ces plages.
 - Le chargement passe par **COPY dans des tables temporaires, puis des INSERT mois par mois**, chacun dans sa propre transaction : **tous les triggers métier s'exécutent**. Un chargement interrompu reprend là où il s'était arrêté.
 - Les statuts historiques (DELIVERED, REFUNDED…) utilisent le mode d'import audité des migrations 002/004 (`market.seed_snapshot`, propriétaire de la base) : aucun événement outbox n'est émis pour l'historique. L'analytique le récupère par l'export de sources existant (ADR 0005).
 - `verify` contrôle les volumes, l'égalité total = somme des lignes, la distribution des statuts, le chiffre d'affaires, le jour de pic, le remplissage des entrepôts, que les **fixtures V3 sont intactes** (72 commandes, 20 clients, 3 entrepôts) et l'avancement de la publication du catalogue.

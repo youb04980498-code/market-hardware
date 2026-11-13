@@ -120,6 +120,13 @@ export function OrderDetail() {
             <p>
               Référence serveur #{o.order_id} · {money(o.total_cents)}
             </p>
+            {o.promo && (
+              <p>
+                Code {o.promo.code} : −{money(o.promo.discount_cents)}
+                {o.promo.status === "RELEASED" &&
+                  " (utilisation rendue : commande non aboutie ou remboursée)"}
+              </p>
+            )}
             {o.saga && (
               <p>
                 Étape : {o.saga.step} · Tentatives : {o.saga.attempts}

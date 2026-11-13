@@ -48,6 +48,8 @@ export interface Order {
   order_id: number;
   status: string;
   total_cents: number;
+  discount_cents?: number;
+  promo?: OrderPromo | null;
   currency: string;
   created_at: string;
   items: OrderLine[];
@@ -80,9 +82,18 @@ export interface WarehouseStock extends Stock {
 export interface CartBody {
   items: { product_id: number; quantity: number }[];
   warehouse_id: number;
+  promo_code?: string;
+}
+export interface OrderPromo {
+  code: string;
+  discount_cents: number;
+  status: "ACTIVE" | "RELEASED";
 }
 export interface ValidatedCart {
   items: OrderLine[];
+  subtotal_cents: number;
+  discount_cents: number;
+  promo_code: string | null;
   total_cents: number;
   currency: string;
   valid: boolean;

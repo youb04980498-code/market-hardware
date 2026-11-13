@@ -22,6 +22,7 @@ export default function Checkout() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [wid, setWid] = useState("1");
+  const [promo, setPromo] = useState("");
   const [validated, setValidated] = useState<ValidatedCart>();
   const [validatedBody, setValidatedBody] = useState("");
   const [busy, setBusy] = useState(false);
@@ -44,6 +45,8 @@ export default function Checkout() {
       product_id: Number(i.productId),
       quantity: i.quantity,
     })),
+    // Only the code is sent: the discount is always recalculated by the server.
+    ...(promo.trim() ? { promo_code: promo.trim().toUpperCase() } : {}),
   };
   async function submit(confirm: boolean) {
     if (lock.current) return;
@@ -117,6 +120,20 @@ export default function Checkout() {
                 Le serveur vérifiera la disponibilité de chaque article dans cet
                 entrepôt.
               </p>
+              <label>
+                Code promo (facultatif)
+                <input
+                  value={promo}
+                  maxLength={32}
+                  autoComplete="off"
+                  placeholder="Ex. BLACKFRIDAY"
+                  disabled={!!attempt || busy}
+                  onChange={(e) => {
+                    setPromo(e.target.value);
+                    setValidated(undefined);
+                  }}
+                />
+              </label>
               {!attempt && (
                 <button
                   disabled={busy || !items.length}
@@ -138,6 +155,15 @@ export default function Checkout() {
                       {money(i.unit_price_cents * i.quantity)}
                     </p>
                   ))}
+                  {validated.discount_cents > 0 && (
+                    <>
+                      <p>Sous-total : {money(validated.subtotal_cents)}</p>
+                      <p className="discount">
+                        Code {validated.promo_code} : −
+                        {money(validated.discount_cents)}
+                      </p>
+                    </>
+                  )}
                   <strong>
                     Total serveur : {money(validated.total_cents)}
                   </strong>

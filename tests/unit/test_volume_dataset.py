@@ -119,7 +119,8 @@ def test_orders_payments_invoices_and_stock_are_consistent(dataset):
     stock = {(int(r['product_id']), int(r['warehouse_id'])) for r in rows(folder, 'postgres/stock.csv')}
     for order_id, order in orders.items():
         assert lines[order_id], 'every order has lines'
-        assert int(order['total_cents']) == sum(int(l['quantity']) * int(l['unit_price_cents']) for l in lines[order_id])
+        subtotal = sum(int(l['quantity']) * int(l['unit_price_cents']) for l in lines[order_id])
+        assert int(order['total_cents']) == subtotal - int(order['discount_cents'])
         assert len({l['product_id'] for l in lines[order_id]}) == len(lines[order_id])
         for line in lines[order_id]:
             assert (int(line['product_id']), int(line['warehouse_id'])) in stock
@@ -136,6 +137,41 @@ def test_orders_payments_invoices_and_stock_are_consistent(dataset):
     invoices = rows(folder, 'postgres/invoices.csv')
     assert {i['payment_id'] for i in invoices} == eligible
     assert len({i['invoice_number'] for i in invoices}) == len(invoices)
+
+
+def test_promotion_codes_follow_the_database_rules(dataset):
+    """Historical redemptions satisfy every migration 016 rule, so the audited import accepts them."""
+    folder, manifest, _ = dataset
+    codes = {int(c['code_id']): c for c in rows(folder, 'postgres/promo_codes.csv')}
+    orders = {int(r['order_id']): r for r in rows(folder, 'postgres/orders.csv')}
+    subtotals = defaultdict(int)
+    for line in rows(folder, 'postgres/order_items.csv'):
+        subtotals[int(line['order_id'])] += int(line['quantity']) * int(line['unit_price_cents'])
+    redemptions = rows(folder, 'postgres/promo_redemptions.csv')
+    assert redemptions and len({r['order_id'] for r in redemptions}) == len(redemptions)  # one code per order
+    active = Counter()
+    seen = set()
+    for r in redemptions:
+        code, order = codes[int(r['code_id'])], orders[int(r['order_id'])]
+        discount, subtotal = int(r['discount_cents']), subtotals[int(r['order_id'])]
+        assert int(order['discount_cents']) == discount > 0
+        assert int(order['customer_id']) == int(r['customer_id'])
+        assert code['starts_at'] <= order['created_at'] < code['ends_at']
+        assert subtotal >= int(code['min_subtotal_cents'])
+        cap = subtotal * int(code['value']) // 100 if code['kind'] == 'PERCENT' else min(int(code['value']), subtotal)
+        assert discount == cap
+        released = order['status'] in ('PAYMENT_FAILED', 'CANCELLED', 'REFUNDED')
+        assert (r['status'] == 'RELEASED') == released == bool(r['released_at'])
+        if not released:
+            key = (r['code_id'], r['customer_id'])
+            assert key not in seen, 'once per customer among active uses'
+            seen.add(key)
+            active[int(r['code_id'])] += 1
+    for code_id, uses in active.items():
+        assert not codes[code_id]['max_uses'] or uses <= int(codes[code_id]['max_uses'])
+    without = [o for o in orders.values() if o['order_id'] not in {r['order_id'] for r in redemptions}]
+    assert all(o['discount_cents'] == '0' for o in without)
+    assert {name for name in manifest['promotions']} == {c['code'] for c in codes.values()}
 
 
 def test_black_friday_is_the_peak_and_one_warehouse_is_near_saturation(dataset):

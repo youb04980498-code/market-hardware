@@ -1,4 +1,5 @@
 """Request bodies of the Orders API. Prices never come from the client."""
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,10 +13,37 @@ class Item(BaseModel):
     unit_price_cents: int | None = Field(default=None, ge=0, strict=True)
 
 
+PROMO_PATTERN = r'^[A-Za-z0-9][A-Za-z0-9_-]{2,31}$'
+CATEGORY_PATTERN = r'^[A-Z_]{2,32}$'
+
+
 class Checkout(BaseModel):
     model_config = ConfigDict(extra='forbid')
     items: list[Item] = Field(min_length=1, max_length=50)
     warehouse_id: int = Field(default=1, gt=0, strict=True)
+    # Only the code is accepted; the discount is always recalculated by the server.
+    promo_code: str | None = Field(default=None, pattern=PROMO_PATTERN)
+
+
+class PromoTargets(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    product_ids: list[int] = Field(default_factory=list, max_length=500)
+    categories: list[str] = Field(default_factory=list, max_length=20)
+
+
+class PromoCode(BaseModel):
+    """Staff-defined promotion. Percent values are 1-100; amounts are in cents."""
+    model_config = ConfigDict(extra='forbid')
+    code: str = Field(pattern=PROMO_PATTERN)
+    description: str = Field(default='', max_length=200)
+    kind: Literal['PERCENT', 'AMOUNT']
+    value: int = Field(gt=0, le=100_000_000, strict=True)
+    starts_at: datetime
+    ends_at: datetime
+    min_subtotal_cents: int = Field(default=0, ge=0, le=100_000_000, strict=True)
+    max_uses: int | None = Field(default=None, gt=0, le=10_000_000, strict=True)
+    once_per_customer: bool = True
+    targets: PromoTargets = Field(default_factory=PromoTargets)
 
 
 class Plan(BaseModel):

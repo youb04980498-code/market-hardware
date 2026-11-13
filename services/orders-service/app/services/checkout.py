@@ -1,19 +1,32 @@
 """Order creation, listing and cancellation. Checkout is idempotent per (user, Idempotency-Key)."""
+import psycopg
+
 from market_common.common import correlation, fingerprint
 
 from ..clients import inventory, payments
 from ..core.config import testing_enabled
 from ..core.database import transaction
 from ..exceptions.errors import fail, testing_disabled
-from ..repositories import checkout, orders, sagas
-from . import pricing, saga
+from ..repositories import checkout, orders, promos, sagas
+from . import pricing, promotions, saga
 from .read_model import read_order
 
 
-def validate_cart(body):
+def priced(body, user):
+    """Price snapshot plus the server-calculated promotion: total = subtotal - discount."""
     result = pricing.snapshot(body)
+    promo = promotions.quote(body.promo_code, result, user) if body.promo_code else None
+    discount = promo['discount_cents'] if promo else 0
+    return {**result, 'subtotal_cents': result['total_cents'], 'discount_cents': discount,
+            'total_cents': result['total_cents'] - discount, 'promo': promo}
+
+
+def validate_cart(body, user):
+    result = priced(body, user)
     availability = inventory.availability(pricing.stock_lines(result['items']))
-    return {**result, 'availability': availability, 'valid': all(line['sufficient'] for line in availability)}
+    promo = result.pop('promo')
+    return {**result, 'promo_code': promo['code'] if promo else None,
+            'availability': availability, 'valid': all(line['sufficient'] for line in availability)}
 
 
 def configure_test_plan(plan):
@@ -36,6 +49,8 @@ def resume_test(order_id, user):
 def create(body, idempotency_key, user):
     """Returns (order view, complete). Crash scenarios run only in the separate worker, never in the API."""
     payload = body.model_dump()
+    if payload['promo_code'] is None:
+        del payload['promo_code']  # Same fingerprint as checkouts recorded before promotion codes existed.
     payload['items'] = sorted(payload['items'], key=lambda i: i['product_id'])
     request_hash = fingerprint(payload)
     with transaction() as conn:
@@ -45,7 +60,20 @@ def create(body, idempotency_key, user):
             fail(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency key identifies a different checkout')
         result = read_order(prior['order_id'], user)
         return result, True
-    snapshot = pricing.snapshot(body)  # No SQL locks/transaction is held during this HTTP call.
+    snapshot = priced(body, user)  # No SQL locks/transaction is held during these HTTP calls.
+    try:
+        oid = record(body, idempotency_key, user, request_hash, snapshot)
+    except (psycopg.errors.UniqueViolation, psycopg.errors.CheckViolation) as exc:
+        promotions.database_refusal(exc)
+    result = read_order(oid, user, True)
+    if not result['saga']['fault'] or not result['saga']['fault'].startswith('crash_'):
+        saga.drive(oid)
+    result = read_order(oid, user)
+    return result, False
+
+
+def record(body, idempotency_key, user, request_hash, snapshot):
+    """One transaction: order, lines, promotion use (consumed atomically by the database) and Saga."""
     with transaction(idempotency_key) as conn:
         checkout.key_lock(conn, user['user_id'], idempotency_key)
         prior = checkout.prior(conn, user['user_id'], idempotency_key)
@@ -55,9 +83,12 @@ def create(body, idempotency_key, user):
             oid = prior['order_id']
         else:
             customer_id = orders.upsert_customer(conn, user)
-            oid = orders.insert_pending(conn, customer_id, user['user_id'], idempotency_key, snapshot['total_cents'], snapshot['currency'])
+            oid = orders.insert_pending(conn, customer_id, user['user_id'], idempotency_key, snapshot['total_cents'],
+                                        snapshot['currency'], snapshot['discount_cents'])
             for line in snapshot['items']:
                 orders.insert_item(conn, oid, line)
+            if snapshot['promo']:
+                promos.redeem(conn, snapshot['promo']['code_id'], oid, customer_id, snapshot['discount_cents'])
             checkout.insert(conn, user['user_id'], idempotency_key, request_hash, oid)
             plan = checkout.test_plan(conn, user['user_id'], idempotency_key)
             from opentelemetry.propagate import inject
@@ -65,11 +96,7 @@ def create(body, idempotency_key, user):
             inject(carrier)
             sagas.insert(conn, oid, correlation(), plan['simulation'] if plan else 'success', plan['fault'] if plan else None,
                          plan['reservation_ttl'] if plan else 900, carrier.get('traceparent'))
-    result = read_order(oid, user, True)
-    if not result['saga']['fault'] or not result['saga']['fault'].startswith('crash_'):
-        saga.drive(oid)
-    result = read_order(oid, user)
-    return result, False
+    return oid
 
 
 def validate_page(page, page_size):

@@ -143,6 +143,12 @@ function OrderInspector({ id }: { id: number }) {
           <div className="fact-grid">
             <Fact label="Statut" value={<Badge value={o.status} />} />
             <Fact label="Total figé" value={money(o.total_cents)} />
+            {o.promo && (
+              <Fact
+                label="Code promo"
+                value={`${o.promo.code} · −${money(o.promo.discount_cents)}${o.promo.status === "RELEASED" ? " (rendu)" : ""}`}
+              />
+            )}
           </div>
           <Lifecycle o={o} />
           <div className="drawer-section">

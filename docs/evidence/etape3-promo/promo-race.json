@@ -1,0 +1,46 @@
+{
+ "started_at": "2026-11-13T19:30:56.514147+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "parameters": {
+  "attempts": 5000,
+  "limit": 1000,
+  "workers": 50,
+  "keep": false
+ },
+ "baseline_without_code": {
+  "with_code": false,
+  "attempts": 5000,
+  "workers": 50,
+  "seconds": 7.52,
+  "checkouts_per_second": 664.8,
+  "accepted": 5000,
+  "exhausted": 0,
+  "other": 0,
+  "latency_ms_p50": 62.6,
+  "latency_ms_p95": 112.2,
+  "latency_ms_max": 480.7,
+  "first_other_errors": []
+ },
+ "race_with_code": {
+  "with_code": true,
+  "attempts": 5000,
+  "workers": 50,
+  "seconds": 18.02,
+  "checkouts_per_second": 277.4,
+  "accepted": 1000,
+  "exhausted": 4000,
+  "other": 0,
+  "latency_ms_p50": 94.1,
+  "latency_ms_p95": 640.9,
+  "latency_ms_max": 3065.8,
+  "first_other_errors": []
+ },
+ "final_state": {
+  "max_uses": 1000,
+  "used_count": 1000,
+  "active_redemptions": 1000,
+  "distinct_customers": 1000,
+  "discounted_orders": 1000
+ },
+ "result": "PASS"
+}

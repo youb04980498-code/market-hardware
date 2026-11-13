@@ -20,8 +20,12 @@ function accessOnly(value: Tokens): Tokens {
   };
 }
 function hasSessionMarker() {
-  return typeof document !== "undefined" &&
-    document.cookie.split(";").some((item) => item.trim() === "market_session=1");
+  return (
+    typeof document !== "undefined" &&
+    document.cookie
+      .split(";")
+      .some((item) => item.trim() === "market_session=1")
+  );
 }
 function clearSessionMarker() {
   if (typeof document !== "undefined")
@@ -67,6 +71,17 @@ const messages: Record<string, string> = {
   FORBIDDEN: "Vous ne disposez pas des droits nécessaires.",
   CANCELLATION_NOT_ALLOWED:
     "Cette commande est finalisée. Contactez un administrateur pour un remboursement.",
+  PROMO_CODE_INVALID: "Code promo inconnu ou désactivé.",
+  PROMO_CODE_EXPIRED: "Ce code promo n'est pas valable à cette date.",
+  PROMO_CODE_EXHAUSTED: "Ce code promo a atteint sa limite d'utilisations.",
+  PROMO_ALREADY_USED: "Vous avez déjà utilisé ce code promo.",
+  PROMO_MINIMUM_NOT_REACHED:
+    "Le panier n'atteint pas le montant minimum de ce code promo.",
+  PROMO_NOT_APPLICABLE:
+    "Ce code promo ne s'applique à aucun article du panier.",
+  PROMO_CODE_EXISTS: "Ce code existe déjà.",
+  INVALID_PROMO_PERIOD: "La date de fin doit suivre la date de début.",
+  INVALID_PROMO_VALUE: "Un pourcentage ne peut pas dépasser 100.",
 };
 export async function request<T>(
   path: string,

@@ -25,7 +25,8 @@ def snapshot(body):
         currencies.add(product['currency'])
         lines.append({'product_id': item.product_id, 'quantity': item.quantity, 'unit_price_cents': price,
             'sku': product['sku'], 'product_name': product['name'], 'currency': product['currency'],
-            'publication_version': product['publicationVersion'], 'warehouse_id': body.warehouse_id})
+            'publication_version': product['publicationVersion'], 'warehouse_id': body.warehouse_id,
+            'category': product.get('category')})
     if len(currencies) != 1 or total > Decimal(MAX_TOTAL_CENTS):
         fail(422, 'INVALID_TOTAL', 'Cart must have one currency and a supported total')
     return {'items': lines, 'total_cents': int(total), 'currency': currencies.pop()}

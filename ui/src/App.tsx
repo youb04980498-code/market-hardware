@@ -25,6 +25,7 @@ const AdminCatalog = lazy(() => import("./admin/pages/Catalog"));
 const Inventory = lazy(() => import("./admin/pages/Inventory"));
 const Observability = lazy(() => import("./admin/pages/Observability"));
 const Analytics = lazy(() => import("./admin/pages/Analytics"));
+const Promotions = lazy(() => import("./admin/pages/Promotions"));
 export default function App() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -88,6 +89,7 @@ export default function App() {
           <Route index element={<Dashboard />} />
           <Route path="orders" element={<Orders />} />
           <Route path="orders/:id" element={<Detail />} />
+          <Route path="promotions" element={<Promotions />} />
           <Route path="catalog" element={<AdminCatalog />} />
           <Route path="inventory" element={<Inventory />} />
           <Route path="analytics" element={<Analytics />} />

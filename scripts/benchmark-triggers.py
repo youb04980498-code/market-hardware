@@ -42,7 +42,8 @@ WAREHOUSE = 104  # Strasbourg Entzheim, the fullest volume warehouse (91.5 %)
 ORDER_BASE = 900_000_000  # synthetic reservation order ids, far above every dataset range
 FUNCTIONS = ['check_invoice', 'guard_capacity', 'touch_stock', 'check_reserved', 'check_order_total',
              'reserve_stock', 'audit_change', 'emit_event', 'guard_item_snapshot', 'validate_line_snapshot',
-             'guard_status', 'guard_initial_status']
+             'guard_status', 'guard_initial_status', 'consume_promo', 'check_order_discount', 'guard_promo_redemption',
+             'guard_promo_code', 'release_promo', 'guard_discount']
 
 
 def database(label: str) -> str:

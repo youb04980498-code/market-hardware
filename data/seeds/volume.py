@@ -35,7 +35,7 @@ GENERATED = ROOT / 'data/volume/generated'
 LOCK = 734629206
 DATABASES = {'bench': 'market_volume', 'main': 'market_db'}
 
-ORDER_COLUMNS = ['order_id', 'customer_id', 'status', 'total_cents', 'currency', 'created_at', 'updated_at']
+ORDER_COLUMNS = ['order_id', 'customer_id', 'status', 'total_cents', 'currency', 'created_at', 'updated_at', 'discount_cents']
 ITEM_COLUMNS = ['order_item_id', 'order_id', 'product_id', 'quantity', 'unit_price_cents', 'sku', 'product_name',
                 'currency', 'publication_version', 'warehouse_id']
 PAYMENT_COLUMNS = ['payment_id', 'order_id', 'amount_cents', 'status', 'method', 'idempotency_key', 'currency',
@@ -50,6 +50,11 @@ STAGES = {
     'order_items': ('orders.order_items', ITEM_COLUMNS),
     'payments': ('payments.payments', PAYMENT_COLUMNS),
     'invoices': ('payments.invoices', INVOICE_COLUMNS),
+    'promo_codes': ('orders.promo_codes', ['code_id', 'code', 'description', 'kind', 'value', 'starts_at', 'ends_at',
+                                           'min_subtotal_cents', 'max_uses', 'once_per_customer', 'active', 'created_at']),
+    # once_per_customer is copied from the code by the redemption trigger; used_count is consumed by it.
+    'promo_redemptions': ('orders.promo_redemptions', ['redemption_id', 'code_id', 'order_id', 'customer_id', 'discount_cents',
+                                                       'status', 'created_at', 'released_at']),
 }
 
 
@@ -157,7 +162,7 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
             staged = sum(stage(connection, name) for name in STAGES if name != 'invoices' or with_invoices)
             phase('COPY into staging tables', staged, time.perf_counter() - began)
 
-            for name, key in [('warehouses', 'warehouse_id'), ('customers', 'customer_id')]:
+            for name, key in [('warehouses', 'warehouse_id'), ('customers', 'customer_id'), ('promo_codes', 'code_id')]:
                 began = time.perf_counter()
                 with connection.transaction():
                     rows = insert_missing(connection, name, key)
@@ -171,7 +176,7 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
                     ORDER BY s.warehouse_id,s.product_id''').rowcount
             phase('insert stock (capacity trigger)', rows, time.perf_counter() - began)
 
-            totals = {'orders': 0, 'order_items': 0, 'payments': 0, 'invoices': 0}
+            totals = {'orders': 0, 'order_items': 0, 'payments': 0, 'invoices': 0, 'promo_redemptions': 0}
             seconds = dict.fromkeys(totals, 0.0)
             for first, following in months(data):
                 # Month boundaries in UTC: the generator writes UTC timestamps, the server may run in Europe/Paris.
@@ -184,6 +189,8 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
                     totals['orders'] += insert_missing(connection, 'orders', 'order_id', window)
                     totals['order_items'] += insert_missing(connection, 'order_items', 'order_item_id', by_order)
                     totals['payments'] += insert_missing(connection, 'payments', 'payment_id', by_order)
+                    # Same transaction as the orders: discount, minimum and cap are checked at commit (016).
+                    totals['promo_redemptions'] += insert_missing(connection, 'promo_redemptions', 'redemption_id', by_order)
                 month_seconds = time.perf_counter() - began
                 seconds['orders'] += month_seconds
                 print(f'    {first:%Y-%m}: orders+lines+payments in {month_seconds:.1f} s', flush=True)
@@ -198,7 +205,8 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
                     invoice_seconds = time.perf_counter() - began
                     seconds['invoices'] += invoice_seconds
                     print(f'    {first:%Y-%m}: invoices in {invoice_seconds:.1f} s', flush=True)
-            phase('insert orders + lines + payments', totals['orders'] + totals['order_items'] + totals['payments'], seconds['orders'])
+            phase('insert orders + lines + payments + codes', totals['orders'] + totals['order_items'] + totals['payments']
+                  + totals['promo_redemptions'], seconds['orders'])
             if with_invoices:
                 phase('insert invoices', totals['invoices'], seconds['invoices'])
             began = time.perf_counter()
@@ -246,6 +254,8 @@ RANGES = {
     'payments': ('payments.payments', 'payment_id', 30_000_000),
     'invoices': ('payments.invoices', 'invoice_id', 40_000_000),
     'warehouses': ('inventory.warehouses', 'warehouse_id', 100),
+    'promo_codes': ('orders.promo_codes', 'code_id', 100),
+    'promo_redemptions': ('orders.promo_redemptions', 'redemption_id', 50_000_000),
 }
 
 
@@ -261,7 +271,7 @@ def count_statement(data: dict, name: str) -> tuple[str, tuple[int, int]]:
     return f'SELECT count(*) AS n FROM {table} WHERE {key} BETWEEN %s AND %s', bounds(data, name)
 
 
-CHECKS = ['customers', 'orders', 'order_items', 'payments', 'invoices', 'stock', 'warehouses']
+CHECKS = ['customers', 'orders', 'order_items', 'payments', 'invoices', 'stock', 'warehouses', 'promo_codes', 'promo_redemptions']
 
 
 def verify(target: str, data: dict, catalog: bool = True) -> bool:
@@ -284,14 +294,27 @@ def verify(target: str, data: dict, catalog: bool = True) -> bool:
         orders = bounds(data, 'orders')
         mismatched = connection.execute('''SELECT count(*) AS n FROM orders.orders o
             WHERE o.order_id BETWEEN %s AND %s AND o.total_cents <>
-            (SELECT coalesce(sum(quantity::bigint*unit_price_cents),0) FROM orders.order_items i WHERE i.order_id=o.order_id)''', orders).fetchone()['n']
-        check('order totals equal the sum of their lines', mismatched == 0, f'{mismatched} mismatches')
+            (SELECT coalesce(sum(quantity::bigint*unit_price_cents),0) FROM orders.order_items i WHERE i.order_id=o.order_id)
+            - o.discount_cents''', orders).fetchone()['n']
+        check('order totals equal their lines minus the promotion discount', mismatched == 0, f'{mismatched} mismatches')
         statuses = {row['status']: row['n'] for row in connection.execute('''SELECT status,count(*) AS n FROM orders.orders
             WHERE order_id BETWEEN %s AND %s GROUP BY status''', orders)}
         check('order status distribution', statuses == data['order_status'], json.dumps(statuses, sort_keys=True))
         revenue = connection.execute('''SELECT coalesce(sum(total_cents),0) AS n FROM orders.orders WHERE order_id BETWEEN %s AND %s
             AND status IN ('PAID','SHIPPED','DELIVERED')''', orders).fetchone()['n']
         check('recognised revenue', revenue == data['recognised_revenue_cents'], f'{revenue / 100:,.2f} EUR')
+        codes = bounds(data, 'promo_codes')
+        usage = {row['code']: row for row in connection.execute('''SELECT c.code,c.used_count,
+            count(r.*) FILTER (WHERE r.status='ACTIVE') AS active,count(r.*) FILTER (WHERE r.status='RELEASED') AS released,
+            coalesce(sum(r.discount_cents) FILTER (WHERE r.status='ACTIVE'),0) AS discount
+            FROM orders.promo_codes c LEFT JOIN orders.promo_redemptions r USING(code_id)
+            WHERE c.code_id BETWEEN %s AND %s GROUP BY c.code_id''', codes)}
+        expected = data['promotions']
+        matches = all(code in usage and usage[code]['used_count'] == usage[code]['active'] == value['active_uses']
+                      and usage[code]['released'] == value['released_uses'] and usage[code]['discount'] == value['discount_cents']
+                      for code, value in expected.items())
+        check('promotion code usage (used_count = active uses)', matches,
+              ', '.join(f"{c} {usage[c]['used_count']}" for c in sorted(usage)))
         busiest = data['busiest_days'][0]
         peak = connection.execute('''SELECT count(*) AS n FROM orders.orders WHERE order_id BETWEEN %s AND %s
             AND (created_at AT TIME ZONE 'UTC')::date = %s''', (*orders, busiest['date'])).fetchone()['n']

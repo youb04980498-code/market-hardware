@@ -2,7 +2,7 @@
 from datetime import UTC, datetime
 
 SCHEMAS = {
-    'orders': 'order_id long,customer_key string,status string,total_cents long,currency string,created_at string,updated_at string',
+    'orders': 'order_id long,customer_key string,status string,total_cents long,currency string,created_at string,updated_at string,discount_cents long',
     'order_lines': 'order_item_id long,order_id long,product_id long,quantity long,unit_price_cents long,product_name string,warehouse_id long,publication_version long',
     'customers': 'customer_key string,created_at string',
     'payments': 'payment_id long,order_id long,amount_cents long,status string,currency string,created_at string',
@@ -10,10 +10,13 @@ SCHEMAS = {
     'inventory': 'product_id long,warehouse_id long,quantity long,reserved_quantity long,updated_at string',
     'warehouses': 'warehouse_id long,name string,city string,capacity_units long',
     'classification': 'productId string,name string,category string,publicationVersion long',
+    'promo_redemptions': 'redemption_id long,order_id long,code_id long,discount_cents long,status string,created_at string',
+    'promo_codes': 'code_id long,code string,kind string,value long',
 }
 KEYS = {'orders': ['order_id'], 'order_lines': ['order_item_id'], 'customers': ['customer_key'],
     'payments': ['payment_id'], 'refunds': ['refund_id'], 'inventory': ['product_id', 'warehouse_id'],
-    'warehouses': ['warehouse_id'], 'classification': ['productId']}
+    'warehouses': ['warehouse_id'], 'classification': ['productId'],
+    'promo_redemptions': ['redemption_id'], 'promo_codes': ['code_id']}
 
 
 def quarter_bounds(year, quarter):
@@ -51,21 +54,32 @@ def build_gold(spark):
     spark.sql('''SELECT i.*,o.customer_key,coalesce(i.product_name,c.name,concat('Product ',i.product_id)) AS name,
         coalesce(c.category,'UNKNOWN') AS category,p.revenue_at,
         i.quantity*i.unit_price_cents AS line_cents,o.total_cents,p.gross_cents,p.refunded_cents,
+        sum(i.quantity*i.unit_price_cents) OVER(PARTITION BY i.order_id) AS subtotal_cents,
         row_number() OVER(PARTITION BY i.order_id ORDER BY i.product_id,i.order_item_id) AS line_rank
         FROM order_lines i JOIN orders o USING(order_id) JOIN captured_orders p USING(order_id)
         LEFT JOIN classification c ON cast(c.productId AS BIGINT)=i.product_id''').createOrReplaceTempView('sold_lines')
     spark.sql('''SELECT *,sum(line_cents) OVER(PARTITION BY order_id ORDER BY product_id,order_item_id
         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_cents
         FROM sold_lines''').createOrReplaceTempView('allocated_lines')
-    # Source validation guarantees a capture equals its frozen order total.
-    # Differences of cumulative integer proportions conserve every cent and bound
-    # each refund by its line value, unlike dumping all remainder cents on one line.
-    spark.sql('''SELECT *,line_cents AS attributed_gross,CASE WHEN total_cents=0 THEN 0 ELSE
-        cast((cast(refunded_cents AS DECIMAL(30,0))*cast(cumulative_cents AS DECIMAL(30,0)))
+    # Source validation guarantees a capture equals its frozen order total = subtotal - promotion discount.
+    # The paid total is first spread over the lines in proportion to their value, then refunds are spread
+    # over that paid amount. Differences of cumulative integer proportions conserve every cent and bound
+    # each refund by its line's paid value. Without a discount (total = subtotal) the paid value is the line value.
+    spark.sql('''SELECT *,CASE WHEN subtotal_cents=0 THEN 0 ELSE
+        cast((cast(total_cents AS DECIMAL(30,0))*cast(cumulative_cents AS DECIMAL(30,0)))
+          DIV cast(subtotal_cents AS DECIMAL(30,0)) AS BIGINT)
+        -cast((cast(total_cents AS DECIMAL(30,0))*cast(cumulative_cents-line_cents AS DECIMAL(30,0)))
+          DIV cast(subtotal_cents AS DECIMAL(30,0)) AS BIGINT) END AS attributed_gross
+        FROM allocated_lines''').createOrReplaceTempView('paid_lines')
+    spark.sql('''SELECT *,sum(attributed_gross) OVER(PARTITION BY order_id ORDER BY product_id,order_item_id
+        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_paid
+        FROM paid_lines''').createOrReplaceTempView('paid_allocated_lines')
+    spark.sql('''SELECT *,CASE WHEN total_cents=0 THEN 0 ELSE
+        cast((cast(refunded_cents AS DECIMAL(30,0))*cast(cumulative_paid AS DECIMAL(30,0)))
           DIV cast(total_cents AS DECIMAL(30,0)) AS BIGINT)
-        -cast((cast(refunded_cents AS DECIMAL(30,0))*cast(cumulative_cents-line_cents AS DECIMAL(30,0)))
+        -cast((cast(refunded_cents AS DECIMAL(30,0))*cast(cumulative_paid-attributed_gross AS DECIMAL(30,0)))
           DIV cast(total_cents AS DECIMAL(30,0)) AS BIGINT) END AS attributed_refund
-        FROM allocated_lines''').createOrReplaceTempView('product_facts')
+        FROM paid_allocated_lines''').createOrReplaceTempView('product_facts')
     queries = {
         'overview': '''SELECT (SELECT count(*) FROM orders) AS order_count,
           (SELECT count(*) FROM orders WHERE status IN ('PAID','SHIPPED','DELIVERED')) AS paid_order_count,
@@ -99,5 +113,13 @@ def build_gold(spark):
         'customer_activity': '''SELECT o.customer_key,date_format(p.revenue_at,'yyyy-MM-dd') AS date,
           count(*) AS captured_orders FROM orders o JOIN captured_orders p USING(order_id) GROUP BY 1,2''',
         'order_status': 'SELECT status,count(*) AS order_count FROM orders GROUP BY status',
+        # Revenue by promotion code: uses, discount granted and amounts actually captured and refunded.
+        'promo_performance': '''SELECT c.code,c.kind,c.value,count(*) AS redemptions,
+          count_if(r.status='RELEASED') AS released,count(p.order_id) AS captured_orders,
+          coalesce(sum(CASE WHEN p.order_id IS NOT NULL THEN r.discount_cents END),0) AS discount_cents,
+          coalesce(sum(p.gross_cents),0) AS gross_cents,coalesce(sum(p.refunded_cents),0) AS refunded_cents,
+          coalesce(sum(p.gross_cents-p.refunded_cents),0) AS net_cents
+          FROM promo_redemptions r JOIN promo_codes c USING(code_id) LEFT JOIN captured_orders p USING(order_id)
+          GROUP BY 1,2,3''',
     }
     return {name: spark.sql(query) for name, query in queries.items()}

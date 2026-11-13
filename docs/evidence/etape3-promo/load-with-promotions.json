@@ -1,0 +1,621 @@
+{
+ "label": "step3",
+ "database": "market_volume_step3",
+ "started_at": "2026-11-13T19:18:51.779455+00:00",
+ "host": {
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.10"
+ },
+ "dataset": {
+  "dataset": "market-hardware-volume-v1",
+  "seed": 20261127,
+  "scale": 1.0
+ },
+ "migrations": [
+  "001_business_tables.sql",
+  "002_business_rules.sql",
+  "003_service_permissions.sql",
+  "004_lifecycle_and_reservation_api.sql",
+  "005_invoice_audit_and_immutability.sql",
+  "006_commerce_state.sql",
+  "007_commerce_guards_and_events.sql",
+  "008_event_record_dispatch.sql",
+  "009_commerce_snapshot_permissions.sql",
+  "010_saga_attempt_history.sql",
+  "011_warehouse_classification.sql",
+  "012_trace_context.sql",
+  "013_known_test_warehouses.sql",
+  "014_browser_test_warehouses.sql",
+  "015_targeted_trigger_checks.sql",
+  "016_promo_codes.sql"
+ ],
+ "postgres": "16.16",
+ "load": {
+  "phases": [
+   {
+    "phase": "COPY into staging tables",
+    "rows": 810982,
+    "seconds": 4.77,
+    "rows_per_second": 170068
+   },
+   {
+    "phase": "insert warehouses",
+    "rows": 4,
+    "seconds": 0.02,
+    "rows_per_second": 220
+   },
+   {
+    "phase": "insert customers",
+    "rows": 25000,
+    "seconds": 0.84,
+    "rows_per_second": 29939
+   },
+   {
+    "phase": "insert promo_codes",
+    "rows": 5,
+    "seconds": 0.02,
+    "rows_per_second": 233
+   },
+   {
+    "phase": "insert stock (capacity trigger)",
+    "rows": 3527,
+    "seconds": 2.56,
+    "rows_per_second": 1376
+   },
+   {
+    "phase": "insert orders + lines + payments + codes",
+    "rows": 782446,
+    "seconds": 228.82,
+    "rows_per_second": 3419
+   },
+   {
+    "phase": "ANALYZE",
+    "rows": 0,
+    "seconds": 1.54,
+    "rows_per_second": 0
+   }
+  ],
+  "order_functions": {
+   "orders.check_order_total": {
+    "calls": 568212,
+    "total_ms": 62158.2,
+    "self_ms": 62158.2
+   },
+   "orders.guard_item_snapshot": {
+    "calls": 368212,
+    "total_ms": 35380.5,
+    "self_ms": 26104.4
+   },
+   "orders.validate_line_snapshot": {
+    "calls": 368212,
+    "total_ms": 20587.5,
+    "self_ms": 20587.5
+   },
+   "monitoring.audit_change": {
+    "calls": 402810,
+    "total_ms": 17870.0,
+    "self_ms": 17870.0
+   },
+   "orders.check_order_discount": {
+    "calls": 22848,
+    "total_ms": 9384.9,
+    "self_ms": 9384.9
+   },
+   "monitoring.emit_event": {
+    "calls": 402810,
+    "total_ms": 8531.6,
+    "self_ms": 1896.8
+   },
+   "monitoring.guard_initial_status": {
+    "calls": 402810,
+    "total_ms": 6778.7,
+    "self_ms": 1218.5
+   },
+   "orders.consume_promo": {
+    "calls": 11424,
+    "total_ms": 3971.4,
+    "self_ms": 3784.4
+   },
+   "inventory.guard_capacity": {
+    "calls": 3527,
+    "total_ms": 1653.0,
+    "self_ms": 1653.0
+   },
+   "inventory.check_reserved": {
+    "calls": 3527,
+    "total_ms": 486.4,
+    "self_ms": 486.4
+   },
+   "orders.guard_promo_code": {
+    "calls": 10548,
+    "total_ms": 137.6,
+    "self_ms": 137.6
+   }
+  },
+  "orders_lines_payments_seconds": 228.82,
+  "orders_lines_payments_rows": 782446,
+  "invoices": {
+   "budget_seconds": 1800.0,
+   "loaded": 189588,
+   "expected": 189588,
+   "seconds": 26.4,
+   "complete": true,
+   "months": [
+    {
+     "month": "2025-11",
+     "rows": 19937,
+     "seconds": 3.48,
+     "cumulative_invoices": 19937
+    },
+    {
+     "month": "2025-12",
+     "rows": 17805,
+     "seconds": 2.98,
+     "cumulative_invoices": 37742
+    },
+    {
+     "month": "2026-01",
+     "rows": 19018,
+     "seconds": 2.18,
+     "cumulative_invoices": 56760
+    },
+    {
+     "month": "2026-02",
+     "rows": 12774,
+     "seconds": 1.56,
+     "cumulative_invoices": 69534
+    },
+    {
+     "month": "2026-03",
+     "rows": 14051,
+     "seconds": 1.88,
+     "cumulative_invoices": 83585
+    },
+    {
+     "month": "2026-04",
+     "rows": 13739,
+     "seconds": 1.96,
+     "cumulative_invoices": 97324
+    },
+    {
+     "month": "2026-05",
+     "rows": 14470,
+     "seconds": 1.87,
+     "cumulative_invoices": 111794
+    },
+    {
+     "month": "2026-06",
+     "rows": 17205,
+     "seconds": 2.18,
+     "cumulative_invoices": 128999
+    },
+    {
+     "month": "2026-07",
+     "rows": 16473,
+     "seconds": 2.15,
+     "cumulative_invoices": 145472
+    },
+    {
+     "month": "2026-08",
+     "rows": 12611,
+     "seconds": 1.77,
+     "cumulative_invoices": 158083
+    },
+    {
+     "month": "2026-09",
+     "rows": 16309,
+     "seconds": 2.52,
+     "cumulative_invoices": 174392
+    },
+    {
+     "month": "2026-10",
+     "rows": 15196,
+     "seconds": 1.89,
+     "cumulative_invoices": 189588
+    }
+   ]
+  },
+  "invoice_functions": {
+   "payments.check_invoice": {
+    "calls": 189588,
+    "total_ms": 10419.0,
+    "self_ms": 10419.0
+   },
+   "monitoring.audit_change": {
+    "calls": 189588,
+    "total_ms": 5663.3,
+    "self_ms": 5663.3
+   },
+   "inventory.check_reserved": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   },
+   "inventory.guard_capacity": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   },
+   "monitoring.guard_initial_status": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   },
+   "orders.validate_line_snapshot": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   },
+   "monitoring.emit_event": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   },
+   "orders.check_order_discount": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   },
+   "orders.consume_promo": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   },
+   "orders.check_order_total": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   },
+   "orders.guard_promo_code": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   },
+   "orders.guard_item_snapshot": {
+    "calls": 0,
+    "total_ms": 0.0,
+    "self_ms": 0.0
+   }
+  }
+ },
+ "concurrency": [
+  {
+   "clients": 1,
+   "seconds": 20.0,
+   "cycles": 1343,
+   "cycles_per_second": 67.1,
+   "latency_ms_p50": 13.5,
+   "latency_ms_p95": 23.4,
+   "lock_waiters_avg": 0,
+   "lock_waiters_max": 0,
+   "samples_with_lock_wait_pct": 0.0,
+   "errors": 0,
+   "first_errors": [],
+   "functions": {
+    "monitoring.emit_event": {
+     "calls": 2686,
+     "total_ms": 1406.1,
+     "self_ms": 860.1
+    },
+    "inventory.check_reserved": {
+     "calls": 5372,
+     "total_ms": 1205.0,
+     "self_ms": 1205.0
+    },
+    "inventory.reserve_stock": {
+     "calls": 2686,
+     "total_ms": 703.4,
+     "self_ms": 672.1
+    },
+    "monitoring.audit_change": {
+     "calls": 2686,
+     "total_ms": 184.4,
+     "self_ms": 184.4
+    },
+    "inventory.touch_stock": {
+     "calls": 2686,
+     "total_ms": 31.3,
+     "self_ms": 31.3
+    },
+    "payments.check_invoice": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.check_order_discount": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.consume_promo": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.check_order_total": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.guard_promo_code": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.guard_item_snapshot": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "inventory.guard_capacity": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "monitoring.guard_initial_status": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.validate_line_snapshot": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    }
+   }
+  },
+  {
+   "clients": 10,
+   "seconds": 20.0,
+   "cycles": 6484,
+   "cycles_per_second": 323.6,
+   "latency_ms_p50": 29.0,
+   "latency_ms_p95": 46.6,
+   "lock_waiters_avg": 0,
+   "lock_waiters_max": 0,
+   "samples_with_lock_wait_pct": 0.0,
+   "errors": 0,
+   "first_errors": [],
+   "functions": {
+    "monitoring.emit_event": {
+     "calls": 12968,
+     "total_ms": 14427.2,
+     "self_ms": 9222.2
+    },
+    "inventory.check_reserved": {
+     "calls": 25936,
+     "total_ms": 10448.2,
+     "self_ms": 10448.2
+    },
+    "inventory.reserve_stock": {
+     "calls": 12968,
+     "total_ms": 6474.4,
+     "self_ms": 6141.6
+    },
+    "monitoring.audit_change": {
+     "calls": 12968,
+     "total_ms": 2175.7,
+     "self_ms": 2175.7
+    },
+    "inventory.touch_stock": {
+     "calls": 12968,
+     "total_ms": 332.6,
+     "self_ms": 332.6
+    },
+    "payments.check_invoice": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.check_order_discount": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.consume_promo": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.check_order_total": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.guard_promo_code": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.guard_item_snapshot": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "inventory.guard_capacity": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "monitoring.guard_initial_status": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.validate_line_snapshot": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    }
+   }
+  },
+  {
+   "clients": 50,
+   "seconds": 20.2,
+   "cycles": 8371,
+   "cycles_per_second": 414.7,
+   "latency_ms_p50": 107.4,
+   "latency_ms_p95": 219.7,
+   "lock_waiters_avg": 0.05,
+   "lock_waiters_max": 4,
+   "samples_with_lock_wait_pct": 2.3,
+   "errors": 0,
+   "first_errors": [],
+   "functions": {
+    "monitoring.emit_event": {
+     "calls": 16742,
+     "total_ms": 74054.7,
+     "self_ms": 51056.9
+    },
+    "inventory.check_reserved": {
+     "calls": 33484,
+     "total_ms": 40530.4,
+     "self_ms": 40530.4
+    },
+    "inventory.reserve_stock": {
+     "calls": 16742,
+     "total_ms": 30113.1,
+     "self_ms": 28770.4
+    },
+    "monitoring.audit_change": {
+     "calls": 16742,
+     "total_ms": 15689.7,
+     "self_ms": 15689.7
+    },
+    "inventory.touch_stock": {
+     "calls": 16742,
+     "total_ms": 1342.2,
+     "self_ms": 1342.2
+    },
+    "payments.check_invoice": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.check_order_discount": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.consume_promo": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.check_order_total": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.guard_promo_code": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.guard_item_snapshot": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "inventory.guard_capacity": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "monitoring.guard_initial_status": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    },
+    "orders.validate_line_snapshot": {
+     "calls": 0,
+     "total_ms": 0.0,
+     "self_ms": 0.0
+    }
+   }
+  }
+ ],
+ "plans": {
+  "invoice_check_global": [
+   "Result  (cost=0.99..1.00 rows=1 width=1) (actual time=407.706..407.708 rows=1 loops=1)",
+   "  Buffers: shared hit=756074 read=5547 written=3561",
+   "  InitPlan 1 (returns $3)",
+   "    ->  Nested Loop  (cost=0.42..107651.30 rows=189588 width=0) (actual time=407.704..407.705 rows=0 loops=1)",
+   "          Buffers: shared hit=756074 read=5547 written=3561",
+   "          ->  Seq Scan on invoices i  (cost=0.00..5164.88 rows=189588 width=24) (actual time=0.006..29.638 rows=189588 loops=1)",
+   "                Buffers: shared hit=1771 read=1498 written=967",
+   "          ->  Index Scan using payments_pkey on payments p  (cost=0.42..0.53 rows=1 width=33) (actual time=0.002..0.002 rows=0 loops=189588)",
+   "                Index Cond: (payment_id = i.payment_id)",
+   "                Filter: ((status <> ALL ('{SUCCEEDED,REFUNDED}'::text[])) OR (i.order_id <> order_id) OR (i.total_cents <> amount_cents))",
+   "                Rows Removed by Filter: 1",
+   "                Buffers: shared hit=754303 read=4049 written=2594",
+   "Planning:",
+   "  Buffers: shared hit=138 read=13",
+   "Planning Time: 1.811 ms",
+   "Execution Time: 407.759 ms"
+  ],
+  "invoice_check_targeted": [
+   "Result  (cost=17.37..17.38 rows=1 width=1) (actual time=0.083..0.084 rows=1 loops=1)",
+   "  Buffers: shared hit=10 read=2 written=1",
+   "  InitPlan 3 (returns $2)",
+   "    ->  Nested Loop  (cost=1.32..17.37 rows=1 width=0) (actual time=0.081..0.082 rows=0 loops=1)",
+   "          Join Filter: ((p.status <> ALL ('{SUCCEEDED,REFUNDED}'::text[])) OR (i.order_id <> p.order_id) OR (i.total_cents <> p.amount_cents))",
+   "          Rows Removed by Join Filter: 1",
+   "          Buffers: shared hit=10 read=2 written=1",
+   "          InitPlan 2 (returns $1)",
+   "            ->  Result  (cost=0.47..0.48 rows=1 width=8) (actual time=0.052..0.053 rows=1 loops=1)",
+   "                  Buffers: shared hit=2 read=2 written=1",
+   "                  InitPlan 1 (returns $0)",
+   "                    ->  Limit  (cost=0.42..0.47 rows=1 width=8) (actual time=0.051..0.051 rows=1 loops=1)",
+   "                          Buffers: shared hit=2 read=2 written=1",
+   "                          ->  Index Only Scan using invoices_payment_id_key on invoices  (cost=0.42..8678.21 rows=189588 width=8) (actual time=0.050..0.050 rows=1 loops=1)",
+   "                                Index Cond: (payment_id IS NOT NULL)",
+   "                                Heap Fetches: 1",
+   "                                Buffers: shared hit=2 read=2 written=1",
+   "          ->  Index Scan using invoices_payment_id_key on invoices i  (cost=0.42..8.44 rows=1 width=24) (actual time=0.062..0.062 rows=1 loops=1)",
+   "                Index Cond: (payment_id = $1)",
+   "                Buffers: shared hit=6 read=2 written=1",
+   "          ->  Index Scan using payments_pkey on payments p  (cost=0.42..8.44 rows=1 width=33) (actual time=0.015..0.016 rows=1 loops=1)",
+   "                Index Cond: (payment_id = $1)",
+   "                Buffers: shared hit=4",
+   "Planning:",
+   "  Buffers: shared hit=2 read=2 written=1",
+   "Planning Time: 0.311 ms",
+   "Execution Time: 0.163 ms"
+  ],
+  "capacity_sum_per_warehouse": [
+   "Aggregate  (cost=46.44..46.45 rows=1 width=8) (actual time=0.303..0.304 rows=1 loops=1)",
+   "  Buffers: shared hit=40 read=5 written=4",
+   "  ->  Index Scan using stock_warehouse_idx on stock  (cost=0.28..44.30 rows=858 width=4) (actual time=0.056..0.254 rows=858 loops=1)",
+   "        Index Cond: (warehouse_id = 104)",
+   "        Buffers: shared hit=40 read=5 written=4",
+   "Planning:",
+   "  Buffers: shared hit=27",
+   "Planning Time: 0.319 ms",
+   "Execution Time: 0.338 ms"
+  ],
+  "active_reservations_sum": [
+   "Aggregate  (cost=7.72..7.73 rows=1 width=8) (actual time=0.125..0.126 rows=1 loops=1)",
+   "  Buffers: shared hit=17 read=1",
+   "  InitPlan 2 (returns $1)",
+   "    ->  Result  (cost=0.64..0.65 rows=1 width=8) (actual time=0.050..0.051 rows=1 loops=1)",
+   "          Buffers: shared hit=3 read=1",
+   "          InitPlan 1 (returns $0)",
+   "            ->  Limit  (cost=0.28..0.64 rows=1 width=8) (actual time=0.048..0.048 rows=1 loops=1)",
+   "                  Buffers: shared hit=3 read=1",
+   "                  ->  Index Only Scan using stock_pkey on stock  (cost=0.28..311.83 rows=858 width=8) (actual time=0.047..0.047 rows=1 loops=1)",
+   "                        Index Cond: ((product_id IS NOT NULL) AND (warehouse_id = 104))",
+   "                        Heap Fetches: 1",
+   "                        Buffers: shared hit=3 read=1",
+   "  ->  Index Only Scan using reservations_active_stock_idx on reservations  (cost=0.25..7.06 rows=1 width=4) (actual time=0.123..0.123 rows=0 loops=1)",
+   "        Index Cond: ((product_id = $1) AND (warehouse_id = 104))",
+   "        Heap Fetches: 441",
+   "        Buffers: shared hit=17 read=1",
+   "Planning:",
+   "  Buffers: shared hit=52",
+   "Planning Time: 0.541 ms",
+   "Execution Time: 0.194 ms"
+  ]
+ },
+ "finished_at": "2026-11-13T19:24:35.358798+00:00"
+}

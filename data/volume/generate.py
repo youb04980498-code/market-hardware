@@ -41,6 +41,8 @@ ORDER_ID_START = 10_000_001
 ORDER_ITEM_ID_START = 20_000_001
 PAYMENT_ID_START = 30_000_001
 INVOICE_ID_START = 40_000_001
+PROMO_CODE_ID_START = 101
+REDEMPTION_ID_START = 50_000_001
 
 # Volume warehouses complement the three fixture warehouses (ids 1-3). Target utilisation
 # deliberately leaves one site above the 90 % saturation threshold of the EFREI brief.
@@ -207,6 +209,60 @@ def build_stock(rng: random.Random, products: list[Product]):
     return warehouses, rows
 
 
+
+# --------------------------------------------------------------------------- promotion codes
+
+def promo_campaigns(events: dict, start: date, end: date) -> list[dict]:
+    """Order-level promotion codes derived from the commercial calendar (step 3, migration 016).
+
+    `rate` is the share of eligible orders that enter the code; the discount follows the same rules as
+    the Orders service (percentages round down, amounts are capped by the cart)."""
+    windows: dict[str, list[date]] = defaultdict(list)
+    for day, event in sorted(events.items()):
+        if event.get('promo'):
+            windows[event['promo']['name']].append(day)
+    codes = []
+    for name, days in sorted(windows.items(), key=lambda item: item[1][0]):
+        first, last = days[0], days[-1]
+        if name.startswith('black-friday'):
+            year = first.year
+            codes.append({'code': f'BLACKFRIDAY{year}', 'description': f'Black Friday {year} : -10 % des 150 EUR',
+                          'kind': 'PERCENT', 'value': 10, 'min_subtotal_cents': 15000, 'max_uses': 6000,
+                          'first': first, 'last': last, 'rate': 0.30, 'priority': 2})
+            cyber = next((d for d in days if events[d]['label'] == 'Cyber Monday'), None)
+            if cyber:
+                codes.append({'code': f'CYBERMONDAY{year}', 'description': f'Cyber Monday {year} : -25 EUR des 300 EUR',
+                              'kind': 'AMOUNT', 'value': 2500, 'min_subtotal_cents': 30000, 'max_uses': 1500,
+                              'first': cyber, 'last': cyber, 'rate': 0.25, 'priority': 1})
+        else:
+            season = 'HIVER' if first.month == 1 else 'ETE'
+            codes.append({'code': f'SOLDES{season}{first.year}', 'description': f'Soldes {season.lower()} {first.year} : -5 % des 100 EUR',
+                          'kind': 'PERCENT', 'value': 5, 'min_subtotal_cents': 10000, 'max_uses': 8000,
+                          'first': first, 'last': last, 'rate': 0.15, 'priority': 2})
+    codes.append({'code': 'BIENVENUE10', 'description': 'Premiere commande : -10 EUR des 100 EUR', 'kind': 'AMOUNT',
+                  'value': 1000, 'min_subtotal_cents': 10000, 'max_uses': None, 'first': start, 'last': end,
+                  'rate': 0.30, 'priority': 3, 'first_order_only': True})
+    for index, code in enumerate(codes):
+        code['code_id'] = PROMO_CODE_ID_START + index
+        code['starts_at'] = datetime.combine(code['first'], datetime.min.time(), UTC)
+        code['ends_at'] = datetime.combine(code['last'] + timedelta(days=1), datetime.min.time(), UTC)
+    return codes
+
+
+def promo_discount(code: dict, subtotal: int) -> int:
+    """Same arithmetic as orders_service.services.promotions.discount_for (no targets in the history)."""
+    if code['kind'] == 'PERCENT':
+        return subtotal * code['value'] // 100
+    return min(code['value'], subtotal)
+
+
+def promo_code_rows(codes: list[dict]) -> list[dict]:
+    return [{'code_id': c['code_id'], 'code': c['code'], 'description': c['description'], 'kind': c['kind'],
+             'value': c['value'], 'starts_at': iso(c['starts_at']), 'ends_at': iso(c['ends_at']),
+             'min_subtotal_cents': c['min_subtotal_cents'], 'max_uses': '' if c['max_uses'] is None else c['max_uses'],
+             'once_per_customer': 'true', 'active': 'true', 'created_at': iso(c['starts_at'] - timedelta(days=7))}
+            for c in codes]
+
 # --------------------------------------------------------------------------- orders
 
 class Picker:
@@ -301,6 +357,11 @@ def generate(args) -> dict:
 
     orders, items, payments, invoices = [], [], [], []
     order_id, item_id, payment_id, invoice_id = ORDER_ID_START, ORDER_ITEM_ID_START, PAYMENT_ID_START, INVOICE_ID_START
+    codes = promo_campaigns(events, start, end)
+    redemptions: list[dict] = []
+    redemption_id = REDEMPTION_ID_START
+    active_uses: set[tuple[int, int]] = set()
+    active_count: Counter = Counter()
     first_order: dict[int, datetime] = {}
     builds = 0
     for day, count in zip(days, per_day):
@@ -369,8 +430,35 @@ def generate(args) -> dict:
                     status, pay_status = 'REFUNDED', 'REFUNDED'
                     updated = created + timedelta(days=rng.randint(5, 30))
             updated = min(updated, reference)
+
+            # Order-level promotion code. A dedicated generator per order keeps every other draw unchanged.
+            subtotal, discount = total, 0
+            local = random.Random(f'{args.seed}-code-{order_id}')
+            for code in sorted((c for c in codes if c['starts_at'] <= created < c['ends_at']), key=lambda c: c['priority']):
+                if local.random() >= code['rate'] or subtotal < code['min_subtotal_cents']:
+                    continue
+                if code.get('first_order_only') and first_order[customer_id] != created:
+                    continue
+                if (code['code_id'], customer_id) in active_uses:
+                    continue
+                if code['max_uses'] is not None and active_count[code['code_id']] >= code['max_uses']:
+                    continue
+                discount = promo_discount(code, subtotal)
+                kept = status in ('PAID', 'SHIPPED', 'DELIVERED')
+                # A failed, cancelled or refunded order gives its use back (trigger orders.release_promo).
+                redemptions.append({'redemption_id': redemption_id, 'code_id': code['code_id'], 'order_id': order_id,
+                                    'customer_id': customer_id, 'discount_cents': discount,
+                                    'status': 'ACTIVE' if kept else 'RELEASED', 'created_at': iso(created),
+                                    'released_at': '' if kept else iso(updated)})
+                if kept:
+                    active_uses.add((code['code_id'], customer_id))
+                    active_count[code['code_id']] += 1
+                redemption_id += 1
+                break
+            total = subtotal - discount
             orders.append({'order_id': order_id, 'customer_id': customer_id, 'status': status, 'total_cents': total,
-                           'currency': 'EUR', 'created_at': iso(created), 'updated_at': iso(updated)})
+                           'currency': 'EUR', 'created_at': iso(created), 'updated_at': iso(updated),
+                           'discount_cents': discount})
 
             paid_at = created + timedelta(seconds=rng.randint(5, 90))
             if pay_status and pay_status != 'FAILED' and rng.random() < 0.03:
@@ -410,6 +498,7 @@ def generate(args) -> dict:
         'products': products, 'edges': edges, 'warehouses': warehouses, 'stock': stock,
         'customers': customers, 'orders': orders, 'order_items': items, 'payments': payments,
         'invoices': invoices, 'events': events, 'promotions': promotions, 'days': days,
+        'promo_codes': promo_code_rows(codes), 'promo_redemptions': redemptions,
         'per_day': per_day, 'published_at': published_at, 'builds': builds,
     }
 
@@ -501,6 +590,21 @@ def node_rows(products: list[Product], published_at: str) -> tuple[list[str], li
     return header, rows
 
 
+
+def promo_summary(data: dict) -> dict:
+    """Uses and discount per code (ACTIVE uses are those the database counts in used_count)."""
+    codes = {row['code_id']: row['code'] for row in data['promo_codes']}
+    result = {code: {'active_uses': 0, 'released_uses': 0, 'discount_cents': 0} for code in codes.values()}
+    for row in data['promo_redemptions']:
+        entry = result[codes[row['code_id']]]
+        if row['status'] == 'ACTIVE':
+            entry['active_uses'] += 1
+            entry['discount_cents'] += row['discount_cents']
+        else:
+            entry['released_uses'] += 1
+    return result
+
+
 def main(argv=None) -> dict:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--seed', type=int, default=DEFAULT_SEED)
@@ -532,7 +636,8 @@ def main(argv=None) -> dict:
     header, nodes = node_rows(products, data['published_at'])
     write_csv(out / 'neo4j/product_nodes.csv', nodes, header)
     counts['compatibility_edges'] = write_csv(out / 'neo4j/compatibility_edges.csv', data['edges'])
-    for name in ['warehouses', 'stock', 'customers', 'orders', 'order_items', 'payments', 'invoices']:
+    for name in ['warehouses', 'stock', 'customers', 'promo_codes', 'orders', 'order_items', 'payments', 'invoices',
+                 'promo_redemptions']:
         counts[name] = write_csv(out / f'postgres/{name}.csv', data[name])
     scenario = black_friday_scenario(data, args.seed)
     write_json(out / 'scenarios/black-friday.json', scenario)
@@ -549,6 +654,7 @@ def main(argv=None) -> dict:
         'products_by_category': dict(Counter(p.category for p in products)),
         'counts': counts, 'order_status': dict(sorted(statuses.items())), 'complete_pc_builds': data['builds'],
         'recognised_revenue_cents': revenue,
+        'promotions': promo_summary(data),
         'average_orders_per_day': round(sum(data['per_day']) / len(data['per_day']), 1),
         'busiest_days': [{'date': d.isoformat(), 'orders': n, 'event': data['events'].get(d, {}).get('label')} for d, n in daily[:10]],
         'id_ranges': {'products': [products[0].product_id, products[-1].product_id],

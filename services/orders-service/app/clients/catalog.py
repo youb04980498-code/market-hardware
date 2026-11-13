@@ -10,7 +10,7 @@ from ..exceptions.errors import fail
 def published_products(ids):
     """Returns {'p0': product | None, ...} in the order of `ids`."""
     definitions = ','.join(f'$p{i}:ID!' for i in range(len(ids)))
-    fields = ' '.join(f'p{i}:product(id:$p{i}){{productId sku name priceCents currency active publicationVersion}}' for i in range(len(ids)))
+    fields = ' '.join(f'p{i}:product(id:$p{i}){{productId sku name category priceCents currency active publicationVersion}}' for i in range(len(ids)))
     try:
         response = httpx.post(catalog_url(),
             json={'query': 'query(' + definitions + '){' + fields + '}',
