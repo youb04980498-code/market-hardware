@@ -49,3 +49,9 @@ Details:
 - `scripts/verify-platform.ps1` passed (gateway, catalogue health, Prometheus targets, Grafana, Jaeger); `/api/analytics/health` returned the current release and protected endpoints returned 401 without a token.
 
 Not run: the analytics Spark backfill suite, browser (Playwright) suite and recovery-only campaigns. No volume, credential, Kafka offset or checkpoint was reset.
+
+## Distribution packaging
+
+The explicit setuptools package list includes each service's nested packages as well as its root alias. Mapping only the root in `package-dir` supports editable imports, but is insufficient to ship the new routers, services and repositories in a regular wheel. Keep nested package declarations aligned with their `__init__.py` directories; `test_distribution_includes_every_nested_package` checks this independently of editable imports. Docker's existing import aliases are unchanged.
+
+Verified on 2026-11-13: the built wheel contains all 180 source Python files with identical contents, and all six API entry points import from its extracted contents in an isolated interpreter without editable-install hooks. The 12 targeted entry-point/package checks and Ruff passed. Existing live workflow campaigns were not rerun for this packaging-only fix.
