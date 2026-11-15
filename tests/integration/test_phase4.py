@@ -297,14 +297,25 @@ def test_last_unit_is_not_oversold(commerce):
         {'name': 'Final unit ' + str(uuid4()), 'city': 'Tests', 'capacity_units': 10, 'classification': 'TEST'}, expected=(201,)).json()['warehouse_id']
     request('POST', '/api/inventory/adjustments', commerce['tokens']['admin'],
         {'product_id': 1001, 'warehouse_id': wid, 'delta': 1, 'reason': 'Final-unit concurrency'}, key=uuid4())
+    body = {'items': [{'product_id': 1001, 'quantity': 1}], 'warehouse_id': wid}
+
+    def attempt(who):
+        # Step 4: the loser is either refused before any order exists (409 OUT_OF_STOCK, availability
+        # already 0) or, when both pass that pre-check, compensated by the Saga's stock reservation.
+        response = request('POST', '/api/orders', commerce['tokens'][who], body, key=uuid4(), expected=(200, 201, 202, 409))
+        return response.json()
     with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(lambda who: checkout(commerce, warehouse=wid, who=who)[0], ['customer', 'other']))
-    states = [wait_order(commerce, r['order_id'])['status'] for r in results]
-    assert sorted(states) == ['PAID', 'PAYMENT_FAILED']
+        results = list(pool.map(attempt, ['customer', 'other']))
+    created = [r for r in results if 'order_id' in r]
+    refused = [r for r in results if 'order_id' not in r]
+    assert all(r['error']['code'] == 'OUT_OF_STOCK' for r in refused)
+    states = [wait_order(commerce, r['order_id'])['status'] for r in created]
+    assert sorted(states) == (['PAID'] if refused else ['PAID', 'PAYMENT_FAILED'])
     assert stock(commerce, warehouse=wid)['quantity'] == stock(commerce, warehouse=wid)['reserved_quantity'] == 0
-    with pg() as conn:
-        loser = results[states.index('PAYMENT_FAILED')]['order_id']
-        assert conn.execute('SELECT count(*) AS n FROM payments.payments WHERE order_id=%s', (loser,)).fetchone()['n'] == 0
+    if not refused:
+        with pg() as conn:
+            loser = created[states.index('PAYMENT_FAILED')]['order_id']
+            assert conn.execute('SELECT count(*) AS n FROM payments.payments WHERE order_id=%s', (loser,)).fetchone()['n'] == 0
 
 
 @pytest.mark.parametrize('simulation', ['decline', 'timeout_once', 'timeout_succeeded'])

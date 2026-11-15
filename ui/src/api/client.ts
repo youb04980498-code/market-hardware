@@ -71,6 +71,11 @@ const messages: Record<string, string> = {
   FORBIDDEN: "Vous ne disposez pas des droits nécessaires.",
   CANCELLATION_NOT_ALLOWED:
     "Cette commande est finalisée. Contactez un administrateur pour un remboursement.",
+  OUT_OF_STOCK:
+    "Un article est épuisé dans cet entrepôt. Modifiez le panier ou choisissez un autre entrepôt.",
+  PURCHASE_LIMIT_EXCEEDED:
+    "Limite d'achat par client atteinte pour un article de cette offre.",
+  INVALID_LIMIT_PERIOD: "La date de fin doit suivre la date de début.",
   PROMO_CODE_INVALID: "Code promo inconnu ou désactivé.",
   PROMO_CODE_EXPIRED: "Ce code promo n'est pas valable à cette date.",
   PROMO_CODE_EXHAUSTED: "Ce code promo a atteint sa limite d'utilisations.",

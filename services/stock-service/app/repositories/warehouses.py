@@ -1,4 +1,4 @@
-"""SQL on inventory.warehouses. Locking a warehouse row serializes stock changes inside it."""
+"""SQL on inventory.warehouses. Locking a warehouse row serializes restocks (capacity checks) inside it."""
 from ..models.stock import WarehouseRow
 
 

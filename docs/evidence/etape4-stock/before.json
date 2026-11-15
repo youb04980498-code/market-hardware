@@ -1,0 +1,51 @@
+{
+ "label": "before",
+ "warehouse_lock": true,
+ "started_at": "2026-11-13T20:58:12.413675+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "throughput": [
+  {
+   "clients": 1,
+   "checkouts": 443,
+   "checkouts_per_second": 29.5,
+   "latency_ms_p50": 33.1,
+   "latency_ms_p95": 50.7,
+   "lock_waiters_avg": 0,
+   "lock_waiters_max": 0,
+   "errors": 0
+  },
+  {
+   "clients": 10,
+   "checkouts": 461,
+   "checkouts_per_second": 30.4,
+   "latency_ms_p50": 320.6,
+   "latency_ms_p95": 431.6,
+   "lock_waiters_avg": 8.4,
+   "lock_waiters_max": 9,
+   "errors": 0
+  },
+  {
+   "clients": 50,
+   "checkouts": 452,
+   "checkouts_per_second": 28.0,
+   "latency_ms_p50": 1699.2,
+   "latency_ms_p95": 2438.2,
+   "lock_waiters_avg": 48.41,
+   "lock_waiters_max": 49,
+   "errors": 0
+  }
+ ],
+ "last_units": {
+  "buyers": 500,
+  "units": 10,
+  "workers": 50,
+  "seconds": 3.91,
+  "reserved": 10,
+  "refused_insufficient_stock": 490,
+  "other": 0,
+  "committed_reservations": 10,
+  "final_quantity": 0,
+  "final_reserved_quantity": 0,
+  "pass": true
+ }
+}

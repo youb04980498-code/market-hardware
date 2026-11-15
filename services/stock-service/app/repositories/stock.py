@@ -1,12 +1,6 @@
 """SQL on inventory.stock."""
 
 
-def available(conn, product_id, warehouse_id):
-    row = conn.execute('SELECT quantity-reserved_quantity AS available FROM inventory.stock WHERE product_id=%s AND warehouse_id=%s',
-                       (product_id, warehouse_id)).fetchone()
-    return row['available'] if row else 0
-
-
 def product_totals(conn, product_id):
     return conn.execute('''SELECT coalesce(sum(quantity),0) AS quantity,coalesce(sum(reserved_quantity),0) AS reserved_quantity,
             coalesce(sum(quantity-reserved_quantity),0) AS available FROM inventory.stock WHERE product_id=%s''', (product_id,)).fetchone()

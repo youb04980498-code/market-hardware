@@ -22,10 +22,6 @@ def set_expiry(conn, reservation_id, expires_at) -> ReservationRow:
                     (expires_at, reservation_id)).fetchone()
 
 
-def order_warehouses(conn, order_id):
-    return conn.execute('SELECT DISTINCT warehouse_id FROM inventory.reservations WHERE order_id=%s ORDER BY warehouse_id', (order_id,)).fetchall()
-
-
 def lock_order(conn, order_id) -> list[ReservationRow]:
     return conn.execute('SELECT * FROM inventory.reservations WHERE order_id=%s ORDER BY reservation_id FOR UPDATE', (order_id,)).fetchall()
 

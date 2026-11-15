@@ -11,3 +11,8 @@ def catalog_url():
 
 def testing_enabled():
     return env().get('COMMERCE_TESTING') == '1'
+
+
+def stock_precheck_enabled():
+    """Sold-out refusal before creating an order (step 4). The Saga reservation stays the arbiter either way."""
+    return env().get('ORDERS_STOCK_PRECHECK', '1') != '0'

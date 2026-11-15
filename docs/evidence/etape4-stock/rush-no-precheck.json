@@ -1,0 +1,33 @@
+{
+ "label": "no-precheck",
+ "started_at": "2026-11-13T21:32:07.500603+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "attempts": 500,
+ "units": 10,
+ "workers": 50,
+ "warehouse_id": 115,
+ "seconds": 150.46,
+ "requests_per_second": 3.3,
+ "latency_ms_p50": 14168.2,
+ "latency_ms_p95": 22247.3,
+ "responses": {
+  "503 AUTH_UNAVAILABLE": 24,
+  "202 ORDER_CREATED": 407,
+  "201 ORDER_CREATED": 54,
+  "502 NON_JSON_GATEWAY_RESPONSE": 2,
+  "503 DATABASE_UNAVAILABLE": 13
+ },
+ "orders_created": 461,
+ "final_order_status": {
+  "PAID": 10,
+  "PAYMENT_FAILED": 432,
+  "PENDING": 19
+ },
+ "payments_created": 10,
+ "outbox_events_written": 954,
+ "final_stock": {
+  "quantity": 0,
+  "reserved_quantity": 0
+ },
+ "pass": true
+}

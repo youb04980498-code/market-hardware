@@ -54,3 +54,13 @@ class Plan(BaseModel):
     fault: Literal['pause_after_reserve', 'crash_after_reserve', 'crash_after_payment', 'crash_after_finalize',
                    'finalize_fail_once', 'finalize_permanent', 'compensation_fail_once'] | None = None
     reservation_ttl: int = Field(default=900, ge=1, le=900)
+
+
+class PurchaseLimit(BaseModel):
+    """Staff-defined cap on the units of one product a customer may buy during an offer."""
+    model_config = ConfigDict(extra='forbid')
+    product_id: int = Field(gt=0, le=2**63-1, strict=True)
+    max_quantity: int = Field(gt=0, le=10000, strict=True)
+    starts_at: datetime
+    ends_at: datetime
+    reason: str = Field(default='', max_length=200)

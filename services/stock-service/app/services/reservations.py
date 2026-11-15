@@ -1,12 +1,19 @@
-"""Checkout reservations. Locks are always taken in warehouse order, then product order, to avoid deadlocks."""
+"""Checkout reservations.
+
+Overselling is impossible because inventory.create_reservation moves reserved_quantity with a conditional
+UPDATE on the stock row (quantity - reserved_quantity >= n). Stock rows are locked in (warehouse, product)
+order to avoid deadlocks. The warehouse row is NOT locked here: reserving, confirming or releasing never
+increases the warehouse load, so only restocking (adjustments) serializes on it (step 4, see ADR 0013).
+"""
 from datetime import timedelta
 
 from market_common.common import now, require_staff
 
 from ..clients import orders
+from ..core import cache
 from ..core.database import transaction
 from ..exceptions.errors import fail
-from ..repositories import reservations, warehouses
+from ..repositories import reservations
 
 
 def reserve(body):
@@ -16,38 +23,47 @@ def reserve(body):
     if len(actual) != len(body.items) or expected != actual:
         fail(409, 'ORDER_MISMATCH', 'Reservation must match the authenticated checkout lines')
     result = []
-    with transaction(f'order:{body.order_id}:reserve') as conn:
-        reservations.order_lock(conn, body.order_id)
-        for wid in sorted({i.warehouse_id for i in body.items}):
-            warehouses.lock(conn, wid)
-        for line in sorted(body.items, key=lambda i: (i.warehouse_id, i.product_id)):
-            existing = reservations.find_line(conn, body.order_id, line.product_id, line.warehouse_id)
-            if existing is None and context['status'] not in ('PENDING', 'STOCK_RESERVED'):
-                fail(409, 'ORDER_TERMINAL', 'Order cannot acquire new reservations')
-            row = reservations.create(conn, body.order_id, line.product_id, line.warehouse_id, line.quantity)
-            if row['status'] == 'RELEASED':
-                fail(409, 'RESERVATION_EXPIRED', 'Reservation is no longer active')
-            if row['expires_at'] is None and existing is None:
-                row = reservations.set_expiry(conn, row['reservation_id'], now() + timedelta(seconds=body.ttl_seconds))
-            result.append(row)
+    pairs = [(i.product_id, i.warehouse_id) for i in body.items]
+    try:
+        with transaction(f'order:{body.order_id}:reserve') as conn:
+            reservations.order_lock(conn, body.order_id)
+            for line in sorted(body.items, key=lambda i: (i.warehouse_id, i.product_id)):
+                existing = reservations.find_line(conn, body.order_id, line.product_id, line.warehouse_id)
+                if existing is None and context['status'] not in ('PENDING', 'STOCK_RESERVED'):
+                    fail(409, 'ORDER_TERMINAL', 'Order cannot acquire new reservations')
+                row = reservations.create(conn, body.order_id, line.product_id, line.warehouse_id, line.quantity)
+                if row['status'] == 'RELEASED':
+                    fail(409, 'RESERVATION_EXPIRED', 'Reservation is no longer active')
+                if row['expires_at'] is None and existing is None:
+                    row = reservations.set_expiry(conn, row['reservation_id'], now() + timedelta(seconds=body.ttl_seconds))
+                result.append(row)
+            cache.publish(conn, pairs)
+    except Exception:
+        cache.forget(pairs)
+        raise
     return {'reservations': result}
 
 
 def transition(order_id, target, reservation_id=None):
-    with transaction(f'order:{order_id}:{target}') as conn:
-        reservations.order_lock(conn, order_id)
-        for row in reservations.order_warehouses(conn, order_id):
-            warehouses.lock(conn, row['warehouse_id'])
-        rows = reservations.lock_order(conn, order_id)
-        selected = [r for r in rows if reservation_id is None or r['reservation_id'] == reservation_id]
-        if target == 'COMMITTED' and (not selected or any(r['status'] == 'RELEASED' for r in selected)):
-            fail(409, 'RESERVATION_NOT_ACTIVE', 'Cannot finalize a released or missing reservation')
-        for row in selected:
-            if row['status'] == 'ACTIVE':
-                reservations.set_status(conn, row['reservation_id'], target)
-            elif row['status'] != target and reservation_id is not None:
-                fail(409, 'RESERVATION_TERMINAL', 'Reservation is already finalized')
-        return {'reservations': reservations.for_order(conn, order_id)}
+    pairs = []
+    try:
+        with transaction(f'order:{order_id}:{target}') as conn:
+            reservations.order_lock(conn, order_id)
+            rows = reservations.lock_order(conn, order_id)
+            selected = [r for r in rows if reservation_id is None or r['reservation_id'] == reservation_id]
+            pairs = [(r['product_id'], r['warehouse_id']) for r in selected]
+            if target == 'COMMITTED' and (not selected or any(r['status'] == 'RELEASED' for r in selected)):
+                fail(409, 'RESERVATION_NOT_ACTIVE', 'Cannot finalize a released or missing reservation')
+            for row in selected:
+                if row['status'] == 'ACTIVE':
+                    reservations.set_status(conn, row['reservation_id'], target)
+                elif row['status'] != target and reservation_id is not None:
+                    fail(409, 'RESERVATION_TERMINAL', 'Reservation is already finalized')
+            cache.publish(conn, pairs)
+            return {'reservations': reservations.for_order(conn, order_id)}
+    except Exception:
+        cache.forget(pairs)
+        raise
 
 
 def expire():
@@ -57,9 +73,14 @@ def expire():
     for row in rows:
         decision = orders.expiry_decision(row['order_id'])
         if decision['safe_to_release']:
-            with transaction(f"reservation:{row['reservation_id']}:expire") as conn:
-                warehouses.lock(conn, row['warehouse_id'])
-                released += reservations.release_if_expired(conn, row['reservation_id'])
+            pair = [(row['product_id'], row['warehouse_id'])]
+            try:
+                with transaction(f"reservation:{row['reservation_id']}:expire") as conn:
+                    released += reservations.release_if_expired(conn, row['reservation_id'])
+                    cache.publish(conn, pair)
+            except Exception:
+                cache.forget(pair)
+                raise
     return {'released': released}
 
 

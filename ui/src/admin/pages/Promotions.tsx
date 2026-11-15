@@ -3,6 +3,7 @@ import { request } from "../../api/client";
 import { categories, labels } from "../../api/market";
 import { money } from "../../shared/utils";
 import { useAdminResource } from "../useAdminResource";
+import PurchaseLimits from "../PurchaseLimits";
 import {
   PageHeader,
   Kpi,
@@ -384,6 +385,7 @@ export default function Promotions() {
           </button>
         </form>
       </Panel>
+      <PurchaseLimits />
     </div>
   );
 }

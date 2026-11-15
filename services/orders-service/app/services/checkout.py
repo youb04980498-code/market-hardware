@@ -4,11 +4,11 @@ import psycopg
 from market_common.common import correlation, fingerprint
 
 from ..clients import inventory, payments
-from ..core.config import testing_enabled
+from ..core.config import stock_precheck_enabled, testing_enabled
 from ..core.database import transaction
 from ..exceptions.errors import fail, testing_disabled
 from ..repositories import checkout, orders, promos, sagas
-from . import pricing, promotions, saga
+from . import limits, pricing, promotions, saga
 from .read_model import read_order
 
 
@@ -61,15 +61,28 @@ def create(body, idempotency_key, user):
         result = read_order(prior['order_id'], user)
         return result, True
     snapshot = priced(body, user)  # No SQL locks/transaction is held during these HTTP calls.
+    if stock_precheck_enabled():
+        sold_out(body)  # after cart validation: an unpublished product stays a 422, not a stock problem
     try:
         oid = record(body, idempotency_key, user, request_hash, snapshot)
     except (psycopg.errors.UniqueViolation, psycopg.errors.CheckViolation) as exc:
+        limits.database_refusal(exc)
         promotions.database_refusal(exc)
     result = read_order(oid, user, True)
     if not result['saga']['fault'] or not result['saga']['fault'].startswith('crash_'):
         saga.drive(oid)
     result = read_order(oid, user)
     return result, False
+
+
+def sold_out(body):
+    """Fast refusal before any order or Saga is created (Inventory serves availability from its Redis cache).
+
+    Not a guarantee: two buyers can both pass for the last unit; the stock reservation of the Saga
+    remains the arbiter and the loser is compensated as before."""
+    lines = [{'product_id': i.product_id, 'warehouse_id': body.warehouse_id, 'quantity': i.quantity} for i in body.items]
+    if not all(line['sufficient'] for line in inventory.availability(lines)):
+        fail(409, 'OUT_OF_STOCK', 'At least one product is sold out in this warehouse')
 
 
 def record(body, idempotency_key, user, request_hash, snapshot):

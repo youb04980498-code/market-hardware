@@ -1,17 +1,17 @@
 """Stock availability reads."""
+from ..core import cache
 from ..core.database import transaction
 from ..exceptions.errors import fail
 from ..repositories import stock
 
 
 def check(items):
-    result = []
+    """Served from the Redis availability cache, PostgreSQL for misses (core/cache.py)."""
     with transaction() as conn:
-        for item in items:
-            available = stock.available(conn, item.product_id, item.warehouse_id)
-            result.append({'product_id': item.product_id, 'warehouse_id': item.warehouse_id,
-                           'requested': item.quantity, 'available': available, 'sufficient': available >= item.quantity})
-    return {'items': result}
+        available = cache.read(conn, [(item.product_id, item.warehouse_id) for item in items])
+    return {'items': [{'product_id': item.product_id, 'warehouse_id': item.warehouse_id, 'requested': item.quantity,
+                       'available': available[(item.product_id, item.warehouse_id)],
+                       'sufficient': available[(item.product_id, item.warehouse_id)] >= item.quantity} for item in items]}
 
 
 def product(product_id):

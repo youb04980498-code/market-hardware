@@ -120,6 +120,8 @@ services:
     environment:
       <<: *commerce-env
       PG_INVENTORY_PASSWORD: ${PG_INVENTORY_PASSWORD}
+      # Availability cache (step 4). Empty disables it; PostgreSQL stays the source of truth either way.
+      REDIS_URL: ${INVENTORY_REDIS_URL-redis://redis:6379/0}
     depends_on:
       postgres:
         condition: service_healthy
@@ -151,6 +153,8 @@ services:
     environment:
       <<: *commerce-env
       PG_ORDERS_PASSWORD: ${PG_ORDERS_PASSWORD}
+      # 0 disables the sold-out pre-check (step 4); the Saga reservation still prevents overselling.
+      ORDERS_STOCK_PRECHECK: ${ORDERS_STOCK_PRECHECK:-1}
     depends_on:
       postgres:
         condition: service_healthy
