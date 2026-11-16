@@ -3,7 +3,7 @@ from fastapi import APIRouter, Header, Response
 
 from ..schemas.order import Checkout, Plan
 from ..security.dependencies import USER, require_staff
-from ..services import checkout
+from ..services import admission, checkout
 from ..services.read_model import read_order
 
 router = APIRouter()
@@ -29,7 +29,8 @@ def test_resume(order_id: int, user=USER):
 
 @router.post('/api/orders', status_code=201)
 def create_order(body: Checkout, response: Response, idempotency_key: str = REQUEST_KEY, user=USER):
-    result, replayed = checkout.create(body, idempotency_key, user)
+    with admission.admitted():  # 429 CHECKOUT_QUEUE + Retry-After when every checkout slot is busy (step 6b)
+        result, replayed = checkout.create(body, idempotency_key, user)
     if replayed:
         response.status_code = 200 if result['complete'] else 202
     elif not result['complete']:

@@ -322,7 +322,9 @@ def create_app(service):
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request, exc):
         detail = exc.detail if isinstance(exc.detail, dict) else {'code': 'REQUEST_FAILED', 'message': str(exc.detail)}
-        return error_response(exc.status_code, detail['code'], detail['message'])
+        response = error_response(exc.status_code, detail['code'], detail['message'])
+        response.headers.update(exc.headers or {})  # e.g. Retry-After of the checkout waiting room (step 6b)
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, exc):

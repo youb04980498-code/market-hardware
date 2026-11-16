@@ -1,0 +1,96 @@
+{
+ "label": "cache-A2",
+ "level": "burst",
+ "started_at": "2026-11-16T10:41:16.122373+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "scenario": "black-friday-2026",
+ "warehouse_id": 191,
+ "mix": {
+  "catalogue_list": 0.3,
+  "product_page": 0.28,
+  "compatible_parts": 0.12,
+  "stock": 0.1,
+  "cart_validate": 0.15,
+  "checkout": 0.05
+ },
+ "overall": {
+  "requests": 2882,
+  "succeeded": 2839,
+  "success_rate": 0.9851,
+  "latency_ms_p50": 34246.7,
+  "latency_ms_p95": 101424.3,
+  "latency_ms_p99": 114512.5,
+  "errors": {
+   "503 CATALOGUE_UNAVAILABLE": 35,
+   "503 UPSTREAM_UNAVAILABLE": 8
+  },
+  "target_rps": 49.0,
+  "sent_rps": 47.9,
+  "completed_rps": 20.7,
+  "rate_limited_429": 0
+ },
+ "by_kind": {
+  "cart_validate": {
+   "requests": 416,
+   "succeeded": 383,
+   "success_rate": 0.9207,
+   "latency_ms_p50": 37147.6,
+   "latency_ms_p95": 106167.7,
+   "latency_ms_p99": 114058.5,
+   "errors": {
+    "503 CATALOGUE_UNAVAILABLE": 27,
+    "503 UPSTREAM_UNAVAILABLE": 6
+   }
+  },
+  "catalogue_list": {
+   "requests": 853,
+   "succeeded": 853,
+   "success_rate": 1.0,
+   "latency_ms_p50": 32739.0,
+   "latency_ms_p95": 100622.6,
+   "latency_ms_p99": 114293.0,
+   "errors": {}
+  },
+  "checkout": {
+   "requests": 146,
+   "succeeded": 136,
+   "success_rate": 0.9315,
+   "latency_ms_p50": 29698.4,
+   "latency_ms_p95": 104432.3,
+   "latency_ms_p99": 112327.8,
+   "errors": {
+    "503 CATALOGUE_UNAVAILABLE": 8,
+    "503 UPSTREAM_UNAVAILABLE": 2
+   }
+  },
+  "compatible_parts": {
+   "requests": 354,
+   "succeeded": 354,
+   "success_rate": 1.0,
+   "latency_ms_p50": 31859.4,
+   "latency_ms_p95": 100916.0,
+   "latency_ms_p99": 115013.7,
+   "errors": {}
+  },
+  "product_page": {
+   "requests": 819,
+   "succeeded": 819,
+   "success_rate": 1.0,
+   "latency_ms_p50": 36484.5,
+   "latency_ms_p95": 101826.9,
+   "latency_ms_p99": 117169.2,
+   "errors": {}
+  },
+  "stock": {
+   "requests": 294,
+   "succeeded": 294,
+   "success_rate": 1.0,
+   "latency_ms_p50": 33424.2,
+   "latency_ms_p95": 100927.7,
+   "latency_ms_p99": 108382.3,
+   "errors": {}
+  }
+ },
+ "duration_seconds": 60,
+ "drain_seconds": 77.1
+}

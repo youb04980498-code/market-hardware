@@ -14,6 +14,9 @@ the stress level also measures that limit (429 answers are reported apart).
 Usage (repository root, platform running):
     python scripts/load-test.py --level nominal --label before
     python scripts/load-test.py --level burst --label before --duration 60
+From inside the Docker network; for the stress level, several containers (several client IPs: the gateway
+limits each IP to 100 req/s and delays the excess), each sending a share, then merged:
+    docker compose run --rm --no-deps -v "$PWD:/repo" -w /repo --entrypoint python orders         scripts/load-test.py --base http://traefik:80 --level burst --label <name>
 """
 from __future__ import annotations
 
@@ -26,6 +29,7 @@ import statistics
 import sys
 import time
 from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -34,7 +38,7 @@ import httpx
 from dotenv import dotenv_values
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = 'http://127.0.0.1:8080'
+BASE = 'http://127.0.0.1:8080'  # host port of the gateway; --base http://traefik:80 from inside Docker
 SCENARIO = ROOT / 'data/volume/generated/scenarios/black-friday.json'
 EVIDENCE = ROOT / 'docs/evidence/etape6-charge'
 FIELDS = 'productId sku name brand category priceCents currency active attributes publicationVersion'
@@ -142,6 +146,13 @@ async def run(rate, duration, seed, tokens, wid, products, timeout):
     return results, sent_seconds, total_seconds
 
 
+def shard(job):
+    """Process entry point: one share of the arrival rate, its own seed and its own HTTP client."""
+    base, *arguments = job
+    globals()['BASE'] = base
+    return asyncio.run(run(*arguments))
+
+
 def percentile(values, share):
     ordered = sorted(values)
     return ordered[min(len(ordered) - 1, int(share * len(ordered)))] if ordered else None
@@ -169,6 +180,33 @@ def summarise(results, rate, duration, sent_seconds, total_seconds):
             'duration_seconds': duration, 'drain_seconds': round(total_seconds - sent_seconds, 1)}
 
 
+def report_and_print(report):
+    EVIDENCE.mkdir(parents=True, exist_ok=True)
+    path = EVIDENCE / f"load-{report['label']}-{report['level']}.json"
+    path.write_text(json.dumps(report, indent=1) + '\n', encoding='utf-8')
+    overall = report['overall']
+    print(f"{report['label']} {report['level']}: target {overall['target_rps']} req/s, sent {overall['sent_rps']}, "
+          f"ok {overall['completed_rps']}/s, success {overall['success_rate']:.1%}, p50 {overall['latency_ms_p50']} ms, "
+          f"p95 {overall['latency_ms_p95']} ms, p99 {overall['latency_ms_p99']} ms, 429 {overall['rate_limited_429']}")
+    for kind, values in report['by_kind'].items():
+        print(f"  {kind:<17} n={values['requests']:<5} ok={values['success_rate']:.1%} p50={values['latency_ms_p50']} "
+              f"p95={values['latency_ms_p95']} errors={values['errors']}")
+    sys.stdout.flush()
+
+
+def merge(args):
+    """Combines the raw results of generators run in parallel from several containers (several client IPs)."""
+    parts = [json.loads(Path(name).read_text(encoding='utf-8')) for name in args.merge]
+    results = [tuple(row) for part in parts for row in part['results']]
+    rate = sum(part['rate'] for part in parts)
+    report = {'label': args.label, 'level': args.level, 'started_at': min(part['started_at'] for part in parts),
+              'client_sources': len(parts), 'client_processes': sum(part['processes'] for part in parts),
+              'base': parts[0]['base'], 'mix': dict(MIX),
+              **summarise(results, rate, parts[0]['duration'], max(part['sent_seconds'] for part in parts),
+                          max(part['total_seconds'] for part in parts))}
+    report_and_print(report)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--level', default='nominal', help='nominal | burst | stress | a number of requests per second')
@@ -176,31 +214,42 @@ def main() -> None:
     parser.add_argument('--label', required=True)
     parser.add_argument('--seed', type=int, default=20261127)
     parser.add_argument('--timeout', type=float, default=15)
+    parser.add_argument('--processes', type=int, default=4, help='client processes sharing the arrival rate')
+    parser.add_argument('--base', default=BASE, help='gateway URL (default: the host port 127.0.0.1:8080)')
+    parser.add_argument('--share', type=float, default=1.0, help='fraction of the level sent by this generator')
+    parser.add_argument('--raw', help='also write the raw results (for --merge)')
+    parser.add_argument('--merge', nargs='+', help='raw result files of parallel generators to combine')
     args = parser.parse_args()
+    if args.merge:
+        merge(args)
+        return
+    globals()['BASE'] = args.base.rstrip('/')
     if not SCENARIO.exists():
         raise SystemExit('No scenario. Run: python data/volume/generate.py')
     scenario = json.loads(SCENARIO.read_text(encoding='utf-8'))
-    rate = float(levels(scenario).get(args.level, None) or args.level)
+    rate = float(levels(scenario).get(args.level, None) or args.level) * args.share
     config = dotenv_values(ROOT / '.env')
     tokens, wid, products = prepare(config, args)
     started = datetime.now(UTC).isoformat()
-    results, sent_seconds, total_seconds = asyncio.run(
-        run(rate, args.duration, args.seed, tokens, wid, products, args.timeout))
-    report = {'label': args.label, 'level': args.level, 'started_at': started, 'host': platform.platform(),
+    # One asyncio client per process: a single httpx client queues requests itself once a few hundred are in
+    # flight (measured: 49 req/s sent, ~15 req/s reaching the gateway), which would be blamed on the platform.
+    jobs = [(BASE, rate / args.processes, args.duration, args.seed + index, tokens, wid, products, args.timeout)
+            for index in range(args.processes)]
+    with ProcessPoolExecutor(max_workers=args.processes) as pool:
+        parts = list(pool.map(shard, jobs))
+    results = [row for part in parts for row in part[0]]
+    sent_seconds = max(part[1] for part in parts)
+    total_seconds = max(part[2] for part in parts)
+    if args.raw:
+        Path(args.raw).write_text(json.dumps({'rate': rate, 'duration': args.duration, 'started_at': started,
+            'processes': args.processes, 'base': BASE, 'sent_seconds': sent_seconds, 'total_seconds': total_seconds,
+            'results': results}), encoding='utf-8')
+        return
+    report = {'label': args.label, 'level': args.level, 'started_at': started, 'host': platform.platform(), 'base': BASE,
+              'client_processes': args.processes,
               'scenario': scenario['scenario'], 'warehouse_id': wid, 'mix': dict(MIX),
               **summarise(results, rate, args.duration, sent_seconds, total_seconds)}
-    EVIDENCE.mkdir(parents=True, exist_ok=True)
-    path = EVIDENCE / f'load-{args.label}-{args.level}.json'
-    path.write_text(json.dumps(report, indent=1) + '\n', encoding='utf-8')
-    overall = report['overall']
-    print(f"{args.label} {args.level}: target {rate} req/s, sent {overall['sent_rps']}, ok {overall['completed_rps']}/s, "
-          f"success {overall['success_rate']:.1%}, p50 {overall['latency_ms_p50']} ms, p95 {overall['latency_ms_p95']} ms, "
-          f"p99 {overall['latency_ms_p99']} ms, 429 {overall['rate_limited_429']}")
-    for kind, values in report['by_kind'].items():
-        print(f"  {kind:<17} n={values['requests']:<5} ok={values['success_rate']:.1%} p50={values['latency_ms_p50']} "
-              f"p95={values['latency_ms_p95']} errors={values['errors']}")
-    sys.stdout.flush()
-
+    report_and_print(report)
 
 if __name__ == '__main__':
     main()

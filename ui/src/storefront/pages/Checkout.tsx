@@ -8,6 +8,7 @@ import {
   warehouses,
   numericProductId,
 } from "../../api/market";
+import { withCheckoutQueue } from "../../api/client";
 import { useResource } from "../../hooks/useResource";
 import { money } from "../../shared/utils";
 import { State } from "../../shared/State";
@@ -27,6 +28,7 @@ export default function Checkout() {
   const [validatedBody, setValidatedBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [queue, setQueue] = useState("");
   const [attempt, setAttempt] = useState<Attempt | null>(() => {
     try {
       return JSON.parse(sessionStorage.getItem("market-checkout") ?? "null");
@@ -69,7 +71,14 @@ export default function Checkout() {
           sessionStorage.setItem("market-checkout", JSON.stringify(current));
           setAttempt(current);
         }
-        const result = await checkout(current.body, current.key);
+        const sent = current;
+        const result = await withCheckoutQueue(
+          () => checkout(sent.body, sent.key),
+          (seconds) =>
+            setQueue(
+              `Forte affluence : vous êtes dans la file d'attente. Nouvel essai automatique dans ${seconds} s, sans double commande.`,
+            ),
+        );
         sessionStorage.removeItem("market-checkout");
         setAttempt(null);
         clear();
@@ -79,6 +88,7 @@ export default function Checkout() {
       setError(e instanceof Error ? e.message : "Service indisponible");
     } finally {
       lock.current = false;
+      setQueue("");
       setBusy(false);
     }
   }
@@ -171,6 +181,11 @@ export default function Checkout() {
                     <p>Modifiez le panier ou choisissez un autre entrepôt.</p>
                   )}
                 </section>
+              )}
+              {queue && (
+                <p className="notice" role="status">
+                  {queue}
+                </p>
               )}
               {error && (
                 <p className="error" role="alert">

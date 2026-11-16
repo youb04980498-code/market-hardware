@@ -52,8 +52,34 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public correlation?: string,
+    public retryAfter?: number,
   ) {
     super(message);
+  }
+}
+// Checkout waiting room (step 6b): under heavy demand Orders answers 429 CHECKOUT_QUEUE with Retry-After.
+// The same attempt (same Idempotency-Key) is sent again after that delay, so waiting never creates a
+// second order; after `attempts` tries the error is shown to the buyer.
+export async function withCheckoutQueue<T>(
+  send: () => Promise<T>,
+  onWait: (seconds: number) => void,
+  attempts = 20,
+  sleep = (ms: number) => new Promise((done) => setTimeout(done, ms)),
+): Promise<T> {
+  for (let tried = 1; ; tried++) {
+    try {
+      return await send();
+    } catch (e) {
+      if (
+        !(e instanceof ApiError) ||
+        e.code !== "CHECKOUT_QUEUE" ||
+        tried >= attempts
+      )
+        throw e;
+      const seconds = Math.min(Math.max(e.retryAfter ?? 3, 1), 30);
+      onWait(seconds);
+      await sleep(seconds * 1000);
+    }
   }
 }
 const messages: Record<string, string> = {
@@ -71,6 +97,8 @@ const messages: Record<string, string> = {
   FORBIDDEN: "Vous ne disposez pas des droits nécessaires.",
   CANCELLATION_NOT_ALLOWED:
     "Cette commande est finalisée. Contactez un administrateur pour un remboursement.",
+  CHECKOUT_QUEUE:
+    "Forte affluence : la file d'attente est pleine. Réessayez dans quelques instants.",
   OUT_OF_STOCK:
     "Un article est épuisé dans cet entrepôt. Modifiez le panier ou choisissez un autre entrepôt.",
   PURCHASE_LIMIT_EXCEEDED:
@@ -142,6 +170,7 @@ export async function request<T>(
   if (!response.ok) {
     const code = payload.error?.code ?? "REQUEST_FAILED";
     if (response.status === 401 && auth) setTokens(null);
+    const retry = Number(response.headers.get("Retry-After"));
     throw new ApiError(
       response.status,
       code,
@@ -149,6 +178,7 @@ export async function request<T>(
         payload.error?.message ??
         "Service indisponible. Réessayez.",
       payload.correlation_id,
+      Number.isFinite(retry) && retry > 0 ? retry : undefined,
     );
   }
   return payload as T;

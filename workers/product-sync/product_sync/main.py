@@ -10,7 +10,7 @@ from bson import Int64
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from catalog_service.core.config import mongo
+from catalog_service.core.config import cache_redis_url, mongo
 from catalog_service.repositories import graph
 from catalog_service.services import compatibility
 from product_sync.pim import PimError, UnoPim, approved, digest, validate
@@ -30,6 +30,20 @@ def bson(value):
     if isinstance(value, list):
         return [bson(v) for v in value]
     return value
+
+
+def catalogue_changed():
+    """Invalidates the storefront's cached catalogue reads (step 6b): a new generation makes every key miss.
+
+    Best effort: if Redis is unreachable, cached responses expire on their own (CATALOG_CACHE_SECONDS)."""
+    url = cache_redis_url()
+    if not url:
+        return
+    try:
+        import redis
+        redis.Redis.from_url(url, socket_timeout=0.5, socket_connect_timeout=0.5).incr('catalog:generation')
+    except Exception as exc:  # noqa: BLE001 -- publication must not depend on the cache
+        LOG.warning('Catalogue cache invalidation skipped: %s', type(exc).__name__)
 
 
 class Worker:
@@ -124,11 +138,13 @@ class Worker:
             projection['published_at'] = datetime.fromisoformat(document['published_at'])
             # A pending projection is hidden by the read API until BOTH stores acknowledge the revision.
             self.db.products.replace_one({'product_id': pid}, projection, upsert=True)
+            catalogue_changed()  # the product is hidden while pending: cached reads must not show it
             published = {p['product_id']: p for p in self.db.products.find({'sync_state': 'READY'})}
             incoming = dict(document, publication_digest=document_hash)
             published[pid] = incoming
             compatibility.sync_product(incoming, published)
             self.db.products.update_one({'product_id': pid, 'publication_digest': document_hash}, {'$set': {'sync_state': 'READY'}})
+            catalogue_changed()
             self.complete(job_id)
             LOG.info('Published product_id=%s publication_version=%s', pid, version)
             return 'published'

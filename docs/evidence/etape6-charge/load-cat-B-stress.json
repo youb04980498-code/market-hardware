@@ -1,0 +1,117 @@
+{
+ "label": "cat-B",
+ "level": "stress",
+ "started_at": "2026-11-16T11:23:21.035576+00:00",
+ "host": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+ "base": "http://traefik:80",
+ "client_processes": 8,
+ "scenario": "black-friday-2026",
+ "warehouse_id": 205,
+ "mix": {
+  "catalogue_list": 0.3,
+  "product_page": 0.28,
+  "compatible_parts": 0.12,
+  "stock": 0.1,
+  "cart_validate": 0.15,
+  "checkout": 0.05
+ },
+ "overall": {
+  "requests": 14771,
+  "succeeded": 4518,
+  "success_rate": 0.3059,
+  "latency_ms_p50": 93309.6,
+  "latency_ms_p95": 166667.5,
+  "latency_ms_p99": 184226.3,
+  "errors": {
+   "0 CLIENT_TIMEOUT": 9978,
+   "429 GATEWAY_429": 211,
+   "503 CATALOGUE_UNAVAILABLE": 29,
+   "503 UPSTREAM_UNAVAILABLE": 19,
+   "502 GATEWAY_502": 9,
+   "503 AUTH_UNAVAILABLE": 7
+  },
+  "target_rps": 245.0,
+  "sent_rps": 229.5,
+  "completed_rps": 22.0,
+  "rate_limited_429": 211
+ },
+ "by_kind": {
+  "cart_validate": {
+   "requests": 2177,
+   "succeeded": 25,
+   "success_rate": 0.0115,
+   "latency_ms_p50": 99668.3,
+   "latency_ms_p95": 167486.1,
+   "latency_ms_p99": 182691.3,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 2112,
+    "503 CATALOGUE_UNAVAILABLE": 21,
+    "503 UPSTREAM_UNAVAILABLE": 14,
+    "503 AUTH_UNAVAILABLE": 5
+   }
+  },
+  "catalogue_list": {
+   "requests": 4419,
+   "succeeded": 1281,
+   "success_rate": 0.2899,
+   "latency_ms_p50": 95416.0,
+   "latency_ms_p95": 168167.5,
+   "latency_ms_p99": 184900.8,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 3034,
+    "429 GATEWAY_429": 97,
+    "502 GATEWAY_502": 7
+   }
+  },
+  "checkout": {
+   "requests": 748,
+   "succeeded": 9,
+   "success_rate": 0.012,
+   "latency_ms_p50": 96448.1,
+   "latency_ms_p95": 162509.3,
+   "latency_ms_p99": 184599.8,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 724,
+    "503 CATALOGUE_UNAVAILABLE": 8,
+    "503 UPSTREAM_UNAVAILABLE": 5,
+    "503 AUTH_UNAVAILABLE": 2
+   }
+  },
+  "compatible_parts": {
+   "requests": 1773,
+   "succeeded": 467,
+   "success_rate": 0.2634,
+   "latency_ms_p50": 91365.0,
+   "latency_ms_p95": 167359.4,
+   "latency_ms_p99": 184921.1,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 1278,
+    "429 GATEWAY_429": 28
+   }
+  },
+  "product_page": {
+   "requests": 4118,
+   "succeeded": 1200,
+   "success_rate": 0.2914,
+   "latency_ms_p50": 96380.1,
+   "latency_ms_p95": 168614.2,
+   "latency_ms_p99": 186808.7,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 2830,
+    "429 GATEWAY_429": 86,
+    "502 GATEWAY_502": 2
+   }
+  },
+  "stock": {
+   "requests": 1536,
+   "succeeded": 1536,
+   "success_rate": 1.0,
+   "latency_ms_p50": 74810.9,
+   "latency_ms_p95": 151300.6,
+   "latency_ms_p99": 167962.8,
+   "errors": {}
+  }
+ },
+ "duration_seconds": 60,
+ "drain_seconds": 141.3
+}

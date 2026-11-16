@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 
 from market_common.telemetry import instrument
 
+from .core import cache
 from .core.config import SERVICE, mongo
 from .repositories import graph
 from .repositories.products import Catalogue
@@ -27,6 +28,8 @@ async def context():
     return {'catalogue': app.state.catalogue}
 
 
+# Response cache first, instrumentation around it: cache hits are still counted and traced (step 6b).
+cache.middleware(app)
 instrument(app, SERVICE)
 app.include_router(graphql.router(context), prefix='/graphql')
 

@@ -1,0 +1,93 @@
+{
+ "label": "cache-A",
+ "level": "nominal",
+ "started_at": "2026-11-16T10:47:29.840599+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "scenario": "black-friday-2026",
+ "warehouse_id": 193,
+ "mix": {
+  "catalogue_list": 0.3,
+  "product_page": 0.28,
+  "compatible_parts": 0.12,
+  "stock": 0.1,
+  "cart_validate": 0.15,
+  "checkout": 0.05
+ },
+ "overall": {
+  "requests": 1608,
+  "succeeded": 1561,
+  "success_rate": 0.9708,
+  "latency_ms_p50": 2236.5,
+  "latency_ms_p95": 12899.9,
+  "latency_ms_p99": 19753.0,
+  "errors": {
+   "503 CATALOGUE_UNAVAILABLE": 47
+  },
+  "target_rps": 27.2,
+  "sent_rps": 26.8,
+  "completed_rps": 22.5,
+  "rate_limited_429": 0
+ },
+ "by_kind": {
+  "cart_validate": {
+   "requests": 243,
+   "succeeded": 205,
+   "success_rate": 0.8436,
+   "latency_ms_p50": 2177.8,
+   "latency_ms_p95": 10211.8,
+   "latency_ms_p99": 18725.2,
+   "errors": {
+    "503 CATALOGUE_UNAVAILABLE": 38
+   }
+  },
+  "catalogue_list": {
+   "requests": 461,
+   "succeeded": 461,
+   "success_rate": 1.0,
+   "latency_ms_p50": 2855.6,
+   "latency_ms_p95": 13060.5,
+   "latency_ms_p99": 18879.7,
+   "errors": {}
+  },
+  "checkout": {
+   "requests": 88,
+   "succeeded": 79,
+   "success_rate": 0.8977,
+   "latency_ms_p50": 3079.2,
+   "latency_ms_p95": 22416.2,
+   "latency_ms_p99": 27518.5,
+   "errors": {
+    "503 CATALOGUE_UNAVAILABLE": 9
+   }
+  },
+  "compatible_parts": {
+   "requests": 196,
+   "succeeded": 196,
+   "success_rate": 1.0,
+   "latency_ms_p50": 4409.8,
+   "latency_ms_p95": 14411.7,
+   "latency_ms_p99": 21868.0,
+   "errors": {}
+  },
+  "product_page": {
+   "requests": 447,
+   "succeeded": 447,
+   "success_rate": 1.0,
+   "latency_ms_p50": 1841.9,
+   "latency_ms_p95": 12504.2,
+   "latency_ms_p99": 18151.2,
+   "errors": {}
+  },
+  "stock": {
+   "requests": 173,
+   "succeeded": 173,
+   "success_rate": 1.0,
+   "latency_ms_p50": 92.7,
+   "latency_ms_p95": 11130.6,
+   "latency_ms_p99": 19753.0,
+   "errors": {}
+  }
+ },
+ "duration_seconds": 60,
+ "drain_seconds": 9.4
+}

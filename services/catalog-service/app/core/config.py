@@ -19,3 +19,8 @@ def mongo(access='sync'):
     return MongoClient(env.get('MONGO_HOST', '127.0.0.1'),
                        username=env[prefix + '_USER'], password=env[prefix + '_PASSWORD'],
                        authSource='market_catalog', tz_aware=True, serverSelectionTimeoutMS=10000)
+
+
+def cache_redis_url():
+    """Redis of the catalogue response cache (step 6b). The host default serves tools run outside Docker."""
+    return settings().get('CATALOG_REDIS_URL', 'redis://127.0.0.1:6379/0')

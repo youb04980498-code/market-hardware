@@ -38,6 +38,12 @@ def instrument(app, service):
     @app.get('/metrics', include_in_schema=False)
     def metrics():
         update_business_metrics(service)
+        if os.environ.get('PROMETHEUS_MULTIPROC_DIR'):
+            # Several uvicorn worker processes (step 6b): aggregate every process's samples, not just this one's.
+            from prometheus_client import CollectorRegistry, multiprocess
+            registry = CollectorRegistry()
+            multiprocess.MultiProcessCollector(registry)
+            return Response(generate_latest(registry), headers={'Content-Type': CONTENT_TYPE_LATEST})
         return Response(generate_latest(), headers={'Content-Type': CONTENT_TYPE_LATEST})
 
     @app.middleware('http')

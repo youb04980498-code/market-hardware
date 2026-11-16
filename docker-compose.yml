@@ -165,6 +165,10 @@ services:
       PG_ORDERS_PASSWORD: ${PG_ORDERS_PASSWORD}
       # 0 disables the sold-out pre-check (step 4); the Saga reservation still prevents overselling.
       ORDERS_STOCK_PRECHECK: ${ORDERS_STOCK_PRECHECK:-1}
+      # Step 6b virtual waiting room: checkouts admitted at once per process, seconds a checkout waits for a slot
+      # before 429 CHECKOUT_QUEUE (the storefront retries the same attempt after Retry-After).
+      ORDERS_CHECKOUT_CONCURRENCY: ${ORDERS_CHECKOUT_CONCURRENCY:-8}
+      ORDERS_CHECKOUT_WAIT_SECONDS: ${ORDERS_CHECKOUT_WAIT_SECONDS:-1}
     depends_on:
       postgres:
         condition: service_healthy
@@ -232,7 +236,11 @@ services:
     build:
       context: .
       dockerfile: services/catalog-service/Dockerfile
-    command: ["uvicorn", "catalog_service.main:app", "--host", "0.0.0.0", "--port", "8080"]
+    # Step 6b: several worker processes (one Python process saturated near 80 req/s). Prometheus samples of all
+    # workers are aggregated through PROMETHEUS_MULTIPROC_DIR, a tmpfs emptied at each container start.
+    command: ["uvicorn", "catalog_service.main:app", "--host", "0.0.0.0", "--port", "8080", "--workers", "${CATALOG_WORKERS:-4}"]
+    tmpfs:
+      - /tmp/prometheus
     profiles: [catalog, commerce]
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
@@ -242,6 +250,10 @@ services:
       AUTH_URL: http://auth:8080
       NEO4J_HTTP_URL: http://neo4j:7474
       NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      # Step 6b: Redis response cache of public catalogue reads (empty URL or 0 s disables it).
+      CATALOG_REDIS_URL: ${CATALOG_REDIS_URL-redis://redis:6379/0}
+      CATALOG_CACHE_SECONDS: ${CATALOG_CACHE_SECONDS:-60}
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
     depends_on:
       mongo:
         condition: service_healthy
@@ -275,6 +287,8 @@ services:
       UNOPIM_PASSWORD: ${UNOPIM_PASSWORD}
       NEO4J_HTTP_URL: http://neo4j:7474
       NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      # Step 6b: every publication invalidates the catalogue response cache.
+      CATALOG_REDIS_URL: ${CATALOG_REDIS_URL-redis://redis:6379/0}
     depends_on:
       catalog-graphql:
         condition: service_healthy

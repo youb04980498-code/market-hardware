@@ -1,0 +1,105 @@
+{
+ "label": "multi-B",
+ "level": "stress",
+ "started_at": "2026-11-16T11:34:13.375813+00:00",
+ "client_sources": 4,
+ "client_processes": 16,
+ "base": "http://traefik:80",
+ "mix": {
+  "catalogue_list": 0.3,
+  "product_page": 0.28,
+  "compatible_parts": 0.12,
+  "stock": 0.1,
+  "cart_validate": 0.15,
+  "checkout": 0.05
+ },
+ "overall": {
+  "requests": 14602,
+  "succeeded": 1565,
+  "success_rate": 0.1072,
+  "latency_ms_p50": 16675.2,
+  "latency_ms_p95": 27726.5,
+  "latency_ms_p99": 35562.7,
+  "errors": {
+   "0 CLIENT_TIMEOUT": 13014,
+   "503 CATALOGUE_UNAVAILABLE": 20,
+   "503 AUTH_UNAVAILABLE": 3
+  },
+  "target_rps": 245.0,
+  "sent_rps": 236.2,
+  "completed_rps": 18.1,
+  "rate_limited_429": 0
+ },
+ "by_kind": {
+  "cart_validate": {
+   "requests": 2182,
+   "succeeded": 0,
+   "success_rate": 0.0,
+   "latency_ms_p50": 17330.2,
+   "latency_ms_p95": 29182.3,
+   "latency_ms_p99": 36029.1,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 2166,
+    "503 CATALOGUE_UNAVAILABLE": 16
+   }
+  },
+  "catalogue_list": {
+   "requests": 4380,
+   "succeeded": 36,
+   "success_rate": 0.0082,
+   "latency_ms_p50": 17201.2,
+   "latency_ms_p95": 27912.8,
+   "latency_ms_p99": 36732.4,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 4344
+   }
+  },
+  "checkout": {
+   "requests": 727,
+   "succeeded": 0,
+   "success_rate": 0.0,
+   "latency_ms_p50": 17238.6,
+   "latency_ms_p95": 29658.9,
+   "latency_ms_p99": 35194.2,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 723,
+    "503 CATALOGUE_UNAVAILABLE": 4
+   }
+  },
+  "compatible_parts": {
+   "requests": 1645,
+   "succeeded": 5,
+   "success_rate": 0.003,
+   "latency_ms_p50": 17325.9,
+   "latency_ms_p95": 28190.4,
+   "latency_ms_p99": 36593.9,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 1640
+   }
+  },
+  "product_page": {
+   "requests": 4169,
+   "succeeded": 28,
+   "success_rate": 0.0067,
+   "latency_ms_p50": 17186.4,
+   "latency_ms_p95": 27903.4,
+   "latency_ms_p99": 35541.1,
+   "errors": {
+    "0 CLIENT_TIMEOUT": 4141
+   }
+  },
+  "stock": {
+   "requests": 1499,
+   "succeeded": 1496,
+   "success_rate": 0.998,
+   "latency_ms_p50": 1955.6,
+   "latency_ms_p95": 13294.6,
+   "latency_ms_p99": 25544.6,
+   "errors": {
+    "503 AUTH_UNAVAILABLE": 3
+   }
+  }
+ },
+ "duration_seconds": 60,
+ "drain_seconds": 24.7
+}
