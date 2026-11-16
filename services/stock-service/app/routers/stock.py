@@ -1,12 +1,12 @@
 """Public /api/inventory endpoints. Customers read availability; staff manage stock and reservations."""
 from uuid import UUID
 
-from fastapi import APIRouter, Header
+from fastapi import APIRouter, Header, Query
 
 from ..exceptions.errors import unknown_operation
-from ..schemas.stock import Adjustment, Reserve, Warehouse
+from ..schemas.stock import Adjustment, Reserve, ShipmentAdvance, Warehouse
 from ..security.dependencies import USER, require_staff
-from ..services import adjustments, reservations
+from ..services import adjustments, reservations, shipments
 from ..services import availability as stock_availability
 from ..services import warehouses as warehouse_service
 
@@ -66,3 +66,33 @@ def public_expire(user=USER):
 def warehouse_summary(include_test: bool = False, user=USER):
     require_staff(user)
     return warehouse_service.summary(include_test)
+
+
+@router.get('/api/inventory/shipments')
+def shipment_list(status: str | None = Query(default=None, pattern='^[A-Z_]{4,20}$'), warehouse_id: int | None = Query(default=None, gt=0),
+                  before_id: int | None = Query(default=None, gt=0), limit: int = Query(default=50, ge=1, le=200), user=USER):
+    require_staff(user)
+    return shipments.listing(status, warehouse_id, before_id, limit)
+
+
+@router.get('/api/inventory/shipments/order/{order_id}')
+def order_tracking(order_id: int, user=USER):
+    return shipments.for_order(order_id, user)
+
+
+@router.get('/api/inventory/shipments/{shipment_id}')
+def shipment_detail(shipment_id: int, user=USER):
+    require_staff(user)
+    return shipments.detail(shipment_id)
+
+
+@router.post('/api/inventory/shipments/{shipment_id}/advance')
+def shipment_advance(shipment_id: int, body: ShipmentAdvance, user=USER):
+    require_staff(user)
+    return shipments.advance(shipment_id, body)
+
+
+@router.post('/api/inventory/shipments/{shipment_id}/pick')
+def shipment_pick(shipment_id: int, product_id: int | None = Query(default=None, gt=0), user=USER):
+    require_staff(user)
+    return shipments.pick(shipment_id, product_id)

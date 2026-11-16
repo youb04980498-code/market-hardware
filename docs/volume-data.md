@@ -19,8 +19,13 @@ Il est **déterministe** : même graine + mêmes paramètres = fichiers identiqu
 | Factures | 189 588 | une par paiement réussi ou remboursé (chargement optionnel, voir plus bas) |
 | Codes promo | 5 | BLACKFRIDAY2025 (−10 % dès 150 €), CYBERMONDAY2025 (−25 € dès 300 €), SOLDESHIVER2026 et SOLDESETE2026 (−5 % dès 100 €), BIENVENUE10 (−10 € sur la première commande dès 100 €) |
 | Utilisations de codes | 11 424 | dont 876 rendues (commande refusée, annulée ou remboursée) ; total de commande = lignes − remise ([ADR 0012](ADR/0012-codes-promo.md)) |
+| Colis (expéditions) | 279 378 | un par entrepôt d'une commande payée, expédiée, livrée ou remboursée (189 588 commandes, 1,47 colis par commande) ; 275 671 livrés, 1 540 retournés après deux échecs de livraison, le reste en cours au 31/10/2026 ([ADR 0014](ADR/0014-logistique-jusqu-a-la-livraison.md)) |
+| Lignes de colis / tâches de préparation | 348 879 / 348 879 | exactement les lignes payées, chacune préparée depuis l'entrepôt de la ligne |
+| Événements de suivi | 1 973 510 | chaque changement de statut, avec lieu (entrepôt, plateforme de tri, agence, adresse) |
 
 Répartition des statuts : 183 917 livrées, 992 expédiées, 514 payées, 4 165 remboursées, 7 446 paiements refusés, 2 966 annulées. Chiffre d'affaires reconnu : 93,65 M€, après 292 554 € de remises par code (les prix barrés des événements restent appliqués sur les lignes).
+
+Logistique : un colis est **en retard** s'il est livré après la promesse du transporteur (date d'expédition + 1, 3 ou 4 jours selon le transporteur simulé). Retards : **4,0 %** des colis livrés en temps normal, **12,2 %** pendant les achats de Noël et **19,6 %** autour du Black Friday. Premières tentatives de livraison échouées (destinataire absent) : 3,0 %, 6,0 % et 7,6 %. La préparation est aussi plus lente en période de pointe (2 à 20 h en temps normal, 12 à 48 h au Black Friday). Ces taux sont des paramètres du générateur (`data/volume/logistics_model.py`), pas des observations.
 
 ## Catalogue réel (source Kaggle)
 
@@ -102,7 +107,7 @@ UnoPim est limité à environ 2 requêtes par seconde : comptez ~1 h 15 pour 1 9
 
 ### Garanties du chargeur
 
-- Les identifiants sont éloignés de ceux des fixtures : produits à partir de 100001, clients de 1000001, commandes de 10000001, paiements de 30000001, factures de 40000001, entrepôts de 101 à 104, codes promo de 101, utilisations de codes de 50000001. `verify` ne compte que les identifiants générés (base + 1 à base + nombre du manifeste) : les lignes réelles créées ensuite prennent la suite dans ces plages.
+- Les identifiants sont éloignés de ceux des fixtures : produits à partir de 100001, clients de 1000001, commandes de 10000001, paiements de 30000001, factures de 40000001, entrepôts de 101 à 104, codes promo de 101, utilisations de codes de 50000001, colis de 60000001, tâches de préparation de 70000001, événements de suivi de 80000001. `verify` ne compte que les identifiants générés (base + 1 à base + nombre du manifeste) : les lignes réelles créées ensuite prennent la suite dans ces plages.
 - Le chargement passe par **COPY dans des tables temporaires, puis des INSERT mois par mois**, chacun dans sa propre transaction : **tous les triggers métier s'exécutent**. Un chargement interrompu reprend là où il s'était arrêté.
 - Les statuts historiques (DELIVERED, REFUNDED…) utilisent le mode d'import audité des migrations 002/004 (`market.seed_snapshot`, propriétaire de la base) : aucun événement outbox n'est émis pour l'historique. L'analytique le récupère par l'export de sources existant (ADR 0005).
 - `verify` contrôle les volumes, l'égalité total = somme des lignes, la distribution des statuts, le chiffre d'affaires, le jour de pic, le remplissage des entrepôts, que les **fixtures V3 sont intactes** (72 commandes, 20 clients, 3 entrepôts) et l'avancement de la publication du catalogue.
@@ -125,7 +130,7 @@ Le trigger `payments.check_invoice` relit **toute** la jointure factures × paie
 ## Limites connues
 
 - Le stock est un **état actuel** : les réservations historiques ne sont pas rejouées (le trigger n'accepte que des réservations `ACTIVE` à la création).
-- Les commandes SHIPPED/DELIVERED n'ont pas encore d'expédition associée : le flux logistique arrive à l'étape 5.
+- Les colis historiques sont importés tels quels (mode d'import audité) : leurs événements de suivi sont copiés, aucun événement outbox n'est émis et la règle « quantité expédiée ≤ quantité payée » n'est pas rejouée (l'historique n'a pas de réservations). `verify` contrôle à la place que chaque commande payée a ses colis et que les colis contiennent exactement les lignes payées.
 - Les PDF de factures ne sont pas générés (le worker de facturation reste à faire dans le projet).
 - Le chargement `main` a été exécuté sur la plateforme complète (Windows + Docker Desktop) : produits créés et approuvés dans UnoPim, publiés par `product-sync` dans MongoDB, compatibilités projetées dans Neo4j (270 arêtes attendues = 270 publiées sur le premier lot de 56 produits). `product-sync` lit le fichier des candidats générés via un montage en lecture seule déclaré dans `docker-compose.yml`. Sans ce fichier, seules les compatibilités des fixtures V3 sont publiées.
 - Neo4j : avec 353 117 compatibilités, les 512 Mo de heap par défaut provoquent des `OutOfMemoryError` sur les requêtes qui parcourent tout le graphe (catalogue puis commandes indisponibles). Régler `NEO4J_HEAP_MAX_SIZE=2g` et `NEO4J_PAGECACHE_SIZE=1g` dans `.env` avant de charger le volume (`.env.example` garde les valeurs adaptées aux fixtures).
@@ -141,6 +146,7 @@ Le trigger `payments.check_invoice` relit **toute** la jointure factures × paie
 | `data/volume/catalog_real.csv` | catalogue réel nettoyé (1 825 produits, source et attributs déduits tracés) |
 | `data/volume/catalog_model.py` | chargement du catalogue réel + modèle synthétique (produits récents) |
 | `data/volume/generate.py` | calendrier, commandes, paiements, factures, stock, scénario, manifeste |
+| `data/volume/logistics_model.py` | colis, préparation et suivi des commandes payées (étape 5) |
 | `data/seeds/volume.py` | chargement `bench` / `main`, import PIM, vérification |
 | `scripts/initialize-volume.ps1` | génération + chargement + vérification sous Windows |
 | `tests/unit/test_volume_dataset.py` | déterminisme, invariants métier, catalogue réel, aller-retour PIM, calendrier |

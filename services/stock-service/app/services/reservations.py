@@ -14,6 +14,7 @@ from ..core import cache
 from ..core.database import transaction
 from ..exceptions.errors import fail
 from ..repositories import reservations
+from . import shipments
 
 
 def reserve(body):
@@ -59,6 +60,9 @@ def transition(order_id, target, reservation_id=None):
                     reservations.set_status(conn, row['reservation_id'], target)
                 elif row['status'] != target and reservation_id is not None:
                     fail(409, 'RESERVATION_TERMINAL', 'Reservation is already finalized')
+            if target == 'COMMITTED':
+                # Paid reservations open the parcel in the same transaction (step 5): no order ships unpaid.
+                shipments.open_for_order(conn, order_id)
             cache.publish(conn, pairs)
             return {'reservations': reservations.for_order(conn, order_id)}
     except Exception:

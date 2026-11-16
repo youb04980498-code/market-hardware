@@ -4,7 +4,7 @@ from fastapi import APIRouter
 from ..exceptions.errors import unknown_operation
 from ..schemas.stock import AvailabilityRequest, Reserve
 from ..security.dependencies import TRUSTED
-from ..services import availability, reservations
+from ..services import availability, reservations, shipments
 
 router = APIRouter()
 
@@ -34,3 +34,9 @@ def internal_transition(order_id: int, action: str):
 @router.post('/internal/expire', dependencies=TRUSTED)
 def internal_expire():
     return reservations.expire()
+
+
+@router.post('/internal/logistics/tick', dependencies=TRUSTED)
+def internal_logistics_tick():
+    """Simulated warehouse and carrier steps that are due, then pending order notifications."""
+    return shipments.tick()

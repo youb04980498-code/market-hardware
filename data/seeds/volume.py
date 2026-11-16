@@ -55,7 +55,17 @@ STAGES = {
     # once_per_customer is copied from the code by the redemption trigger; used_count is consumed by it.
     'promo_redemptions': ('orders.promo_redemptions', ['redemption_id', 'code_id', 'order_id', 'customer_id', 'discount_cents',
                                                        'status', 'created_at', 'released_at']),
+    # Step 5: historical parcels (inventory schema). Recorded as they were: the import mode bypasses the live
+    # rules (new parcels start PENDING, paid quantities) and the tracking trigger; events are copied.
+    'shipments': ('inventory.shipments', ['shipment_id', 'order_id', 'warehouse_id', 'carrier_id', 'status', 'tracking_number',
+                                          'promised_at', 'created_at', 'updated_at', 'packed_at', 'shipped_at', 'delivered_at',
+                                          'delivery_attempts']),
+    'shipment_items': ('inventory.shipment_items', ['shipment_id', 'product_id', 'quantity']),
+    'picking_tasks': ('inventory.picking_tasks', ['task_id', 'shipment_id', 'product_id', 'quantity', 'status', 'picked_at']),
+    'shipment_events': ('inventory.shipment_events', ['event_id', 'shipment_id', 'status', 'occurred_at', 'location', 'detail']),
 }
+EMPTY_TEXT = {'shipment_events': ['location', 'detail']}
+LOGISTICS = [('shipment_items', ('shipment_id', 'product_id')), ('picking_tasks', 'task_id'), ('shipment_events', 'event_id')]
 
 
 def manifest() -> dict:
@@ -110,23 +120,28 @@ def stage(connection, name: str) -> int:
     connection.execute(sql.SQL('CREATE TEMP TABLE IF NOT EXISTS {} (LIKE {}.{} INCLUDING DEFAULTS)').format(
         sql.Identifier(temp), sql.Identifier(schema), sql.Identifier(relation)))
     connection.execute(sql.SQL('TRUNCATE {}').format(sql.Identifier(temp)))
-    statement = sql.SQL('COPY {} ({}) FROM STDIN WITH (FORMAT csv, HEADER true)').format(
-        sql.Identifier(temp), sql.SQL(',').join(map(sql.Identifier, columns)))
+    # An empty CSV field is NULL; text columns declared NOT NULL DEFAULT '' keep it as an empty string.
+    keep_empty = sql.SQL(', FORCE_NOT_NULL ({})').format(sql.SQL(',').join(map(sql.Identifier, EMPTY_TEXT[name])))         if name in EMPTY_TEXT else sql.SQL('')
+    statement = sql.SQL('COPY {} ({}) FROM STDIN WITH (FORMAT csv, HEADER true{})').format(
+        sql.Identifier(temp), sql.SQL(',').join(map(sql.Identifier, columns)), keep_empty)
     with connection.cursor().copy(statement) as copy, (GENERATED / f'postgres/{name}.csv').open('rb') as source:
         while chunk := source.read(1 << 20):
             copy.write(chunk)
     return connection.execute(sql.SQL('SELECT count(*) AS n FROM {}').format(sql.Identifier(temp))).fetchone()['n']
 
 
-def insert_missing(connection, name: str, key: str, where: sql.Composable | None = None) -> int:
+def insert_missing(connection, name: str, key: str | tuple[str, ...], where: sql.Composable | None = None) -> int:
     where = where if where is not None else sql.SQL('true')
+    keys = (key,) if isinstance(key, str) else key
     table, columns = STAGES[name]
     schema, relation = table.split('.')
     cols = sql.SQL(',').join(map(sql.Identifier, columns))
+    match = sql.SQL(' AND ').join(sql.SQL('t.{k}=s.{k}').format(k=sql.Identifier(k)) for k in keys)
+    order = sql.SQL(',').join(sql.SQL('s.{}').format(sql.Identifier(k)) for k in keys)
     statement = sql.SQL('''INSERT INTO {}.{} ({cols}) SELECT {cols} FROM {} s
-        WHERE {} AND NOT EXISTS (SELECT 1 FROM {}.{} t WHERE t.{key}=s.{key}) ORDER BY s.{key}''').format(
+        WHERE {} AND NOT EXISTS (SELECT 1 FROM {}.{} t WHERE {match}) ORDER BY {order}''').format(
         sql.Identifier(schema), sql.Identifier(relation), sql.Identifier('stage_' + name), where,
-        sql.Identifier(schema), sql.Identifier(relation), cols=cols, key=sql.Identifier(key))
+        sql.Identifier(schema), sql.Identifier(relation), cols=cols, match=match, order=order)
     return connection.execute(statement).rowcount
 
 
@@ -176,13 +191,15 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
                     ORDER BY s.warehouse_id,s.product_id''').rowcount
             phase('insert stock (capacity trigger)', rows, time.perf_counter() - began)
 
-            totals = {'orders': 0, 'order_items': 0, 'payments': 0, 'invoices': 0, 'promo_redemptions': 0}
+            totals = {'orders': 0, 'order_items': 0, 'payments': 0, 'invoices': 0, 'promo_redemptions': 0, 'logistics': 0}
             seconds = dict.fromkeys(totals, 0.0)
             for first, following in months(data):
                 # Month boundaries in UTC: the generator writes UTC timestamps, the server may run in Europe/Paris.
                 low, high = (sql.SQL('{}::timestamptz').format(sql.Literal(f'{d.isoformat()}T00:00:00Z')) for d in (first, following))
                 window = sql.SQL('s.created_at >= {} AND s.created_at < {}').format(low, high)
                 by_order = sql.SQL('s.order_id IN (SELECT order_id FROM stage_orders o WHERE o.created_at >= {} AND o.created_at < {})').format(low, high)
+                by_parcel = sql.SQL('''s.shipment_id IN (SELECT x.shipment_id FROM stage_shipments x WHERE x.order_id IN
+                    (SELECT order_id FROM stage_orders o WHERE o.created_at >= {} AND o.created_at < {}))''').format(low, high)
                 began = time.perf_counter()
                 with connection.transaction():
                     seed_mode(connection)
@@ -194,6 +211,15 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
                 month_seconds = time.perf_counter() - began
                 seconds['orders'] += month_seconds
                 print(f'    {first:%Y-%m}: orders+lines+payments in {month_seconds:.1f} s', flush=True)
+                began = time.perf_counter()
+                with connection.transaction():
+                    seed_mode(connection)
+                    totals['logistics'] += insert_missing(connection, 'shipments', 'shipment_id', by_order)
+                    for name, key in LOGISTICS:
+                        totals['logistics'] += insert_missing(connection, name, key, by_parcel)
+                logistics_seconds = time.perf_counter() - began
+                seconds['logistics'] += logistics_seconds
+                print(f'    {first:%Y-%m}: parcels+picking+tracking in {logistics_seconds:.1f} s', flush=True)
                 if with_invoices:
                     began = time.perf_counter()
                     with connection.transaction():
@@ -207,6 +233,7 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
                     print(f'    {first:%Y-%m}: invoices in {invoice_seconds:.1f} s', flush=True)
             phase('insert orders + lines + payments + codes', totals['orders'] + totals['order_items'] + totals['payments']
                   + totals['promo_redemptions'], seconds['orders'])
+            phase('insert parcels + picking + tracking', totals['logistics'], seconds['logistics'])
             if with_invoices:
                 phase('insert invoices', totals['invoices'], seconds['invoices'])
             began = time.perf_counter()
@@ -256,6 +283,9 @@ RANGES = {
     'warehouses': ('inventory.warehouses', 'warehouse_id', 100),
     'promo_codes': ('orders.promo_codes', 'code_id', 100),
     'promo_redemptions': ('orders.promo_redemptions', 'redemption_id', 50_000_000),
+    'shipments': ('inventory.shipments', 'shipment_id', 60_000_000),
+    'picking_tasks': ('inventory.picking_tasks', 'task_id', 70_000_000),
+    'shipment_events': ('inventory.shipment_events', 'event_id', 80_000_000),
 }
 
 
@@ -267,11 +297,14 @@ def bounds(data: dict, name: str) -> tuple[int, int]:
 def count_statement(data: dict, name: str) -> tuple[str, tuple[int, int]]:
     if name == 'stock':
         return 'SELECT count(*) AS n FROM inventory.stock WHERE warehouse_id BETWEEN %s AND %s', bounds(data, 'warehouses')
+    if name == 'shipment_items':
+        return 'SELECT count(*) AS n FROM inventory.shipment_items WHERE shipment_id BETWEEN %s AND %s', bounds(data, 'shipments')
     table, key, _ = RANGES[name]
     return f'SELECT count(*) AS n FROM {table} WHERE {key} BETWEEN %s AND %s', bounds(data, name)
 
 
-CHECKS = ['customers', 'orders', 'order_items', 'payments', 'invoices', 'stock', 'warehouses', 'promo_codes', 'promo_redemptions']
+CHECKS = ['customers', 'orders', 'order_items', 'payments', 'invoices', 'stock', 'warehouses', 'promo_codes', 'promo_redemptions',
+          'shipments', 'shipment_items', 'picking_tasks', 'shipment_events']
 
 
 def verify(target: str, data: dict, catalog: bool = True) -> bool:
@@ -315,6 +348,28 @@ def verify(target: str, data: dict, catalog: bool = True) -> bool:
                       for code, value in expected.items())
         check('promotion code usage (used_count = active uses)', matches,
               ', '.join(f"{c} {usage[c]['used_count']}" for c in sorted(usage)))
+        parcels = bounds(data, 'shipments')
+        unshipped = connection.execute('''SELECT count(*) AS n FROM orders.orders o WHERE o.order_id BETWEEN %s AND %s
+            AND o.status IN ('PAID','SHIPPED','DELIVERED','REFUNDED')
+            AND NOT EXISTS (SELECT 1 FROM inventory.shipments s WHERE s.order_id=o.order_id AND s.shipment_id BETWEEN %s AND %s)''',
+            (*orders, *parcels)).fetchone()['n']
+        check('every paid order has its parcels', unshipped == 0, f'{unshipped} orders without parcel')
+        # Same totals per (order, warehouse, product) on both sides: each paid line ships exactly once.
+        # (orders and inventory are read together only here, by the database owner, to audit the import.)
+        mismatch = connection.execute('''WITH bought AS (SELECT i.order_id,i.warehouse_id,i.product_id,sum(i.quantity) AS q
+              FROM orders.order_items i JOIN orders.orders o USING(order_id) WHERE o.order_id BETWEEN %s AND %s
+               AND o.status IN ('PAID','SHIPPED','DELIVERED','REFUNDED') GROUP BY 1,2,3),
+            shipped AS (SELECT s.order_id,s.warehouse_id,i.product_id,sum(i.quantity) AS q FROM inventory.shipments s
+              JOIN inventory.shipment_items i USING(shipment_id) WHERE s.shipment_id BETWEEN %s AND %s GROUP BY 1,2,3)
+            SELECT count(*) AS n FROM bought b FULL JOIN shipped s USING(order_id,warehouse_id,product_id)
+            WHERE b.q IS DISTINCT FROM s.q''', (*orders, *parcels)).fetchone()['n']
+        check('parcels hold exactly the paid lines', mismatch == 0, f'{mismatch} mismatches')
+        by_status = {r['status']: r['n'] for r in connection.execute('''SELECT status,count(*) AS n FROM inventory.shipments
+            WHERE shipment_id BETWEEN %s AND %s GROUP BY status''', parcels)}
+        check('parcel status distribution', by_status == data['logistics']['parcels_by_status'], json.dumps(by_status, sort_keys=True))
+        late = connection.execute('''SELECT count(*) FILTER (WHERE delivered_at>promised_at)::float/greatest(count(*),1) AS rate
+            FROM inventory.shipments WHERE shipment_id BETWEEN %s AND %s AND status='DELIVERED' ''', parcels).fetchone()['rate']
+        print(f'  [..] delivered parcels late against their promise: {100 * late:.1f} %')
         busiest = data['busiest_days'][0]
         peak = connection.execute('''SELECT count(*) AS n FROM orders.orders WHERE order_id BETWEEN %s AND %s
             AND (created_at AT TIME ZONE 'UTC')::date = %s''', (*orders, busiest['date'])).fetchone()['n']

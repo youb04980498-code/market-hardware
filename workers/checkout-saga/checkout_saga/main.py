@@ -23,7 +23,10 @@ def main():
             if args.once:
                 return
             if iteration % 5 == 0:
-                for target, path in [('inventory', '/internal/expire'), ('payments', '/internal/reconcile-refunds')]:
+                # Expired reservations, refunds to reconcile, and due logistics steps (simulated warehouse
+                # and carrier, step 5) with their pending order notifications.
+                for target, path in [('inventory', '/internal/expire'), ('payments', '/internal/reconcile-refunds'),
+                                     ('inventory', '/internal/logistics/tick')]:
                     try:
                         remote('orders', target, 'POST', path)
                     except RemoteError:

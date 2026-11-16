@@ -29,6 +29,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
+import logistics_model
 from catalog_model import CATEGORY_DEMAND, Product, build_catalog, build_real_catalog
 
 DEFAULT_SEED = 20261127
@@ -494,13 +495,16 @@ def generate(args) -> dict:
                           'email': f'{first.lower()}.{last.lower()}.{cid}@volume.market-hardware.test',
                           'created_at': iso(created)})
 
-    return {
+    data = {
         'products': products, 'edges': edges, 'warehouses': warehouses, 'stock': stock,
         'customers': customers, 'orders': orders, 'order_items': items, 'payments': payments,
         'invoices': invoices, 'events': events, 'promotions': promotions, 'days': days,
         'promo_codes': promo_code_rows(codes), 'promo_redemptions': redemptions,
         'per_day': per_day, 'published_at': published_at, 'builds': builds,
     }
+    # Step 5: parcels, picking and tracking of every paid order (own generator per order).
+    data.update(logistics_model.build(data, reference, args.seed, iso))
+    return data
 
 
 # --------------------------------------------------------------------------- outputs
@@ -637,8 +641,9 @@ def main(argv=None) -> dict:
     write_csv(out / 'neo4j/product_nodes.csv', nodes, header)
     counts['compatibility_edges'] = write_csv(out / 'neo4j/compatibility_edges.csv', data['edges'])
     for name in ['warehouses', 'stock', 'customers', 'promo_codes', 'orders', 'order_items', 'payments', 'invoices',
-                 'promo_redemptions']:
+                 'promo_redemptions', 'shipment_items', 'picking_tasks', 'shipment_events']:
         counts[name] = write_csv(out / f'postgres/{name}.csv', data[name])
+    counts['shipments'] = write_csv(out / 'postgres/shipments.csv', data['shipments'], logistics_model.SHIPMENT_COLUMNS)
     scenario = black_friday_scenario(data, args.seed)
     write_json(out / 'scenarios/black-friday.json', scenario)
 
@@ -655,6 +660,7 @@ def main(argv=None) -> dict:
         'counts': counts, 'order_status': dict(sorted(statuses.items())), 'complete_pc_builds': data['builds'],
         'recognised_revenue_cents': revenue,
         'promotions': promo_summary(data),
+        'logistics': logistics_model.summary(data),
         'average_orders_per_day': round(sum(data['per_day']) / len(data['per_day']), 1),
         'busiest_days': [{'date': d.isoformat(), 'orders': n, 'event': data['events'].get(d, {}).get('label')} for d, n in daily[:10]],
         'id_ranges': {'products': [products[0].product_id, products[-1].product_id],

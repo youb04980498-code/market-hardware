@@ -1,0 +1,313 @@
+{
+ "started_at": "2026-11-15T18:21:01.040939+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "database": "market_volume_logistics",
+ "volume": {
+  "parcels": 279378,
+  "tracking_events": 1973510
+ },
+ "confirm": {
+  "rounds": 3,
+  "without_parcel": {
+   "per_second": 93.5,
+   "latency_ms_p50": 189.07,
+   "latency_ms_p95": 350.12,
+   "runs": [
+    {
+     "clients": 20,
+     "operations": 1000,
+     "seconds": 10.56,
+     "per_second": 94.7,
+     "latency_ms_p50": 189.07,
+     "latency_ms_p95": 299.26,
+     "waits_share": {
+      "CPU": 0.534,
+      "LWLock:WALWrite": 0.3,
+      "IO:WALSync": 0.114,
+      "LWLock:WALInsert": 0.016,
+      "Client:ClientRead": 0.016
+     }
+    },
+    {
+     "clients": 20,
+     "operations": 1000,
+     "seconds": 11.14,
+     "per_second": 89.8,
+     "latency_ms_p50": 193.05,
+     "latency_ms_p95": 350.12,
+     "waits_share": {
+      "CPU": 0.517,
+      "LWLock:WALWrite": 0.307,
+      "IO:WALSync": 0.102,
+      "LWLock:BufferContent": 0.027,
+      "Client:ClientRead": 0.022
+     }
+    },
+    {
+     "clients": 20,
+     "operations": 1000,
+     "seconds": 10.69,
+     "per_second": 93.5,
+     "latency_ms_p50": 178.08,
+     "latency_ms_p95": 352.25,
+     "waits_share": {
+      "CPU": 0.521,
+      "LWLock:WALWrite": 0.309,
+      "IO:WALSync": 0.107,
+      "Client:ClientRead": 0.023,
+      "Lock:extend": 0.018
+     }
+    }
+   ]
+  },
+  "with_parcel": {
+   "per_second": 71.9,
+   "latency_ms_p50": 218.46,
+   "latency_ms_p95": 442.81,
+   "runs": [
+    {
+     "clients": 20,
+     "operations": 1000,
+     "seconds": 15.07,
+     "per_second": 66.4,
+     "latency_ms_p50": 255.79,
+     "latency_ms_p95": 493.71,
+     "waits_share": {
+      "CPU": 0.648,
+      "LWLock:WALWrite": 0.208,
+      "IO:WALSync": 0.094,
+      "Client:ClientRead": 0.019,
+      "LWLock:BufferContent": 0.012
+     }
+    },
+    {
+     "clients": 20,
+     "operations": 1000,
+     "seconds": 13.9,
+     "per_second": 71.9,
+     "latency_ms_p50": 218.46,
+     "latency_ms_p95": 442.81,
+     "waits_share": {
+      "CPU": 0.657,
+      "LWLock:WALWrite": 0.172,
+      "IO:WALSync": 0.099,
+      "Client:ClientRead": 0.031,
+      "LWLock:BufferContent": 0.014
+     }
+    },
+    {
+     "clients": 20,
+     "operations": 1000,
+     "seconds": 11.05,
+     "per_second": 90.5,
+     "latency_ms_p50": 184.85,
+     "latency_ms_p95": 373.15,
+     "waits_share": {
+      "CPU": 0.602,
+      "LWLock:WALWrite": 0.226,
+      "IO:WALSync": 0.097,
+      "LWLock:BufferContent": 0.026,
+      "Client:ClientRead": 0.022
+     }
+    }
+   ]
+  }
+ },
+ "transitions": {
+  "clients": 20,
+  "operations": 500,
+  "seconds": 7.21,
+  "per_second": 69.3,
+  "latency_ms_p50": 266.78,
+  "latency_ms_p95": 388.55,
+  "status_changes": 3000,
+  "status_changes_per_second": 416.1,
+  "latency_ms_p50_per_change": 44.46,
+  "tracking_events_written": 3500,
+  "outbox_events_written": 3500,
+  "parcels_delivered": 500
+ },
+ "plans": {
+  "before_019_status_counts_all_parcels": {
+   "execution_ms": 93.753,
+   "plan": [
+    "Finalize GroupAggregate  (cost=7928.21..7930.24 rows=8 width=17) (actual time=78.769..93.441 rows=8 loops=1)",
+    "  Group Key: status",
+    "  Buffers: shared hit=200 read=4976",
+    "  ->  Gather Merge  (cost=7928.21..7930.08 rows=16 width=17) (actual time=78.753..93.418 rows=24 loops=1)",
+    "        Workers Planned: 2",
+    "        Workers Launched: 2",
+    "        Buffers: shared hit=200 read=4976",
+    "        ->  Sort  (cost=6928.19..6928.21 rows=8 width=17) (actual time=70.290..70.293 rows=8 loops=3)",
+    "              Sort Key: status",
+    "              Sort Method: quicksort  Memory: 25kB",
+    "              Buffers: shared hit=200 read=4976",
+    "              Worker 0:  Sort Method: quicksort  Memory: 25kB",
+    "              Worker 1:  Sort Method: quicksort  Memory: 25kB",
+    "              ->  Partial HashAggregate  (cost=6927.99..6928.07 rows=8 width=17) (actual time=70.172..70.175 rows=8 loops=3)",
+    "                    Group Key: status",
+    "                    Batches: 1  Memory Usage: 24kB",
+    "                    Buffers: shared hit=184 read=4976",
+    "                    Worker 0:  Batches: 1  Memory Usage: 24kB",
+    "                    Worker 1:  Batches: 1  Memory Usage: 24kB",
+    "                    ->  Parallel Seq Scan on shipments  (cost=0.00..6338.66 rows=117866 width=9) (actual time=0.049..22.544 rows=94293 loops=3)",
+    "                          Buffers: shared hit=184 read=4976",
+    "Planning:",
+    "  Buffers: shared hit=26 read=1",
+    "Planning Time: 0.390 ms",
+    "Execution Time: 93.753 ms"
+   ]
+  },
+  "before_019_open_status_counts": {
+   "execution_ms": 61.59,
+   "plan": [
+    "Finalize GroupAggregate  (cost=7825.52..7834.44 rows=8 width=17) (actual time=51.484..61.283 rows=6 loops=1)",
+    "  Group Key: status",
+    "  Buffers: shared hit=354 read=4880",
+    "  ->  Gather Merge  (cost=7825.52..7834.28 rows=16 width=17) (actual time=51.435..61.253 rows=18 loops=1)",
+    "        Workers Planned: 2",
+    "        Workers Launched: 2",
+    "        Buffers: shared hit=354 read=4880",
+    "        ->  Partial GroupAggregate  (cost=6825.49..6832.41 rows=8 width=17) (actual time=38.474..38.809 rows=6 loops=3)",
+    "              Group Key: status",
+    "              Buffers: shared hit=354 read=4880",
+    "              ->  Sort  (cost=6825.49..6827.77 rows=912 width=9) (actual time=38.404..38.543 rows=1722 loops=3)",
+    "                    Sort Key: status",
+    "                    Sort Method: quicksort  Memory: 73kB",
+    "                    Buffers: shared hit=354 read=4880",
+    "                    Worker 0:  Sort Method: quicksort  Memory: 68kB",
+    "                    Worker 1:  Sort Method: quicksort  Memory: 147kB",
+    "                    ->  Parallel Seq Scan on shipments  (cost=0.00..6780.66 rows=912 width=9) (actual time=36.548..37.326 rows=1722 loops=3)",
+    "                          Filter: (status <> ALL ('{DELIVERED,RETURNED,CANCELLED}'::text[]))",
+    "                          Rows Removed by Filter: 92570",
+    "                          Buffers: shared hit=280 read=4880",
+    "Planning:",
+    "  Buffers: shared hit=1",
+    "Planning Time: 0.182 ms",
+    "Execution Time: 61.590 ms"
+   ]
+  },
+  "customer_tracking_events": {
+   "execution_ms": 0.506,
+   "plan": [
+    "Incremental Sort  (cost=3.10..19.37 rows=7 width=52) (actual time=0.401..0.403 rows=7 loops=1)",
+    "  Sort Key: occurred_at, event_id",
+    "  Presorted Key: occurred_at",
+    "  Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB",
+    "  Buffers: shared hit=9 read=2",
+    "  ->  Index Scan using shipment_events_shipment_idx on shipment_events  (cost=0.43..19.05 rows=7 width=52) (actual time=0.207..0.215 rows=7 loops=1)",
+    "        Index Cond: (shipment_id = 60277211)",
+    "        Buffers: shared hit=3 read=2",
+    "Planning:",
+    "  Buffers: shared hit=59",
+    "Planning Time: 1.592 ms",
+    "Execution Time: 0.506 ms"
+   ]
+  },
+  "parcels_of_an_order": {
+   "execution_ms": 0.258,
+   "plan": [
+    "Sort  (cost=12.52..12.52 rows=2 width=264) (actual time=0.105..0.106 rows=1 loops=1)",
+    "  Sort Key: s.shipment_id",
+    "  Sort Method: quicksort  Memory: 25kB",
+    "  Buffers: shared hit=5 read=1",
+    "  ->  Nested Loop  (cost=0.42..12.51 rows=2 width=264) (actual time=0.089..0.093 rows=1 loops=1)",
+    "        Join Filter: (c.carrier_id = s.carrier_id)",
+    "        Buffers: shared hit=5 read=1",
+    "        ->  Nested Loop  (cost=0.42..11.40 rows=2 width=204) (actual time=0.074..0.077 rows=1 loops=1)",
+    "              Join Filter: (w.warehouse_id = s.warehouse_id)",
+    "              Rows Removed by Join Filter: 4",
+    "              Buffers: shared hit=4 read=1",
+    "              ->  Seq Scan on warehouses w  (cost=0.00..1.05 rows=5 width=33) (actual time=0.013..0.014 rows=5 loops=1)",
+    "                    Buffers: shared hit=1",
+    "              ->  Materialize  (cost=0.42..10.22 rows=2 width=179) (actual time=0.011..0.011 rows=1 loops=5)",
+    "                    Buffers: shared hit=3 read=1",
+    "                    ->  Index Scan using shipments_order_id_warehouse_id_key on shipments s  (cost=0.42..10.21 rows=2 width=179) (actual time=0.048..0.049 rows=1 loops=1)",
+    "                          Index Cond: (order_id = 10198424)",
+    "                          Buffers: shared hit=3 read=1",
+    "        ->  Materialize  (cost=0.00..1.04 rows=3 width=68) (actual time=0.013..0.013 rows=1 loops=1)",
+    "              Buffers: shared hit=1",
+    "              ->  Seq Scan on carriers c  (cost=0.00..1.03 rows=3 width=68) (actual time=0.003..0.003 rows=1 loops=1)",
+    "                    Buffers: shared hit=1",
+    "Planning:",
+    "  Buffers: shared hit=193",
+    "Planning Time: 2.547 ms",
+    "Execution Time: 0.258 ms"
+   ]
+  },
+  "staff_list_in_transit": {
+   "execution_ms": 1.12,
+   "plan": [
+    "Limit  (cost=0.42..88.78 rows=50 width=264) (actual time=0.175..0.577 rows=50 loops=1)",
+    "  Buffers: shared hit=13",
+    "  ->  Nested Loop  (cost=0.42..1617.33 rows=915 width=264) (actual time=0.172..0.527 rows=50 loops=1)",
+    "        Buffers: shared hit=13",
+    "        ->  Nested Loop  (cost=0.28..1595.49 rows=915 width=239) (actual time=0.117..0.407 rows=50 loops=1)",
+    "              Join Filter: (c.carrier_id = s.carrier_id)",
+    "              Rows Removed by Join Filter: 38",
+    "              Buffers: shared hit=5",
+    "              ->  Index Scan Backward using shipments_open_idx on shipments s  (cost=0.28..1560.14 rows=915 width=179) (actual time=0.079..0.186 rows=50 loops=1)",
+    "                    Index Cond: (status = 'IN_TRANSIT'::text)",
+    "                    Buffers: shared hit=4",
+    "              ->  Materialize  (cost=0.00..1.04 rows=3 width=68) (actual time=0.001..0.001 rows=2 loops=50)",
+    "                    Buffers: shared hit=1",
+    "                    ->  Seq Scan on carriers c  (cost=0.00..1.03 rows=3 width=68) (actual time=0.014..0.016 rows=3 loops=1)",
+    "                          Buffers: shared hit=1",
+    "        ->  Memoize  (cost=0.14..0.17 rows=1 width=33) (actual time=0.002..0.002 rows=1 loops=50)",
+    "              Cache Key: s.warehouse_id",
+    "              Cache Mode: logical",
+    "              Hits: 46  Misses: 4  Evictions: 0  Overflows: 0  Memory Usage: 1kB",
+    "              Buffers: shared hit=8",
+    "              ->  Index Scan using warehouses_pkey on warehouses w  (cost=0.13..0.16 rows=1 width=33) (actual time=0.012..0.012 rows=1 loops=4)",
+    "                    Index Cond: (warehouse_id = s.warehouse_id)",
+    "                    Buffers: shared hit=8",
+    "Planning:",
+    "  Buffers: shared hit=9",
+    "Planning Time: 1.296 ms",
+    "Execution Time: 1.120 ms"
+   ]
+  },
+  "open_status_counts": {
+   "execution_ms": 4.346,
+   "plan": [
+    "GroupAggregate  (cost=0.28..152.15 rows=8 width=17) (actual time=1.343..4.261 rows=6 loops=1)",
+    "  Group Key: status",
+    "  Buffers: shared hit=3571 read=3",
+    "  ->  Index Only Scan using shipments_open_idx on shipments  (cost=0.28..141.13 rows=2188 width=9) (actual time=0.404..3.301 rows=5167 loops=1)",
+    "        Heap Fetches: 6045",
+    "        Buffers: shared hit=3571 read=3",
+    "Planning:",
+    "  Buffers: shared hit=1",
+    "Planning Time: 0.215 ms",
+    "Execution Time: 4.346 ms"
+   ]
+  },
+  "simulated_carrier_queue": {
+   "execution_ms": 0.045,
+   "plan": [
+    "Limit  (cost=0.13..8.14 rows=1 width=16) (actual time=0.016..0.016 rows=0 loops=1)",
+    "  Buffers: shared hit=1",
+    "  ->  Index Scan using shipments_due_idx on shipments  (cost=0.13..8.14 rows=1 width=16) (actual time=0.015..0.015 rows=0 loops=1)",
+    "        Index Cond: (next_step_at <= now())",
+    "        Buffers: shared hit=1",
+    "Planning:",
+    "  Buffers: shared hit=4",
+    "Planning Time: 0.127 ms",
+    "Execution Time: 0.045 ms"
+   ]
+  },
+  "pending_order_notifications": {
+   "execution_ms": 0.29,
+   "plan": [
+    "Limit  (cost=0.28..4.29 rows=1 width=48) (actual time=0.082..0.165 rows=50 loops=1)",
+    "  Buffers: shared hit=31",
+    "  ->  Index Scan using shipments_sync_idx on shipments  (cost=0.28..4.29 rows=1 width=48) (actual time=0.080..0.156 rows=50 loops=1)",
+    "        Buffers: shared hit=31",
+    "Planning:",
+    "  Buffers: shared hit=1",
+    "Planning Time: 0.139 ms",
+    "Execution Time: 0.290 ms"
+   ]
+  }
+ }
+}

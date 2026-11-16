@@ -35,3 +35,10 @@ class Adjustment(BaseModel):
 class AvailabilityRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
     items: list[Line] = Field(min_length=1, max_length=50)
+
+
+class ShipmentAdvance(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    status: str = Field(pattern='^(PICKING|PACKED|SHIPPED|IN_TRANSIT|OUT_FOR_DELIVERY|DELIVERED|DELIVERY_FAILED|RETURNED|CANCELLED)$')
+    location: str | None = Field(default=None, max_length=120)
+    detail: str | None = Field(default=None, max_length=200)

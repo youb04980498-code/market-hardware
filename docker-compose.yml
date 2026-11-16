@@ -122,6 +122,11 @@ services:
       PG_INVENTORY_PASSWORD: ${PG_INVENTORY_PASSWORD}
       # Availability cache (step 4). Empty disables it; PostgreSQL stays the source of truth either way.
       REDIS_URL: ${INVENTORY_REDIS_URL-redis://redis:6379/0}
+      # Logistics (step 5): simulated warehouse and carrier (0 = staff only), mean delay between steps,
+      # default carrier of new parcels.
+      LOGISTICS_SIMULATION: ${LOGISTICS_SIMULATION:-1}
+      LOGISTICS_STEP_SECONDS: ${LOGISTICS_STEP_SECONDS:-30}
+      LOGISTICS_CARRIER: ${LOGISTICS_CARRIER:-SIM_STANDARD}
     depends_on:
       postgres:
         condition: service_healthy

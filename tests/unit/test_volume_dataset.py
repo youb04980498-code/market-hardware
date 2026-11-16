@@ -2,6 +2,7 @@
 import copy
 import csv
 import importlib.util
+import itertools
 import json
 import sys
 from collections import Counter, defaultdict
@@ -137,6 +138,67 @@ def test_orders_payments_invoices_and_stock_are_consistent(dataset):
     invoices = rows(folder, 'postgres/invoices.csv')
     assert {i['payment_id'] for i in invoices} == eligible
     assert len({i['invoice_number'] for i in invoices}) == len(invoices)
+
+
+TRANSITIONS = {'PENDING': {'PICKING'}, 'PICKING': {'PACKED'}, 'PACKED': {'SHIPPED'}, 'SHIPPED': {'IN_TRANSIT'},
+               'IN_TRANSIT': {'OUT_FOR_DELIVERY', 'DELIVERY_FAILED'}, 'OUT_FOR_DELIVERY': {'DELIVERED', 'DELIVERY_FAILED'},
+               'DELIVERY_FAILED': {'OUT_FOR_DELIVERY', 'RETURNED'}}  # migration 018
+
+
+def test_historical_parcels_follow_the_logistics_rules(dataset):
+    """Step 5: every paid order ships what it bought, along the state machine of migration 018."""
+    folder, manifest, _ = dataset
+    orders = {int(r['order_id']): r for r in rows(folder, 'postgres/orders.csv')}
+    bought = Counter()
+    for line in rows(folder, 'postgres/order_items.csv'):
+        bought[int(line['order_id']), int(line['warehouse_id']), int(line['product_id'])] += int(line['quantity'])
+    parcels = {int(r['shipment_id']): r for r in rows(folder, 'postgres/shipments.csv')}
+    shipped = Counter()
+    for line in rows(folder, 'postgres/shipment_items.csv'):
+        parcel = parcels[int(line['shipment_id'])]
+        shipped[int(parcel['order_id']), int(parcel['warehouse_id']), int(line['product_id'])] += int(line['quantity'])
+    paid = {k for k in bought if orders[k[0]]['status'] in ('PAID', 'SHIPPED', 'DELIVERED', 'REFUNDED')}
+    assert shipped == Counter({k: bought[k] for k in paid}), 'each paid line ships exactly once, from its warehouse'
+    assert len({(p['order_id'], p['warehouse_id']) for p in parcels.values()}) == len(parcels)
+    assert min(parcels) >= generator.logistics_model.SHIPMENT_ID_START
+
+    history = defaultdict(list)
+    for event in rows(folder, 'postgres/shipment_events.csv'):
+        history[int(event['shipment_id'])].append(event)
+    tasks = defaultdict(list)
+    for task in rows(folder, 'postgres/picking_tasks.csv'):
+        tasks[int(task['shipment_id'])].append(task)
+    by_order = defaultdict(list)
+    for sid, parcel in parcels.items():
+        states = [e['status'] for e in history[sid]]
+        times = [e['occurred_at'] for e in history[sid]]
+        assert states[0] == 'PENDING' and states[-1] == parcel['status']
+        assert all(b in TRANSITIONS[a] for a, b in itertools.pairwise(states)), states
+        assert times == sorted(times) and parcel['updated_at'] == times[-1]
+        assert int(parcel['delivery_attempts']) == states.count('OUT_FOR_DELIVERY')
+        assert bool(parcel['tracking_number']) == bool(parcel['shipped_at']) == ('SHIPPED' in states)
+        assert bool(parcel['delivered_at']) == (parcel['status'] == 'DELIVERED')
+        assert all((t['status'] == 'PICKED') == ('PACKED' in states) for t in tasks[sid])
+        by_order[int(parcel['order_id'])].append(parcel)
+    for order_id, group in by_order.items():
+        order = orders[order_id]
+        if order['status'] == 'DELIVERED':
+            assert all(p['status'] == 'DELIVERED' for p in group)
+            assert max(p['delivered_at'] for p in group) == order['updated_at']
+        elif order['status'] == 'SHIPPED':
+            assert min(p['shipped_at'] for p in group if p['shipped_at']) == order['updated_at']
+            assert not any(p['status'] in ('DELIVERED', 'RETURNED') for p in group)
+        elif order['status'] == 'PAID':
+            assert all(p['status'] in ('PENDING', 'PICKING', 'PACKED') for p in group)
+        else:
+            assert all(p['status'] in ('DELIVERED', 'RETURNED') for p in group)
+            assert all(p['updated_at'] < order['updated_at'] for p in group)
+
+    summary = manifest['logistics']
+    assert summary['parcels_per_order'] > 1, 'orders whose parts come from several warehouses ship in several parcels'
+    late, failed = summary['late_rate_by_period'], summary['failed_first_attempt_rate_by_period']
+    assert late['normal'] < 0.08 and late['black_friday'] > 2 * late['normal'] and late['christmas'] > late['normal']
+    assert failed['black_friday'] > failed['normal']
 
 
 def test_promotion_codes_follow_the_database_rules(dataset):

@@ -64,3 +64,9 @@ class PurchaseLimit(BaseModel):
     starts_at: datetime
     ends_at: datetime
     reason: str = Field(default='', max_length=200)
+
+
+class Fulfilment(BaseModel):
+    """Logistics progress reported by the Stock service (step 5)."""
+    model_config = ConfigDict(extra='forbid')
+    status: Literal['SHIPPED', 'DELIVERED']

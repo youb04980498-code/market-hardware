@@ -1,8 +1,9 @@
 """/internal endpoints called by Stock and Payment with a service token. Not in the public OpenAPI."""
 from fastapi import APIRouter
 
+from ..schemas.order import Fulfilment
 from ..security.dependencies import trusted
-from ..services import checkout
+from ..services import checkout, fulfilment
 from ..services.read_model import read_order
 
 router = APIRouter()
@@ -26,3 +27,8 @@ def expire_context(order_id: int):
 @router.post('/internal/orders/{order_id}/refund-status', dependencies=trusted('payments'))
 def refund_status(order_id: int):
     return checkout.reconcile_refund(order_id)
+
+
+@router.post('/internal/orders/{order_id}/fulfilment', dependencies=trusted('inventory'))
+def fulfilment_progress(order_id: int, body: Fulfilment):
+    return fulfilment.record(order_id, body.status)
