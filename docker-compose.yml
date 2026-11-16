@@ -12,6 +12,11 @@ x-commerce-env: &commerce-env
   ORDERS_URL: http://orders:8080
   INVENTORY_URL: http://inventory:8080
   PAYMENTS_URL: http://payments:8080
+  # Step 6: per-process pool of warm PostgreSQL connections (0 = one connection per transaction).
+  PG_POOL: ${PG_POOL:-1}
+  PG_POOL_MAX: ${PG_POOL_MAX:-10}
+  # Step 6: seconds a token validated by Auth is remembered by the calling service (0 = ask Auth every time).
+  AUTH_CACHE_SECONDS: ${AUTH_CACHE_SECONDS:-30}
 x-commerce: &commerce
   profiles: [commerce]
   restart: unless-stopped
@@ -328,6 +333,27 @@ services:
     restart: unless-stopped
   postgres:
     image: postgres:16-alpine
+    # Step 6 (ADR 0015): sized for the volume dataset instead of the 128 MB defaults; commit_delay groups the
+    # WAL flushes of concurrent commits (durability unchanged: synchronous_commit stays on).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-1GB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-4GB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-8MB}
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - commit_delay=${PG_COMMIT_DELAY:-200}
+      - -c
+      - commit_siblings=5
+    shm_size: 256mb
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

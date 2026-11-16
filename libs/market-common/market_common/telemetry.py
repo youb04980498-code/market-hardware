@@ -66,9 +66,9 @@ def instrument(app, service):
 def persist_log(service, record):
     if service not in ('auth','orders','inventory','payments'):
         return
-    from market_common.common import connection
+    from market_common.common import pooled_connection
     try:
-        with connection(service) as conn:
+        with pooled_connection(service) as conn:
             conn.execute('''INSERT INTO monitoring.application_logs(service_name,level,trace_id,method,path,status_code,duration_ms,message)
                 VALUES(%s,'INFO',%s,%s,%s,%s,%s,'HTTP request completed')''',
                 (service,record['trace_id'],record['method'],record['route'],record['status'],record['duration_ms']))

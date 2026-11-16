@@ -1,0 +1,95 @@
+{
+ "label": "pool-on",
+ "level": "nominal",
+ "started_at": "2026-11-16T08:37:56.597701+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "scenario": "black-friday-2026",
+ "warehouse_id": 164,
+ "mix": {
+  "catalogue_list": 0.3,
+  "product_page": 0.28,
+  "compatible_parts": 0.12,
+  "stock": 0.1,
+  "cart_validate": 0.15,
+  "checkout": 0.05
+ },
+ "overall": {
+  "requests": 1608,
+  "succeeded": 1579,
+  "success_rate": 0.982,
+  "latency_ms_p50": 1690.7,
+  "latency_ms_p95": 7268.8,
+  "latency_ms_p99": 8968.5,
+  "errors": {
+   "503 CATALOGUE_UNAVAILABLE": 27,
+   "503 UPSTREAM_UNAVAILABLE": 2
+  },
+  "target_rps": 27.2,
+  "sent_rps": 26.8,
+  "completed_rps": 24.5,
+  "rate_limited_429": 0
+ },
+ "by_kind": {
+  "cart_validate": {
+   "requests": 243,
+   "succeeded": 224,
+   "success_rate": 0.9218,
+   "latency_ms_p50": 2129.7,
+   "latency_ms_p95": 5796.9,
+   "latency_ms_p99": 8134.6,
+   "errors": {
+    "503 CATALOGUE_UNAVAILABLE": 19
+   }
+  },
+  "catalogue_list": {
+   "requests": 461,
+   "succeeded": 461,
+   "success_rate": 1.0,
+   "latency_ms_p50": 1898.7,
+   "latency_ms_p95": 7552.0,
+   "latency_ms_p99": 9130.9,
+   "errors": {}
+  },
+  "checkout": {
+   "requests": 88,
+   "succeeded": 78,
+   "success_rate": 0.8864,
+   "latency_ms_p50": 3058.8,
+   "latency_ms_p95": 5742.5,
+   "latency_ms_p99": 8281.4,
+   "errors": {
+    "503 CATALOGUE_UNAVAILABLE": 8,
+    "503 UPSTREAM_UNAVAILABLE": 2
+   }
+  },
+  "compatible_parts": {
+   "requests": 196,
+   "succeeded": 196,
+   "success_rate": 1.0,
+   "latency_ms_p50": 2611.3,
+   "latency_ms_p95": 8911.4,
+   "latency_ms_p99": 9804.4,
+   "errors": {}
+  },
+  "product_page": {
+   "requests": 447,
+   "succeeded": 447,
+   "success_rate": 1.0,
+   "latency_ms_p50": 1643.9,
+   "latency_ms_p95": 7079.7,
+   "latency_ms_p99": 8294.0,
+   "errors": {}
+  },
+  "stock": {
+   "requests": 173,
+   "succeeded": 173,
+   "success_rate": 1.0,
+   "latency_ms_p50": 230.4,
+   "latency_ms_p95": 2365.9,
+   "latency_ms_p99": 6256.0,
+   "errors": {}
+  }
+ },
+ "duration_seconds": 60,
+ "drain_seconds": 4.5
+}

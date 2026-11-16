@@ -1,7 +1,11 @@
+import copy
 import hashlib
 import json
 import logging
 import os
+import threading
+import time
+from collections import OrderedDict
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
@@ -45,19 +49,66 @@ def fingerprint(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':'), default=str).encode()).hexdigest()
 
 
-def connection(service, autocommit=False):
+def _connect_kwargs(service):
     config = env()
-    prefix = 'PG_' + service.upper()
-    return psycopg.connect(host=config.get('PG_HOST', '127.0.0.1'), dbname='market_db',
-        user='market_' + service + ('_api' if service != 'outbox' else '_worker'),
-        password=config[prefix + '_PASSWORD'], connect_timeout=5, autocommit=autocommit,
-        row_factory=dict_row, application_name='market-' + service,
-        options='-c statement_timeout=5000 -c lock_timeout=3000')
+    return {'host': config.get('PG_HOST', '127.0.0.1'), 'dbname': 'market_db',
+            'user': 'market_' + service + ('_api' if service != 'outbox' else '_worker'),
+            'password': config['PG_' + service.upper() + '_PASSWORD'], 'connect_timeout': 5,
+            'row_factory': dict_row, 'application_name': 'market-' + service,
+            'options': '-c statement_timeout=5000 -c lock_timeout=3000'}
+
+
+_POOLS = {}
+_POOLS_LOCK = threading.Lock()
+
+
+def _pool(service):
+    """Per-process pool of warm connections (step 6, ADR 0015), or None when disabled or unavailable.
+
+    Opening a connection per transaction cost PostgreSQL a new backend process, a SCRAM authentication and
+    the recompilation of every PL/pgSQL trigger function it touches: under the Black Friday nominal load that
+    was 59 new connections per second and PostgreSQL saturated its CPU. PG_POOL=0 restores that behaviour.
+    """
+    config = env()
+    if config.get('PG_POOL', '1') == '0':
+        return None
+    try:
+        from psycopg_pool import ConnectionPool
+    except ImportError:
+        return None
+    key = (service, os.getpid())
+    pool = _POOLS.get(key)
+    if pool is None:
+        with _POOLS_LOCK:
+            pool = _POOLS.get(key)
+            if pool is None:
+                # A full pool makes callers wait (bounded database concurrency), then fail with PoolTimeout,
+                # an OperationalError rendered as 503 DATABASE_UNAVAILABLE like any database outage.
+                pool = ConnectionPool(kwargs=_connect_kwargs(service), name='market-' + service,
+                    min_size=int(config.get('PG_POOL_MIN', '1')), max_size=int(config.get('PG_POOL_MAX', '10')),
+                    timeout=float(config.get('PG_POOL_TIMEOUT', '5')), max_idle=300, max_lifetime=1800,
+                    check=ConnectionPool.check_connection, open=True)
+                _POOLS[key] = pool
+    return pool
+
+
+def connection(service, autocommit=False):
+    """A new, unpooled connection of the service's role (unchanged contract: callers own and close it)."""
+    return psycopg.connect(autocommit=autocommit, **_connect_kwargs(service))
+
+
+def pooled_connection(service):
+    """Context manager: a warm connection from the process pool, or a new one when the pool is disabled.
+
+    Same contract either way: committed at the end of the block, rolled back on exception. Only
+    transaction-scoped settings may be changed (set_config(..., true)): the next request reuses it."""
+    pool = _pool(service)
+    return pool.connection() if pool is not None else connection(service)
 
 
 @contextmanager
 def transaction(service, key=None):
-    with connection(service) as conn:
+    with pooled_connection(service) as conn:
         conn.execute("SELECT set_config('market.correlation_id',%s,true)", (correlation(),))
         conn.execute("SELECT set_config('market.idempotency_key',%s,true)", (key or '',))
         conn.execute("SELECT set_config('market.causation_id',%s,true)", (str(uuid5(NAMESPACE_URL, correlation() + ':' + (key or 'request'))),))
@@ -143,6 +194,51 @@ def remote(caller, target, method, path, body=None, bearer=None):
         raise RemoteError(503) from None
 
 
+class ValidatedTokens:
+    """Short-lived per-process memory of the users Auth validated (step 6, ADR 0015).
+
+    Without it every authenticated request made one more HTTP call to Auth and one more session read.
+    Only successful validations are kept, keyed by a hash of the token, for AUTH_CACHE_SECONDS (default 30,
+    0 disables) and never beyond the token's own expiry; the signature and expiry are still checked on every
+    request. Trade-off: a revoked session (logout, disabled account) can stay accepted by the other services
+    for at most that delay."""
+
+    def __init__(self, capacity=20000):
+        self.capacity = capacity
+        self.entries = OrderedDict()
+        self.lock = threading.Lock()
+
+    @staticmethod
+    def seconds():
+        return max(0.0, float(env().get('AUTH_CACHE_SECONDS', '30')))
+
+    def get(self, token):
+        key = hashlib.sha256(token.encode()).hexdigest()
+        with self.lock:
+            entry = self.entries.get(key)
+            if entry is None:
+                return None
+            user, until = entry
+            if until <= time.monotonic():
+                del self.entries[key]
+                return None
+            return copy.deepcopy(user)
+
+    def put(self, token, user, expires_at):
+        ttl = min(self.seconds(), expires_at - time.time())
+        if ttl <= 0:
+            return
+        key = hashlib.sha256(token.encode()).hexdigest()
+        with self.lock:
+            self.entries[key] = (copy.deepcopy(user), time.monotonic() + ttl)
+            self.entries.move_to_end(key)
+            while len(self.entries) > self.capacity:
+                self.entries.popitem(last=False)
+
+
+VALIDATED = ValidatedTokens()
+
+
 def authenticated(service):
     def dependency(request: Request, credentials: HTTPAuthorizationCredentials | None = BEARER):
         if credentials is None:
@@ -151,12 +247,17 @@ def authenticated(service):
         claims = decode_access(token)
         if claims.get('type') != 'access':
             fail(401, 'UNAUTHENTICATED', 'Authentication failed')
+        known = VALIDATED.get(token)
+        if known is not None:
+            return known
         try:
-            return remote(service, 'auth', 'GET', '/internal/validate', bearer=token)
+            user = remote(service, 'auth', 'GET', '/internal/validate', bearer=token)
         except RemoteError as exc:
             if exc.status in (401, 403):
                 fail(401, 'UNAUTHENTICATED', 'Authentication failed')
             fail(503, 'AUTH_UNAVAILABLE', 'Authentication service unavailable')
+        VALIDATED.put(token, user, claims['exp'])
+        return user
     return dependency
 
 

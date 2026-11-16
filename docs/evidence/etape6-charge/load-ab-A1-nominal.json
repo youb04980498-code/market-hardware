@@ -1,0 +1,101 @@
+{
+ "label": "ab-A1",
+ "level": "nominal",
+ "started_at": "2026-11-16T08:56:37.249546+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "scenario": "black-friday-2026",
+ "warehouse_id": 171,
+ "mix": {
+  "catalogue_list": 0.3,
+  "product_page": 0.28,
+  "compatible_parts": 0.12,
+  "stock": 0.1,
+  "cart_validate": 0.15,
+  "checkout": 0.05
+ },
+ "overall": {
+  "requests": 1608,
+  "succeeded": 1506,
+  "success_rate": 0.9366,
+  "latency_ms_p50": 8889.8,
+  "latency_ms_p95": 50537.3,
+  "latency_ms_p99": 64667.0,
+  "errors": {
+   "503 CATALOGUE_UNAVAILABLE": 57,
+   "503 AUTH_UNAVAILABLE": 35,
+   "503 UPSTREAM_UNAVAILABLE": 10
+  },
+  "target_rps": 27.2,
+  "sent_rps": 26.5,
+  "completed_rps": 15.2,
+  "rate_limited_429": 0
+ },
+ "by_kind": {
+  "cart_validate": {
+   "requests": 243,
+   "succeeded": 174,
+   "success_rate": 0.716,
+   "latency_ms_p50": 9071.3,
+   "latency_ms_p95": 50435.1,
+   "latency_ms_p99": 63901.5,
+   "errors": {
+    "503 CATALOGUE_UNAVAILABLE": 50,
+    "503 AUTH_UNAVAILABLE": 12,
+    "503 UPSTREAM_UNAVAILABLE": 7
+   }
+  },
+  "catalogue_list": {
+   "requests": 461,
+   "succeeded": 461,
+   "success_rate": 1.0,
+   "latency_ms_p50": 7699.9,
+   "latency_ms_p95": 50161.1,
+   "latency_ms_p99": 62098.5,
+   "errors": {}
+  },
+  "checkout": {
+   "requests": 88,
+   "succeeded": 72,
+   "success_rate": 0.8182,
+   "latency_ms_p50": 15985.7,
+   "latency_ms_p95": 52899.4,
+   "latency_ms_p99": 72839.4,
+   "errors": {
+    "503 CATALOGUE_UNAVAILABLE": 7,
+    "503 AUTH_UNAVAILABLE": 6,
+    "503 UPSTREAM_UNAVAILABLE": 3
+   }
+  },
+  "compatible_parts": {
+   "requests": 196,
+   "succeeded": 196,
+   "success_rate": 1.0,
+   "latency_ms_p50": 9744.2,
+   "latency_ms_p95": 47243.0,
+   "latency_ms_p99": 71304.3,
+   "errors": {}
+  },
+  "product_page": {
+   "requests": 447,
+   "succeeded": 447,
+   "success_rate": 1.0,
+   "latency_ms_p50": 7936.9,
+   "latency_ms_p95": 52807.2,
+   "latency_ms_p99": 65276.2,
+   "errors": {}
+  },
+  "stock": {
+   "requests": 173,
+   "succeeded": 156,
+   "success_rate": 0.9017,
+   "latency_ms_p50": 10155.4,
+   "latency_ms_p95": 53404.0,
+   "latency_ms_p99": 71921.3,
+   "errors": {
+    "503 AUTH_UNAVAILABLE": 17
+   }
+  }
+ },
+ "duration_seconds": 60,
+ "drain_seconds": 38.6
+}

@@ -1,0 +1,87 @@
+{
+ "label": "ab-B1",
+ "level": "nominal",
+ "started_at": "2026-11-16T09:00:05.268319+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "scenario": "black-friday-2026",
+ "warehouse_id": 172,
+ "mix": {
+  "catalogue_list": 0.3,
+  "product_page": 0.28,
+  "compatible_parts": 0.12,
+  "stock": 0.1,
+  "cart_validate": 0.15,
+  "checkout": 0.05
+ },
+ "overall": {
+  "requests": 1608,
+  "succeeded": 1608,
+  "success_rate": 1.0,
+  "latency_ms_p50": 83.5,
+  "latency_ms_p95": 665.6,
+  "latency_ms_p99": 1171.6,
+  "errors": {},
+  "target_rps": 27.2,
+  "sent_rps": 26.8,
+  "completed_rps": 26.7,
+  "rate_limited_429": 0
+ },
+ "by_kind": {
+  "cart_validate": {
+   "requests": 243,
+   "succeeded": 243,
+   "success_rate": 1.0,
+   "latency_ms_p50": 150.4,
+   "latency_ms_p95": 393.3,
+   "latency_ms_p99": 470.7,
+   "errors": {}
+  },
+  "catalogue_list": {
+   "requests": 461,
+   "succeeded": 461,
+   "success_rate": 1.0,
+   "latency_ms_p50": 71.6,
+   "latency_ms_p95": 277.3,
+   "latency_ms_p99": 385.8,
+   "errors": {}
+  },
+  "checkout": {
+   "requests": 88,
+   "succeeded": 88,
+   "success_rate": 1.0,
+   "latency_ms_p50": 682.4,
+   "latency_ms_p95": 1483.5,
+   "latency_ms_p99": 1769.5,
+   "errors": {}
+  },
+  "compatible_parts": {
+   "requests": 196,
+   "succeeded": 196,
+   "success_rate": 1.0,
+   "latency_ms_p50": 276.2,
+   "latency_ms_p95": 1032.4,
+   "latency_ms_p99": 1565.8,
+   "errors": {}
+  },
+  "product_page": {
+   "requests": 447,
+   "succeeded": 447,
+   "success_rate": 1.0,
+   "latency_ms_p50": 52.4,
+   "latency_ms_p95": 200.8,
+   "latency_ms_p99": 321.0,
+   "errors": {}
+  },
+  "stock": {
+   "requests": 173,
+   "succeeded": 173,
+   "success_rate": 1.0,
+   "latency_ms_p50": 37.2,
+   "latency_ms_p95": 80.8,
+   "latency_ms_p99": 139.6,
+   "errors": {}
+  }
+ },
+ "duration_seconds": 60,
+ "drain_seconds": 0.2
+}
