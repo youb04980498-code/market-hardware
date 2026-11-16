@@ -1,0 +1,48 @@
+{
+ "started_at": "2026-11-16T15:36:34.933838+00:00",
+ "base": "http://traefik:80",
+ "runs": [
+  {
+   "clients": 1,
+   "batch_size": 20,
+   "seconds": 30.0,
+   "requests": 1450,
+   "statuses": {
+    "202": 1450
+   },
+   "events_accepted": 29000,
+   "events_dropped": 0,
+   "events_per_second": 966.4,
+   "latency_ms_p50": 11.9,
+   "latency_ms_p95": 58.2
+  },
+  {
+   "clients": 8,
+   "batch_size": 20,
+   "seconds": 30.3,
+   "requests": 823,
+   "statuses": {
+    "202": 823
+   },
+   "events_accepted": 16460,
+   "events_dropped": 0,
+   "events_per_second": 543.8,
+   "latency_ms_p50": 279.7,
+   "latency_ms_p95": 594.8
+  },
+  {
+   "clients": 16,
+   "batch_size": 50,
+   "seconds": 30.6,
+   "requests": 530,
+   "statuses": {
+    "202": 530
+   },
+   "events_accepted": 26500,
+   "events_dropped": 0,
+   "events_per_second": 865.3,
+   "latency_ms_p50": 868.7,
+   "latency_ms_p95": 1609.6
+  }
+ ]
+}

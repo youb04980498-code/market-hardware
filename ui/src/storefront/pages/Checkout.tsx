@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
+import { track } from "../../shared/clickstream";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../cart";
 import { useAuth } from "../../auth/session";
@@ -37,6 +38,10 @@ export default function Checkout() {
     }
   });
   const lock = useRef(false);
+  const hasItems = items.length > 0;
+  useEffect(() => {
+    if (hasItems) track("checkout_start");
+  }, [hasItems]);
   const locations = useResource(
     () => (items[0] ? warehouses(items[0].productId) : Promise.resolve([])),
     items.map((i) => i.productId).join(","),
@@ -81,6 +86,7 @@ export default function Checkout() {
         );
         sessionStorage.removeItem("market-checkout");
         setAttempt(null);
+        track("checkout_complete", { order_id: result.order_id });
         clear();
         navigate("/account/orders/" + result.order_id);
       }

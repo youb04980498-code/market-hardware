@@ -1,0 +1,30 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Market Hardware storefront clickstream event v1 (Kafka topic market.clickstream.v1)",
+ "description": "Behavioural events of the storefront and of the click generator (step 8, ADR 0017). No personal data: user_id is the internal account id, set by the server from a valid token, never taken from the browser.",
+ "type": "object",
+ "required": ["event_id", "event_type", "version", "session_id", "user_id", "occurred_at", "received_at", "source"],
+ "properties": {
+  "event_id": {"type": "string", "format": "uuid"},
+  "event_type": {"enum": ["product_view", "cart_add", "cart_remove", "checkout_start", "checkout_complete"]},
+  "version": {"const": 1},
+  "session_id": {"type": "string", "format": "uuid"},
+  "user_id": {"type": ["integer", "null"], "minimum": 1},
+  "occurred_at": {"type": "string", "format": "date-time"},
+  "received_at": {"type": "string", "format": "date-time"},
+  "source": {"enum": ["storefront", "generator"]},
+  "product_id": {"type": ["integer", "null"], "minimum": 1},
+  "quantity": {"type": ["integer", "null"], "minimum": 1, "maximum": 100},
+  "unit_price_cents": {"type": ["integer", "null"], "minimum": 0, "maximum": 100000000},
+  "order_id": {"type": ["integer", "null"], "minimum": 1}
+ },
+ "allOf": [
+  {"if": {"properties": {"event_type": {"enum": ["product_view", "cart_add", "cart_remove"]}}},
+   "then": {"required": ["product_id"], "properties": {"product_id": {"type": "integer"}}}},
+  {"if": {"properties": {"event_type": {"enum": ["cart_add", "cart_remove"]}}},
+   "then": {"required": ["quantity", "unit_price_cents"], "properties": {"quantity": {"type": "integer"}, "unit_price_cents": {"type": "integer"}}}},
+  {"if": {"properties": {"event_type": {"const": "checkout_complete"}}},
+   "then": {"required": ["order_id"], "properties": {"order_id": {"type": "integer"}}}}
+ ],
+ "additionalProperties": false
+}

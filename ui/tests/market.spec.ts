@@ -227,9 +227,10 @@ test("admin accesses all six groups, real orders, catalog and warehouses", async
   page,
 }) => {
   await login(page, "ADMIN", "/admin");
+  // Six original groups plus "Codes promo" (step 3) and "Logistique" (step 7).
   await expect(
     page.getByRole("navigation", { name: "Administration" }).getByRole("link"),
-  ).toHaveCount(6);
+  ).toHaveCount(8);
   await page
     .getByRole("navigation", { name: "Administration" })
     .getByRole("link", { name: "Catalogue", exact: true })

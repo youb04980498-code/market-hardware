@@ -12,7 +12,9 @@ export const incidentLink = (a: Incident) =>
       ? `/admin/inventory?product=${a.details.product_id || ""}&warehouse=${a.details.warehouse_id || ""}`
       : a.type === "WAREHOUSE_SATURATION"
         ? `/admin/inventory?warehouse=${a.entity_reference}`
-        : "/admin/orders";
+        : a.type.startsWith("CART_")
+          ? "/admin/analytics"
+          : "/admin/orders";
 export default function Alerts({ compact = false }: { compact?: boolean }) {
   const [status, setStatus] = useState("ACTIVE"),
     [page, setPage] = useState(1),

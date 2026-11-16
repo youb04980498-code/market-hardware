@@ -201,6 +201,8 @@ export const statusLabels: Record<string, string> = {
   PAYMENT_FAILURE: "Échec de paiement",
   WAREHOUSE_SATURATION: "Entrepôt saturé",
   ORDER_SPIKE: "Pic de commandes",
+  CART_ABANDONED: "Panier abandonné (forte valeur)",
+  CART_ABANDONMENT_SPIKE: "Pic d'abandons de panier",
 };
 export const terminal = new Set([
   "PAID",

@@ -6,14 +6,14 @@ from pyspark.sql import SparkSession
 from market_analytics.config import bucket, env
 
 
-def session():
+def session(name='MarketHardwareAnalytics', cores=2):
     c = env()
-    builder = SparkSession.builder.appName('MarketHardwareAnalytics').master('local[2]')
+    builder = SparkSession.builder.appName(name).master(f'local[{cores}]')
     settings = {
         'spark.jars': ','.join(str(p) for p in Path('/app/jars').glob('*.jar')),
         'spark.sql.extensions': 'io.delta.sql.DeltaSparkSessionExtension',
         'spark.sql.catalog.spark_catalog': 'org.apache.spark.sql.delta.catalog.DeltaCatalog',
-        'spark.sql.shuffle.partitions': '2', 'spark.default.parallelism': '2',
+        'spark.sql.shuffle.partitions': str(cores), 'spark.default.parallelism': str(cores),
         'spark.sql.session.timeZone': 'UTC', 'spark.ui.enabled': 'false',
         'spark.driver.memory': '1g', 'spark.sql.adaptive.enabled': 'false',
         'spark.databricks.delta.snapshotPartitions': '2',

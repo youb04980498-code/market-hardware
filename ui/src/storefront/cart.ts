@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Product } from "../types";
+import { track } from "../shared/clickstream";
 export interface CartItem {
   productId: string;
   name: string;
@@ -24,6 +25,11 @@ export const useCart = create<Cart>()(
       items: [],
       add: (p) =>
         set((s) => {
+          track("cart_add", {
+            product_id: Number(p.productId),
+            quantity: 1,
+            unit_price_cents: p.priceCents,
+          });
           const exists = s.items.some((i) => i.productId === p.productId);
           return {
             items: exists
@@ -45,18 +51,37 @@ export const useCart = create<Cart>()(
           };
         }),
       setQty: (id, n) =>
-        set((s) => ({
-          items: s.items.map((i) =>
-            i.productId === id
-              ? {
-                  ...i,
-                  quantity: Math.max(1, Math.min(99, Math.trunc(n) || 1)),
-                }
-              : i,
-          ),
-        })),
+        set((s) => {
+          const line = s.items.find((i) => i.productId === id);
+          const next = Math.max(1, Math.min(99, Math.trunc(n) || 1));
+          if (line && next !== line.quantity)
+            track(next > line.quantity ? "cart_add" : "cart_remove", {
+              product_id: Number(id),
+              quantity: Math.abs(next - line.quantity),
+              unit_price_cents: line.priceCents,
+            });
+          return {
+            items: s.items.map((i) =>
+              i.productId === id
+                ? {
+                    ...i,
+                    quantity: Math.max(1, Math.min(99, Math.trunc(n) || 1)),
+                  }
+                : i,
+            ),
+          };
+        }),
       remove: (id) =>
-        set((s) => ({ items: s.items.filter((i) => i.productId !== id) })),
+        set((s) => {
+          const line = s.items.find((i) => i.productId === id);
+          if (line)
+            track("cart_remove", {
+              product_id: Number(id),
+              quantity: line.quantity,
+              unit_price_cents: line.priceCents,
+            });
+          return { items: s.items.filter((i) => i.productId !== id) };
+        }),
       clear: () => set({ items: [] }),
     }),
     { name: "market-cart-v1" },

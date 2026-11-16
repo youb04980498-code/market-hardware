@@ -22,6 +22,7 @@ Il est **déterministe** : même graine + mêmes paramètres = fichiers identiqu
 | Colis (expéditions) | 279 378 | un par entrepôt d'une commande payée, expédiée, livrée ou remboursée (189 588 commandes, 1,47 colis par commande) ; 275 671 livrés, 1 540 retournés après deux échecs de livraison, le reste en cours au 31/10/2026 ([ADR 0014](ADR/0014-logistique-jusqu-a-la-livraison.md)) |
 | Lignes de colis / tâches de préparation | 348 879 / 348 879 | exactement les lignes payées, chacune préparée depuis l'entrepôt de la ligne |
 | Événements de suivi | 1 973 510 | chaque changement de statut, avec lieu (entrepôt, plateforme de tri, agence, adresse) |
+| Entonnoir d'achat journalier | 365 jours | 8 007 388 sessions, 684 701 paniers, 484 701 abandonnés (70,8 %), conversion 2,5 %, cohérent avec les commandes de chaque jour ; base analytique `clickstream_daily` ([ADR 0017](ADR/0017-clics-et-paniers-abandonnes.md)) |
 
 Répartition des statuts : 183 917 livrées, 992 expédiées, 514 payées, 4 165 remboursées, 7 446 paiements refusés, 2 966 annulées. Chiffre d'affaires reconnu : 93,65 M€, après 292 554 € de remises par code (les prix barrés des événements restent appliqués sur les lignes).
 
@@ -147,6 +148,7 @@ Le trigger `payments.check_invoice` relit **toute** la jointure factures × paie
 | `data/volume/catalog_model.py` | chargement du catalogue réel + modèle synthétique (produits récents) |
 | `data/volume/generate.py` | calendrier, commandes, paiements, factures, stock, scénario, manifeste |
 | `data/volume/logistics_model.py` | colis, préparation et suivi des commandes payées (étape 5) |
+| `data/volume/clickstream_model.py` | entonnoir d'achat journalier (étape 8) |
 | `data/seeds/volume.py` | chargement `bench` / `main`, import PIM, vérification |
 | `scripts/initialize-volume.ps1` | génération + chargement + vérification sous Windows |
 | `tests/unit/test_volume_dataset.py` | déterminisme, invariants métier, catalogue réel, aller-retour PIM, calendrier |

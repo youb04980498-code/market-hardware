@@ -246,6 +246,32 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
     return report
 
 
+def analytics_connection():
+    """Owner connection to the analytics database, acting as its writer role (as scripts/configure-analytics.py)."""
+    config = db.settings()
+    connection = psycopg.connect(host=config.get('PG_HOST', '127.0.0.1'), dbname='market_analytics',
+                                 user=config['POSTGRES_USER'], password=config['POSTGRES_PASSWORD'], autocommit=True)
+    connection.execute('SET ROLE market_analytics_writer')
+    return connection
+
+
+def load_clickstream() -> dict:
+    """Step 8: daily shopping funnel history into the analytics database (main target only)."""
+    began = time.perf_counter()
+    columns = ['day', 'sessions', 'product_views', 'cart_sessions', 'checkout_sessions', 'orders', 'abandoned_carts',
+               'abandoned_value_cents', 'source']
+    with analytics_connection() as connection, connection.transaction():
+        connection.execute('CREATE TEMP TABLE stage_clickstream_daily (LIKE clickstream_daily) ON COMMIT DROP')
+        statement = 'COPY stage_clickstream_daily ({}) FROM STDIN WITH (FORMAT csv, HEADER true)'.format(','.join(columns))
+        with connection.cursor().copy(statement) as copy, (GENERATED / 'analytics/clickstream_daily.csv').open('rb') as source:
+            copy.write(source.read())
+        rows = connection.execute('INSERT INTO clickstream_daily SELECT * FROM stage_clickstream_daily '
+                                  'ON CONFLICT (day) DO NOTHING').rowcount
+    seconds = time.perf_counter() - began
+    print(f"  {'insert clickstream_daily (analytics)':<34} {rows:>8} rows {seconds:>8.1f} s", flush=True)
+    return {'clickstream_daily_rows': rows, 'seconds': round(seconds, 2)}
+
+
 def load_pim(limit: int | None) -> dict:
     """Author the volume catalogue in UnoPim (REST) and approve it.
 
@@ -386,6 +412,15 @@ def verify(target: str, data: dict, catalog: bool = True) -> bool:
             print(f"  [..] tracked fixtures still present: {fixture['orders']} orders, {fixture['customers']} customers, "
                   f"{fixture['warehouses']} warehouses")
         connection.rollback()
+    if target == 'main':
+        with analytics_connection() as connection:
+            days = connection.execute("SELECT count(*), coalesce(sum(abandoned_carts),0) FROM clickstream_daily "
+                                      "WHERE source='generated_history'").fetchone()
+        expected = data['clickstream']
+        ok_days = days[0] == expected['days'] and days[1] == expected['abandoned_carts']
+        ok &= ok_days
+        print(f"  [{'OK' if ok_days else 'KO'}] clickstream_daily (analytics) {days[0]} / {expected['days']} days, "
+              f"{days[1]} abandoned carts, abandonment {100 * expected['abandonment_rate']:.1f} %")
     if target == 'main' and catalog:
         # Publication is asynchronous (UnoPim -> product-sync): report progress, it is not an error.
         with db.mongo() as client:
@@ -413,6 +448,8 @@ def main() -> None:
         if args.target == 'bench':
             prepare_bench()
         report = load_sql(args.target, args.with_invoices, data)
+        if args.target == 'main':
+            report['clickstream'] = load_clickstream()
         if args.target == 'main' and not args.skip_catalog:
             report['catalog'] = load_pim(args.pim_limit)
         report['dataset'] = {k: data[k] for k in ('dataset', 'seed', 'scale', 'counts')}

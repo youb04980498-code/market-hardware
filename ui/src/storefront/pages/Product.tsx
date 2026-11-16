@@ -12,7 +12,8 @@ import { useCart } from "../cart";
 import { money } from "../../shared/utils";
 import { State } from "../../shared/State";
 import { ProductVisual } from "../components/ProductCard";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { track } from "../../shared/clickstream";
 export default function ProductPage() {
   const { id = "" } = useParams();
   const { user } = useAuth();
@@ -27,6 +28,10 @@ export default function ProductPage() {
     id + String(user?.user_id),
   );
   const add = useCart((s) => s.add);
+  const shown = data.data?.productId;
+  useEffect(() => {
+    if (shown) track("product_view", { product_id: Number(shown) });
+  }, [shown]);
   const [added, setAdded] = useState(false);
   const p = data.data;
   return (

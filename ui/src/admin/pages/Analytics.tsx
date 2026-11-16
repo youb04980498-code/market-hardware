@@ -1,3 +1,4 @@
+import AbandonedCarts from "../AbandonedCarts";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Download } from "lucide-react";
@@ -616,6 +617,7 @@ export default function Analytics() {
           </div>
         </details>
       </Panel>
+      <AbandonedCarts range={range} />
       <p className="inline-note">
         Comparaisons de périodes non affichées sans contrôle d’équivalence. Les
         captures et remboursements conservent leur définition Phase 6 ; aucun

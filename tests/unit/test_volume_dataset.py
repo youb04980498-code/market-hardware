@@ -201,6 +201,22 @@ def test_historical_parcels_follow_the_logistics_rules(dataset):
     assert failed['black_friday'] > failed['normal']
 
 
+def test_daily_shopping_funnel_matches_the_orders(dataset):
+    """Step 8: one funnel row per day with orders, valid for the clickstream_daily checks of migration 005."""
+    folder, manifest, _ = dataset
+    orders = Counter(r['created_at'][:10] for r in rows(folder, 'postgres/orders.csv'))
+    funnel = {r['day']: {k: (v if k in ('day', 'source') else int(v)) for k, v in r.items()}
+              for r in rows(folder, 'analytics/clickstream_daily.csv')}
+    assert set(funnel) == set(orders)
+    for day, r in funnel.items():
+        assert r['orders'] == orders[day]
+        assert r['orders'] <= r['checkout_sessions'] <= r['cart_sessions'] <= r['sessions'] <= r['product_views']
+        assert r['abandoned_carts'] == r['cart_sessions'] - r['orders'] and r['abandoned_value_cents'] >= 0
+        assert r['source'] == 'generated_history'
+    summary = manifest['clickstream']
+    assert 0.65 < summary['abandonment_rate'] < 0.76 and 0.022 < summary['conversion_rate'] < 0.028
+
+
 def test_promotion_codes_follow_the_database_rules(dataset):
     """Historical redemptions satisfy every migration 016 rule, so the audited import accepts them."""
     folder, manifest, _ = dataset

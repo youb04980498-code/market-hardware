@@ -29,12 +29,13 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
+import clickstream_model
 import logistics_model
 from catalog_model import CATEGORY_DEMAND, Product, build_catalog, build_real_catalog
 
 DEFAULT_SEED = 20261127
 DATASET = 'market-hardware-volume-v1'
-OUTPUT_FOLDERS = ['catalog', 'pim', 'neo4j', 'postgres', 'scenarios']
+OUTPUT_FOLDERS = ['catalog', 'pim', 'neo4j', 'postgres', 'scenarios', 'analytics']
 
 # Identifier ranges kept far away from the tracked V3 fixtures (orders 5001+, payments 7001+...).
 CUSTOMER_ID_START = 1_000_001
@@ -644,6 +645,9 @@ def main(argv=None) -> dict:
                  'promo_redemptions', 'shipment_items', 'picking_tasks', 'shipment_events']:
         counts[name] = write_csv(out / f'postgres/{name}.csv', data[name])
     counts['shipments'] = write_csv(out / 'postgres/shipments.csv', data['shipments'], logistics_model.SHIPMENT_COLUMNS)
+    # Step 8: daily shopping funnel (analytics database).
+    clicks = clickstream_model.daily(data, args.seed)
+    counts['clickstream_daily'] = write_csv(out / 'analytics/clickstream_daily.csv', clicks, clickstream_model.COLUMNS)
     scenario = black_friday_scenario(data, args.seed)
     write_json(out / 'scenarios/black-friday.json', scenario)
 
@@ -661,6 +665,7 @@ def main(argv=None) -> dict:
         'recognised_revenue_cents': revenue,
         'promotions': promo_summary(data),
         'logistics': logistics_model.summary(data),
+        'clickstream': clickstream_model.summary(clicks),
         'average_orders_per_day': round(sum(data['per_day']) / len(data['per_day']), 1),
         'busiest_days': [{'date': d.isoformat(), 'orders': n, 'event': data['events'].get(d, {}).get('label')} for d, n in daily[:10]],
         'id_ranges': {'products': [products[0].product_id, products[-1].product_id],

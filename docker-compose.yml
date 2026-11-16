@@ -63,6 +63,61 @@ services:
       timeout: 10s
       retries: 5
       start_period: 600s
+  # Step 8 (ADR 0017): Spark Structured Streaming on market.clickstream.v1 -> raw zone + abandoned carts.
+  # Own container: the analytics worker first refreshes the whole database, which does not finish with the volume.
+  clickstream-worker:
+    image: market-hardware/analytics-worker:local
+    build:
+      context: .
+      dockerfile: data/pipelines/lakehouse/Dockerfile
+    command: ["python", "-m", "market_lakehouse.clickstream"]
+    profiles: [analytics]
+    environment:
+      PG_HOST: postgres
+      PG_ANALYTICS_WRITER_PASSWORD: ${PG_ANALYTICS_WRITER_PASSWORD:-}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      ANALYTICS_S3_ENDPOINT: http://minio:9000
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=1
+      PYSPARK_SUBMIT_ARGS: --driver-memory 768m pyspark-shell
+      CLICKSTREAM_SESSION_GAP: ${CLICKSTREAM_SESSION_GAP:-30 minutes}
+      CLICKSTREAM_WATERMARK: ${CLICKSTREAM_WATERMARK:-10 minutes}
+      CLICKSTREAM_TRIGGER: ${CLICKSTREAM_TRIGGER:-20 seconds}
+      CART_ALERT_MIN_CENTS: ${CART_ALERT_MIN_CENTS:-50000}
+      CART_SPIKE_RATE: ${CART_SPIKE_RATE:-0.85}
+      CART_SPIKE_MIN_CARTS: ${CART_SPIKE_MIN_CARTS:-20}
+    mem_limit: 1400m
+    cpus: 1.0
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "from pathlib import Path; import time; assert time.time()-float(Path('/tmp/clickstream-heartbeat').read_text())<120"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 180s
+  # Step 8: synthetic shoppers (demo and load); CLICK_BURST_FACTOR multiplies the session rate.
+  click-generator:
+    image: market-hardware/click-generator:local
+    build:
+      context: .
+      dockerfile: workers/click-generator/Dockerfile
+    profiles: [analytics]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      CATALOG_URL: http://catalog-graphql:8080/graphql
+      CLICK_SESSIONS_PER_SECOND: ${CLICK_SESSIONS_PER_SECOND:-0.5}
+      CLICK_BURST_FACTOR: ${CLICK_BURST_FACTOR:-1}
+      CLICK_DURATION_SECONDS: ${CLICK_DURATION_SECONDS:-0}
+    mem_limit: 128m
+    cpus: 0.25
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "from pathlib import Path; import time; assert time.time()-float(Path('/tmp/click-generator-heartbeat').read_text())<60"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
   analytics:
     image: market-hardware/analytics:local
     build:
@@ -80,6 +135,8 @@ services:
       AUTH_URL: http://auth:8080
       ANALYTICS_STALE_SECONDS: ${ANALYTICS_STALE_SECONDS:-180}
       ANALYTICS_LOW_STOCK_THRESHOLD: ${ANALYTICS_LOW_STOCK_THRESHOLD:-5}
+      # Step 8: storefront clickstream ingestion, published to Kafka (empty servers = events dropped).
+      KAFKA_BOOTSTRAP_SERVERS: ${CLICKSTREAM_KAFKA_SERVERS-kafka:19092}
     mem_limit: 384m
     cpus: 0.5
     restart: unless-stopped
