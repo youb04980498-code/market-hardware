@@ -93,6 +93,10 @@ def update_business_metrics(service):
             'payments': Gauge('market_payments', 'Persisted payment states', ['state']),
             'inventory': Gauge('market_inventory_units', 'Current inventory units', ['kind']),
             'sagas': Gauge('market_sagas', 'Durable saga steps', ['step']),
+            # Step 7: parcels in progress and logistics alerts (paid not shipped in 24 h, late deliveries),
+            # TEST warehouses excluded.
+            'parcels': Gauge('market_logistics_open_parcels', 'Parcels in progress by status', ['status']),
+            'logistics_alerts': Gauge('market_logistics_alerts', 'Parcels in logistics alert', ['kind']),
         }
     gauges = update_business_metrics.gauges
     with connection(service) as conn:
@@ -107,3 +111,18 @@ def update_business_metrics(service):
             gauges['inventory'].labels('physical').set(row['physical'])
             gauges['inventory'].labels('reserved').set(row['reserved'])
             gauges['inventory'].labels('available').set(row['physical'] - row['reserved'])
+            gauges['parcels'].clear()
+            for row in conn.execute('''SELECT status,count(*) AS n FROM inventory.shipments
+                    WHERE status NOT IN ('DELIVERED','RETURNED','CANCELLED')
+                    AND warehouse_id IN (SELECT warehouse_id FROM inventory.warehouses WHERE classification <> 'TEST') GROUP BY status''').fetchall():
+                gauges['parcels'].labels(row['status']).set(row['n'])
+            hours = max(1, int(os.environ.get('LOGISTICS_ALERT_HOURS', '24')))
+            row = conn.execute('''SELECT count(*) FILTER (WHERE status IN ('PENDING','PICKING','PACKED')
+                      AND created_at < now() - make_interval(hours => %s)) AS paid_not_shipped,
+                    count(*) FILTER (WHERE status IN ('SHIPPED','IN_TRANSIT','OUT_FOR_DELIVERY','DELIVERY_FAILED')
+                      AND promised_at < now()) AS late_delivery
+                FROM inventory.shipments WHERE status NOT IN ('DELIVERED','RETURNED','CANCELLED')
+                    AND warehouse_id IN (SELECT warehouse_id FROM inventory.warehouses WHERE classification <> 'TEST')''',
+                (hours,)).fetchone()
+            gauges['logistics_alerts'].labels('paid_not_shipped').set(row['paid_not_shipped'])
+            gauges['logistics_alerts'].labels('late_delivery').set(row['late_delivery'])

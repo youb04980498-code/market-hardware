@@ -1735,3 +1735,81 @@ select {
 
 .ops-toggle { flex-direction: row; align-items: center; min-height: 44px; cursor: pointer; }
 .ops-toggle input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; padding: 0; flex: none; }
+
+/* Parcel tracking (steps 5 and 7): shared by the customer order page and the staff screens. */
+.shipment {
+  border: 1px solid var(--line, #d9e1d9);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  background: #fff;
+}
+.shipment-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.shipment-head > div {
+  display: grid;
+  flex: 1;
+}
+.shipment-head small,
+.shipment-steps small {
+  color: var(--muted, #52645a);
+}
+.shipment-late {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fbe7e9;
+  color: var(--error, #9c2734);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.shipment-promise {
+  margin: 8px 0 4px;
+  font-size: 0.9rem;
+}
+.shipment-steps {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.shipment-steps li {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  position: relative;
+}
+.shipment-steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 24px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--line, #d9e1d9);
+}
+.shipment-steps li > div {
+  display: grid;
+}
+.shipment-marker {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: var(--green, #20583f);
+  color: #fff;
+}
+.shipment-steps li.current .shipment-marker {
+  box-shadow: 0 0 0 3px var(--accent, #d8ecb0);
+}
+.shipment-steps li.failed .shipment-marker {
+  background: var(--error, #9c2734);
+}

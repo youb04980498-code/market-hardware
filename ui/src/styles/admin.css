@@ -1406,3 +1406,12 @@
   border-color: transparent;
   max-width: 91px;
 }
+/* Step 7: header toggle (logistics page). */
+.admin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--muted, #5b6472);
+  white-space: nowrap;
+}

@@ -18,6 +18,7 @@ import {
   ChevronRight,
   Box,
   TicketPercent,
+  Truck,
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../../auth/session";
@@ -27,6 +28,7 @@ const destinations = [
   { path: "/admin/catalog", title: "Catalogue", icon: Layers },
   { path: "/admin/inventory", title: "Inventaire", icon: Warehouse },
   { path: "/admin/orders", title: "Commandes", icon: ShoppingBag },
+  { path: "/admin/logistics", title: "Logistique", icon: Truck },
   { path: "/admin/promotions", title: "Codes promo", icon: TicketPercent },
   { path: "/admin/analytics", title: "Analytics", icon: ChartNoAxesCombined },
   { path: "/admin/observability", title: "Observabilité", icon: Activity },

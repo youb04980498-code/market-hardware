@@ -1,4 +1,5 @@
 """Public /api/inventory endpoints. Customers read availability; staff manage stock and reservations."""
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Query
@@ -6,7 +7,7 @@ from fastapi import APIRouter, Header, Query
 from ..exceptions.errors import unknown_operation
 from ..schemas.stock import Adjustment, Reserve, ShipmentAdvance, Warehouse
 from ..security.dependencies import USER, require_staff
-from ..services import adjustments, reservations, shipments
+from ..services import adjustments, logistics, reservations, shipments
 from ..services import availability as stock_availability
 from ..services import warehouses as warehouse_service
 
@@ -70,9 +71,10 @@ def warehouse_summary(include_test: bool = False, user=USER):
 
 @router.get('/api/inventory/shipments')
 def shipment_list(status: str | None = Query(default=None, pattern='^[A-Z_]{4,20}$'), warehouse_id: int | None = Query(default=None, gt=0),
-                  before_id: int | None = Query(default=None, gt=0), limit: int = Query(default=50, ge=1, le=200), user=USER):
+                  before_id: int | None = Query(default=None, gt=0), limit: int = Query(default=50, ge=1, le=200),
+                  include_test: bool = True, user=USER):
     require_staff(user)
-    return shipments.listing(status, warehouse_id, before_id, limit)
+    return shipments.listing(status, warehouse_id, before_id, limit, include_test)
 
 
 @router.get('/api/inventory/shipments/order/{order_id}')
@@ -96,3 +98,16 @@ def shipment_advance(shipment_id: int, body: ShipmentAdvance, user=USER):
 def shipment_pick(shipment_id: int, product_id: int | None = Query(default=None, gt=0), user=USER):
     require_staff(user)
     return shipments.pick(shipment_id, product_id)
+
+
+@router.get('/api/inventory/logistics/overview')
+def logistics_overview(start: date | None = None, end: date | None = None, include_test: bool = False, user=USER):
+    """Staff dashboard: parcels in progress, alerts, and indicators over [start, end) (UTC days)."""
+    require_staff(user)
+    return logistics.overview(start, end, include_test)
+
+
+@router.get('/api/inventory/logistics/alerts')
+def logistics_alerts(limit: int = Query(default=100, ge=1, le=500), include_test: bool = False, user=USER):
+    require_staff(user)
+    return logistics.alerts(limit, include_test)

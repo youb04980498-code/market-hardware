@@ -139,7 +139,7 @@ export default function Promotions() {
       >
         <Refresh loading={codes.loading} onClick={codes.retry} />
       </PageHeader>
-      <div className="kpi-grid">
+      <div className="kpi-strip">
         <Kpi
           label="Codes actifs"
           value={live.length}

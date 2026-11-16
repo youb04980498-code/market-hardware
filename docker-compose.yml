@@ -131,6 +131,8 @@ services:
       # default carrier of new parcels.
       LOGISTICS_SIMULATION: ${LOGISTICS_SIMULATION:-1}
       LOGISTICS_STEP_SECONDS: ${LOGISTICS_STEP_SECONDS:-30}
+      # Step 7: hours after which a paid parcel still in the warehouse raises an alert.
+      LOGISTICS_ALERT_HOURS: ${LOGISTICS_ALERT_HOURS:-24}
       LOGISTICS_CARRIER: ${LOGISTICS_CARRIER:-SIM_STANDARD}
     depends_on:
       postgres:

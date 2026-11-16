@@ -128,3 +128,33 @@ def test_simulated_warehouse_and_carrier_deliver_the_order(commerce):
         while order_status(commerce, oid) != 'DELIVERED' and time.monotonic() < deadline:
             time.sleep(1)
         assert order_status(commerce, oid) == 'DELIVERED'
+
+
+def test_staff_dashboard_shows_indicators_and_a_late_parcel(commerce):
+    """Step 7: indicators over a period, open parcels and the late-delivery alert (staff only)."""
+    request('GET', '/api/inventory/logistics/overview', commerce['tokens']['customer'], expected=(403,))
+    request('GET', '/api/inventory/logistics/alerts', commerce['tokens']['customer'], expected=(403,))
+    refused = request('GET', '/api/inventory/logistics/overview?start=2026-02-01&end=2026-01-01',
+                      commerce['tokens']['admin'], expected=(422,)).json()
+    assert refused['error']['code'] == 'INVALID_PERIOD'
+    history = request('GET', '/api/inventory/logistics/overview?start=2025-11-01&end=2025-12-01',
+                      commerce['tokens']['admin']).json()
+    if history['total']['delivered']:  # volume dataset loaded: indicators come from the historical parcels
+        assert 0 < history['total']['on_time_rate'] <= 1 and history['total']['ship_hours_p50'] > 0
+        assert sum(w['delivered'] for w in history['warehouses']) == history['total']['delivered']
+
+    oid, _ = paid_order(commerce)
+    sid = tracking(commerce, oid)['shipments'][0]['shipment_id']
+    hold(sid)
+    advance(commerce, sid, 'PICKING')
+    request('POST', f'/api/inventory/shipments/{sid}/pick', commerce['tokens']['admin'])
+    for status in ['PACKED', 'SHIPPED']:
+        advance(commerce, sid, status)
+    with pg() as conn:  # the carrier's promise is already behind us
+        conn.execute("UPDATE inventory.shipments SET promised_at=now()-interval '1 hour' WHERE shipment_id=%s", (sid,))
+    alerts = request('GET', '/api/inventory/logistics/alerts?limit=500&include_test=true', commerce['tokens']['admin']).json()
+    late = [a for a in alerts['items'] if a['shipment_id'] == sid]
+    assert late and late[0]['kind'] == 'LATE_DELIVERY' and alerts['counts']['late_delivery'] >= 1
+    overview = request('GET', '/api/inventory/logistics/overview?include_test=true', commerce['tokens']['admin']).json()
+    assert overview['open_parcels'].get('SHIPPED', 0) >= 1 and overview['alerts']['late_delivery'] >= 1
+    assert overview['total']['shipped'] >= 1  # this parcel left today

@@ -15,6 +15,7 @@ const Detail = lazy(() =>
   })),
 );
 const Builder = lazy(() => import("./storefront/pages/Builder"));
+const Logistics = lazy(() => import("./admin/pages/Logistics"));
 const AdminLayout = lazy(() => import("./admin/layouts/AdminLayout"));
 const Dashboard = lazy(() => import("./admin/pages/Dashboard"));
 const Deferred = lazy(() =>
@@ -90,6 +91,7 @@ export default function App() {
           <Route path="orders" element={<Orders />} />
           <Route path="orders/:id" element={<Detail />} />
           <Route path="promotions" element={<Promotions />} />
+          <Route path="logistics" element={<Logistics />} />
           <Route path="catalog" element={<AdminCatalog />} />
           <Route path="inventory" element={<Inventory />} />
           <Route path="analytics" element={<Analytics />} />

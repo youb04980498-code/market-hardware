@@ -200,11 +200,11 @@ def detail(shipment_id):
         return _public(conn, parcel, internal=True)
 
 
-def listing(status, warehouse_id, before_id, limit):
+def listing(status, warehouse_id, before_id, limit, include_test=True):
     with transaction() as conn:
-        rows = repo.page(conn, status, warehouse_id, before_id, limit)
+        rows = repo.page(conn, status, warehouse_id, before_id, limit, include_test)
         return {'items': [{k: r[k] for k in PUBLIC_FIELDS + ['next_step_at', 'order_sync_error']} for r in rows],
-                'open_counts': repo.open_counts(conn),
+                'open_counts': repo.open_counts(conn, include_test),
                 'next_before_id': rows[-1]['shipment_id'] if len(rows) == limit else None}
 
 

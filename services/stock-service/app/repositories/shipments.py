@@ -42,21 +42,25 @@ def for_order(conn, order_id) -> list[dict]:
     return conn.execute(SHIPMENT + ' WHERE s.order_id=%s ORDER BY s.shipment_id', (order_id,)).fetchall()
 
 
-def page(conn, status, warehouse_id, before_id, limit) -> list[dict]:
+def page(conn, status, warehouse_id, before_id, limit, include_test=True) -> list[dict]:
     return conn.execute(SHIPMENT + ''' WHERE (%(status)s::text IS NULL OR s.status=%(status)s)
         AND (%(warehouse)s::bigint IS NULL OR s.warehouse_id=%(warehouse)s)
         AND (%(before)s::bigint IS NULL OR s.shipment_id<%(before)s)
+        AND (%(include_test)s OR w.classification <> 'TEST')
         ORDER BY s.shipment_id DESC LIMIT %(limit)s''',
-        {'status': status, 'warehouse': warehouse_id, 'before': before_id, 'limit': limit}).fetchall()
+        {'status': status, 'warehouse': warehouse_id, 'before': before_id, 'limit': limit,
+         'include_test': include_test}).fetchall()
 
 
 OPEN_COUNTS = '''SELECT status, count(*) AS n FROM inventory.shipments
-    WHERE status NOT IN ('DELIVERED','RETURNED','CANCELLED') GROUP BY status'''
+    WHERE status NOT IN ('DELIVERED','RETURNED','CANCELLED')
+      AND (%(include_test)s OR warehouse_id IN (SELECT warehouse_id FROM inventory.warehouses WHERE classification <> 'TEST'))
+    GROUP BY status'''
 
 
-def open_counts(conn) -> dict:
+def open_counts(conn, include_test=False) -> dict:
     """Parcels still in progress by status (partial index of migration 019; finished ones are history)."""
-    return {r['status']: r['n'] for r in conn.execute(OPEN_COUNTS).fetchall()}
+    return {r['status']: r['n'] for r in conn.execute(OPEN_COUNTS, {'include_test': include_test}).fetchall()}
 
 
 def items(conn, shipment_id) -> list[dict]:

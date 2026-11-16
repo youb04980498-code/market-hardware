@@ -7,6 +7,7 @@ import { State } from "../../shared/State";
 import { money } from "../../shared/utils";
 import { orderMessage } from "../../shared/orderStatus";
 import { useState } from "react";
+import { OrderTracking } from "../../features/logistics/OrderTracking";
 export function OrderList({ admin = false }: { admin?: boolean }) {
   const [page, setPage] = useState(1);
   const data = useResource(
@@ -164,10 +165,14 @@ export function OrderDetail() {
             ) : (
               <p>Aucun paiement exposé pour cette commande.</p>
             )}
-            <p>
-              Suivi transporteur et facturation : intégration ultérieure. Aucune
-              date de livraison promise.
-            </p>
+            <h3>Suivi de livraison</h3>
+            <OrderTracking
+              orderId={id}
+              paid={["PAID", "SHIPPED", "DELIVERED", "REFUNDED"].includes(
+                o.status,
+              )}
+            />
+            <p className="small muted">Facturation : intégration ultérieure.</p>
           </section>
           {!o.complete && o.saga?.step !== "FINALIZE" && (
             <button

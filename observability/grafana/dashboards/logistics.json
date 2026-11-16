@@ -1,0 +1,58 @@
+{
+ "uid": "market-logistics",
+ "title": "Logistique",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "30s",
+ "time": {"from": "now-6h", "to": "now"},
+ "panels": [
+  {
+   "id": 1,
+   "title": "Commandes payees non expediees (> 24 h)",
+   "type": "stat",
+   "datasource": {"type": "prometheus", "uid": "market-prometheus"},
+   "gridPos": {"x": 0, "y": 0, "w": 6, "h": 6},
+   "targets": [{"refId": "A", "expr": "market_logistics_alerts{kind=\"paid_not_shipped\"}"}]
+  },
+  {
+   "id": 2,
+   "title": "Livraisons en retard",
+   "type": "stat",
+   "datasource": {"type": "prometheus", "uid": "market-prometheus"},
+   "gridPos": {"x": 6, "y": 0, "w": 6, "h": 6},
+   "targets": [{"refId": "A", "expr": "market_logistics_alerts{kind=\"late_delivery\"}"}]
+  },
+  {
+   "id": 3,
+   "title": "Colis en cours par statut",
+   "type": "timeseries",
+   "datasource": {"type": "prometheus", "uid": "market-prometheus"},
+   "gridPos": {"x": 12, "y": 0, "w": 12, "h": 12},
+   "targets": [{"refId": "A", "expr": "sum by(status)(market_logistics_open_parcels)", "legendFormat": "{{status}}"}]
+  },
+  {
+   "id": 4,
+   "title": "Alertes logistiques dans le temps",
+   "type": "timeseries",
+   "datasource": {"type": "prometheus", "uid": "market-prometheus"},
+   "gridPos": {"x": 0, "y": 6, "w": 12, "h": 6},
+   "targets": [{"refId": "A", "expr": "sum by(kind)(market_logistics_alerts)", "legendFormat": "{{kind}}"}]
+  },
+  {
+   "id": 5,
+   "title": "Actions staff sur les colis (requetes/s)",
+   "type": "timeseries",
+   "datasource": {"type": "prometheus", "uid": "market-prometheus"},
+   "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+   "targets": [{"refId": "A", "expr": "sum by(route)(rate(market_http_requests_total{service=\"inventory\",route=~\"/api/inventory/shipments.*\"}[5m]))", "legendFormat": "{{route}}"}]
+  },
+  {
+   "id": 6,
+   "title": "Latence p95 des ecrans logistiques",
+   "type": "timeseries",
+   "datasource": {"type": "prometheus", "uid": "market-prometheus"},
+   "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+   "targets": [{"refId": "A", "expr": "histogram_quantile(0.95, sum by(le,route)(rate(market_http_duration_seconds_bucket{service=\"inventory\",route=~\"/api/inventory/(shipments|logistics).*\"}[5m])))", "legendFormat": "{{route}}"}]
+  }
+ ]
+}

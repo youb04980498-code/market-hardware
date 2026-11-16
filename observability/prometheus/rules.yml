@@ -1,6 +1,17 @@
 groups:
   - name: market
     rules:
+      # Step 7 (ADR 0016): logistics alerts computed by the stock service from its parcels.
+      - alert: PaidOrdersNotShipped
+        expr: market_logistics_alerts{kind="paid_not_shipped"} > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'Commandes payees non expediees sous 24 h'}
+      - alert: LateDeliveries
+        expr: market_logistics_alerts{kind="late_delivery"} > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: 'Colis en retard sur la promesse du transporteur'}
       - alert: ServiceUnavailable
         expr: up == 0
         for: 1m

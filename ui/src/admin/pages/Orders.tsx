@@ -28,6 +28,7 @@ import {
 } from "../components";
 import type { Order } from "../../types";
 import { isStockRejection } from "../../shared/orderStatus";
+import { OrderTracking } from "../../features/logistics/OrderTracking";
 export function Lifecycle({ o }: { o: Order }) {
   const confirmed = ["PAID", "SHIPPED", "DELIVERED"].includes(o.status);
   const step = o.saga?.step;
@@ -151,6 +152,15 @@ function OrderInspector({ id }: { id: number }) {
             )}
           </div>
           <Lifecycle o={o} />
+          <div className="drawer-section">
+            <h3>Livraison</h3>
+            <OrderTracking
+              orderId={String(id)}
+              paid={["PAID", "SHIPPED", "DELIVERED", "REFUNDED"].includes(
+                o.status,
+              )}
+            />
+          </div>
           <div className="drawer-section">
             <h3>Articles achetés</h3>
             {o.items.map((l) => (
