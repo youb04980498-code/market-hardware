@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 282" width="720" height="282" role="img" aria-labelledby="t">
+<title id="t">Commandes réservées en parallèle (commandes par seconde)  : Avant / Après</title>
+<style>.s{fill:#fcfcfb}.p{fill:#0b0b0b}.m{fill:#52514e}.g{stroke:#d9d8d3}.b{fill:#eb6834}.a{fill:#2a78d6}text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}@media (prefers-color-scheme:dark){.s{fill:#1a1a19}.p{fill:#f0efec}.m{fill:#c3c2b7}.g{stroke:#383835}.b{fill:#d95926}.a{fill:#3987e5}}</style>
+<rect class="s" width="720" height="282" rx="8"/>
+<text class="p" x="20" y="30" font-size="16" font-weight="600">Commandes réservées en parallèle</text>
+<text class="m" x="20" y="50" font-size="12">commandes par seconde · plus haut = mieux</text>
+<rect class="b" x="390" y="40" width="12" height="12" rx="2"/><text class="m" x="408" y="50" font-size="12">Avant</text>
+<rect class="a" x="550" y="40" width="12" height="12" rx="2"/><text class="m" x="568" y="50" font-size="12">Après</text>
+<line class="g" x1="230" x2="230" y1="70" y2="260" stroke-width="1"/>
+<text class="p" x="218" y="99" font-size="13" text-anchor="end">1 client</text>
+<path class="b" d="M230,78 h41.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-41.0 z"><title>1 client, Avant : 29,5 commandes par seconde</title></path>
+<text class="m" x="281.0" y="91" font-size="12">29,5</text>
+<path class="a" d="M230,98 h53.5 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-53.5 z"><title>1 client, Après : 37,7 commandes par seconde</title></path>
+<text class="m" x="293.5" y="111" font-size="12">37,7</text>
+<text class="p" x="218" y="157" font-size="13" text-anchor="end">10 clients</text>
+<path class="b" d="M230,136 h42.4 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-42.4 z"><title>10 clients, Avant : 30,4 commandes par seconde</title></path>
+<text class="m" x="282.4" y="149" font-size="12">30,4</text>
+<path class="a" d="M230,156 h248.8 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-248.8 z"><title>10 clients, Après : 165,8 commandes par seconde</title></path>
+<text class="m" x="488.8" y="169" font-size="12">165,8</text>
+<text class="p" x="218" y="215" font-size="13" text-anchor="end">50 clients</text>
+<path class="b" d="M230,194 h38.7 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-38.7 z"><title>50 clients, Avant : 28 commandes par seconde</title></path>
+<text class="m" x="278.7" y="207" font-size="12">28</text>
+<path class="a" d="M230,214 h376.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-376.0 z"><title>50 clients, Après : 249,2 commandes par seconde</title></path>
+<text class="m" x="616.0" y="227" font-size="12">249,2</text>
+</svg>

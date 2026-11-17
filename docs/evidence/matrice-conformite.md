@@ -1,0 +1,55 @@
+# Matrice de conformité : Black Friday et logistique
+
+Point au 17/11/2026, branche `feature/black-friday-logistique` (étapes 1 à 10).
+Sources : [sujet EFREI](../EFREI-assignment.md), [cahier des charges V3](../MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), [matrice de la phase 8](../archive/phase8-compliance-matrix.md).
+
+Cette matrice complète celle de la phase 8 sans la remplacer.
+- La partie A ne reprend que les exigences du sujet que la branche fait progresser.
+- Les autres exigences sont inchangées depuis la phase 8, et ses preuves restent la référence : sauvegardes et restaurations, lakehouse en 4 zones, catalogue de données, circuit breaker, traces, checkpoint Spark, etc.
+
+Statuts :
+- **Fait** : implémenté, avec un test négatif par règle et une mesure ;
+- **Partiel** : la limite est écrite ;
+- **Reporté** : la décision est écrite dans l'ADR cité.
+
+Chiffres avant/après et graphiques : [RAPPORT.md](RAPPORT.md).
+
+## A. Exigences du sujet EFREI que la branche fait progresser
+
+| Exigence (volet) | Phase 8 | Maintenant | Preuve |
+|---|---|---|---|
+| Index : une requête avant et après avec `EXPLAIN` (1) | Fait, une table de session | **Fait**, au volume (200 000 commandes, 279 378 colis) | plans dans `etape2-triggers/*.json`, `etape5-logistique/benchmark-*.json`, `etape7-logistique/indicator-queries.json` ; [RAPPORT.md](RAPPORT.md) |
+| Découper les très grosses tables, par exemple les commandes par date (1) | Partiel : stratégie écrite, rien de partitionné | **Fait, décidé sur mesure** : `monitoring.application_logs` partitionnée par jour (purge 7 fois plus rapide, 270 fois moins de WAL) ; `orders` et `shipment_events` gardées entières, car la recherche par numéro serait 12 fois plus lente | migration 021, [ADR 0018](../ADR/0018-partitionnement-et-retours.md), `scripts/benchmark-partitioning.py`, `etape9-partitionnement-retours/partitioning.json` |
+| Contrôles des quantités et des montants, transaction complète (1) | Fait | **Étendu** : triggers de codes promo, de stock, de colis et de retours, avec un test négatif par règle | `tests/integration/test_trigger_rules.py`, `test_promo_rules.py`, `test_stock_api.py`, `test_logistics_rules.py`, `test_return_rules.py` |
+| Un schéma et un rôle par service (1) | Fait | **Inchangé** : toujours 4 schémas métier et `monitoring` ; les retours vivent dans `inventory`, et les remboursements passent par l'API du paiement | `test_phase2.py` (inventaire des schémas), [ADR 0018](../ADR/0018-partitionnement-et-retours.md) |
+| Gateway : limiter le nombre d'appels (3) | Partiel : limiteur configuré, saturation non mesurée | **Fait** : charge mesurée au niveau nominal et en rafale ; file d'attente du checkout (`429 CHECKOUT_QUEUE`, `Retry-After`). La limite par utilisateur est **reportée** | `etape6-charge/`, [ADR 0015](../ADR/0015-tenue-de-charge-black-friday.md) |
+| Saga et idempotence (3) | Fait | **Étendu** : remboursement d'un retour idempotent (clé `return:<id>`), jamais payé deux fois ; 500 acheteurs pour 10 unités donnent exactement 10 commandes | `test_returns_api.py`, `etape4-stock/README.md` |
+| Observabilité, tableau de bord Grafana (3) | Fait | **Étendu** : métriques et tableau de bord « Logistique », deux règles d'alerte. Le panneau « coût des triggers » est **reporté** | [ADR 0016](../ADR/0016-tableaux-de-bord-logistiques.md) |
+| Flux de clics dans Kafka (4) | Non : seules les commandes étaient émises | **Fait** : contrat `market.clickstream.v1`, endpoint d'ingestion, générateur | [ADR 0017](../ADR/0017-clics-et-paniers-abandonnes.md), `test_clickstream.py`, `etape8-clics/` |
+| Cas d'usage temps réel : panier abandonné (4) | Reporté (aucun événement de panier) | **Fait** : fenêtre de session Spark de 30 minutes, alerte `CART_ABANDONED` et taux d'abandon dans l'admin, événements bruts en Delta dans la zone raw | `etape8-clics/README.md`, `tests/unit/test_clickstream_sessions.py` |
+| Démonstration d'un cas temps réel devant le jury (4) | Fait (pics de commandes, pannes) | **Étendu** : démo scriptée de bout en bout (commande, livraison, alerte de retard, retour) | `scripts/demo-jury.ps1`, [GUIDE-SOUTENANCE.md](GUIDE-SOUTENANCE.md), `tests/integration/test_demo_jury.py` |
+| Absorber les pics (soldes, Black Friday) sans dégradation (contexte) | Non mesuré | **Fait jusqu'à la rafale** : 99,9 % de succès au niveau nominal, 98,1 % en rafale. Le niveau stress (245 req/s) dépasse la machine de test : **partiel** | `etape6-charge/README.md` |
+| Tests lancés à chaque commit (tout le projet) | Partiel : contrôles locaux, CI distante non vérifiée | **Inchangé** : les contrôles de la CI sont passés en local avant chaque commit d'étape | historique des commits « Étape N » |
+
+## B. Plan de la branche (cahier des charges V3, Black Friday et logistique)
+
+| Étape | Exigence | Statut | Preuve |
+|---|---|---|---|
+| 1 | Jeu de données au volume, déterministe (1 953 produits, 25 000 clients, 200 000 commandes, scénario Black Friday) ; démo V3 intacte | **Fait** | [volume-data.md](../volume-data.md), `tests/unit/test_volume_dataset.py`, `data/seeds/volume.py verify` |
+| 2 | Coût des triggers mesuré et réduit | **Fait** : factures 266,9 fois plus rapides, réservations 4,8 fois plus rapides à 50 clients | [ADR 0011](../ADR/0011-optimisation-des-triggers.md), `etape2-triggers/report.md` |
+| 3 | Codes promo : limite globale, une utilisation par client, rendue en cas d'échec | **Fait** : 5 000 tentatives sur une limite de 1 000 donnent exactement 1 000 commandes | [ADR 0012](../ADR/0012-codes-promo.md), `etape3-promo/`, `test_promo_rules.py`, `test_promo_api.py` |
+| 4 | Stock sous forte affluence, jamais de stock négatif | **Fait** : 8,9 fois plus de commandes par seconde à 50 clients ; 500 acheteurs pour 10 unités donnent 10 commandes | [ADR 0013](../ADR/0013-stock-forte-affluence.md), `etape4-stock/` |
+| 5 | Logistique du paiement à la livraison (colis, préparation, transporteur simulé, suivi) | **Fait** | [ADR 0014](../ADR/0014-logistique-jusqu-a-la-livraison.md), `etape5-logistique/`, `test_logistics_rules.py`, `test_logistics_api.py` |
+| 5b | Frais de port | **Non commencé** | aucune |
+| 6 | Tenue de charge : cache Redis du catalogue, pool de connexions, processus multiples, file d'attente, mode Black Friday | **Fait** ; PgBouncer et répliques Docker écartés sur mesure ; limite par utilisateur **reportée** | [ADR 0015](../ADR/0015-tenue-de-charge-black-friday.md), `etape6-charge/` |
+| 7 | Tableaux de bord et alertes logistiques (« payée non expédiée », « livraison en retard »), suivi client | **Fait** ; panneau Grafana du coût des triggers **reporté** | [ADR 0016](../ADR/0016-tableaux-de-bord-logistiques.md), `etape7-logistique/` |
+| 8 | Flux de clics et paniers abandonnés | **Fait** | [ADR 0017](../ADR/0017-clics-et-paniers-abandonnes.md), `etape8-clics/` |
+| 9 | Partitionnement mesuré ; retours produits (demande, réception, remise en stock, remboursement) | **Fait** : partitionnement limité aux journaux techniques, décision justifiée par mesure | [ADR 0018](../ADR/0018-partitionnement-et-retours.md), `etape9-partitionnement-retours/` |
+| 10 | Rapport avant/après avec graphiques, matrice, script de démo | **Fait** | [RAPPORT.md](RAPPORT.md), cette matrice, [GUIDE-SOUTENANCE.md](GUIDE-SOUTENANCE.md) |
+
+## Limites assumées
+
+- **Mesures sur une seule machine** (Docker Desktop sous Windows) : le niveau stress du scénario dépasse la capacité du générateur de charge lui-même.
+- **Démo et tests** : un seul ajustement direct en base remplace le passage du temps. Le colis est sorti du calendrier du transporteur simulé, puis sa promesse de livraison est datée d'une heure plus tôt. Tout le reste passe par l'API publique et les règles en base.
+- **Verrou de product-sync** : un test de la phase 4 peut échouer quand le worker vient de redémarrer (bail de 5 minutes). Relancé seul, il passe. C'est à traiter avec le propriétaire du dépôt.
+- **Healthcheck du catalogue** : il ne fait pas de vraie requête GraphQL, et n'a donc pas détecté la panne des métriques après un redémarrage (corrigée à l'étape 9).

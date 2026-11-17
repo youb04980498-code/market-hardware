@@ -1,5 +1,7 @@
 # Phase 8 EFREI compliance matrix
 
+> Complétée par la [matrice de conformité Black Friday et logistique](../evidence/matrice-conformite.md) (étapes 1 à 10), qui reprend les exigences que la branche fait progresser.
+
 > Historical phase record. Results describe the recorded execution, not current readiness. Use [the documentation map](../README.md) for current setup and validation entry points.
 
 Audit date: 2026-10-24. Sources: [EFREI assignment](../EFREI-assignment.md), [V3 specification](../MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), Phase8 request. Historical Phase6 reports are not current verification. Four business schemas, existing financial semantics, live volumes, source fixtures, Kafka offsets and original Spark checkpoints are preserved. Initial grouped audit found monitoring self-scrape, no provisioned dashboards/tracing, no durable alerts and no stateful order-spike query; these were implemented additively.

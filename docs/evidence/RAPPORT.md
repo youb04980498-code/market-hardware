@@ -1,0 +1,104 @@
+# Rapport avant/après : Black Friday et logistique
+
+Généré par `python scripts/build-evidence-report.py` à partir des mesures enregistrées dans `docs/evidence/` ; ne pas modifier à la main.
+Toutes les mesures ont été prises sur la base de mesure `market_volume` (200 000 commandes, 279 378 colis) ou à travers la passerelle réelle.
+Matrice de conformité : [matrice-conformite.md](matrice-conformite.md). Démonstration : [GUIDE-SOUTENANCE.md](GUIDE-SOUTENANCE.md).
+Dans les graphiques, la barre orange est la mesure avant, la barre bleue la mesure après ; le chiffre est écrit au bout de chaque barre.
+
+## Étape 2 : coût des triggers ([ADR 0011](../ADR/0011-optimisation-des-triggers.md), [détail](etape2-triggers/report.md))
+
+**Problème.** Le contrôle des factures relisait toute la table à chaque insertion, et la réservation de stock verrouillait l'entrepôt entier.
+
+| Mesure | Avant | Après | Gain |
+|---|---|---|---|
+| Factures chargées | 56 760 / 189 588 en 2 093,5 s (abandon) | 189 588 / 189 588 en 26,2 s | × 266,9 en débit |
+| Réservations, 50 clients | 81,3 cycles/s | 389,4 cycles/s | × 4,8 |
+
+![Réservations de stock concurrentes](rapport/etape2-reservations.svg)
+
+Plan clé : le contrôle d'une facture, global avant, ciblé après.
+
+```text
+Result  (cost=0.87..0.88 rows=1 width=1) (actual time=37.167..37.169 rows=1 loops=1)
+->  Index Scan using invoices_payment_id_key on invoices i  (cost=0.29..2461.69 rows=56760 width=24) (actual time=0.011..8.444 rows=56760 loops=1)
+->  Index Scan using payments_pkey on payments p  (cost=0.42..8778.57 rows=202810 width=33) (actual time=0.010..10.653 rows=60997 loops=1)
+```
+```text
+Result  (cost=17.37..17.38 rows=1 width=1) (actual time=0.280..0.284 rows=1 loops=1)
+->  Result  (cost=0.47..0.48 rows=1 width=8) (actual time=0.076..0.077 rows=1 loops=1)
+->  Index Only Scan using invoices_payment_id_key on invoices  (cost=0.42..8678.21 rows=189588 width=8) (actual time=0.072..0.072 rows=1 loops=1)
+```
+
+## Étape 4 : stock sous forte affluence ([ADR 0013](../ADR/0013-stock-forte-affluence.md), [détail](etape4-stock/README.md))
+
+**Problème.** Un verrou par entrepôt sérialisait toutes les commandes, même sur des produits différents.
+
+| Mesure | Avant | Après |
+|---|---|---|
+| 50 clients : commandes/s | 28 | **249,2** (× 8,9) |
+| 50 clients : p95 | 2 438 ms | **342 ms** |
+| 500 acheteurs pour 10 unités | 10 réservées, stock final 0 | **10 réservées, stock final 0** |
+
+![Commandes réservées en parallèle](rapport/etape4-checkout.svg)
+
+## Étape 6 : tenue de charge Black Friday ([ADR 0015](../ADR/0015-tenue-de-charge-black-friday.md), [détail](etape6-charge/README.md))
+
+**Problème.** Au niveau nominal du scénario, le catalogue saturait (`503 CATALOGUE_UNAVAILABLE`) et la médiane dépassait 5 s.
+Avant : sans les correctifs (nominal : avant 6a ; rafale : avant 6b, avec 6a). Solutions : pool de connexions et cache des jetons (6a), cache Redis et workers multiples du catalogue, file d'attente du checkout (6b).
+
+| Niveau | Avant | Après |
+|---|---|---|
+| Nominal (27 req/s) | 21,7 req/s, 85,9 %, p50 5 603 ms | **27,6 req/s, 99,9 %, p50 51 ms** |
+| Rafale (49 req/s) | 9,3 req/s, 24 %, p50 15 020 ms | **46,9 req/s, 98,1 %, p50 79 ms** |
+
+![Black Friday : requêtes réussies](rapport/etape6-charge.svg)
+
+Le niveau stress (245 req/s) dépasse la machine de test : le générateur lui-même plafonne (voir le détail).
+
+## Étape 7 : tableaux de bord logistiques ([ADR 0016](../ADR/0016-tableaux-de-bord-logistiques.md), [détail](etape7-logistique/README.md))
+
+**Problème.** Les indicateurs parcouraient les 279 378 colis à chaque affichage.
+Migration 020 : index couvrants par date d'expédition, de livraison et de retour.
+
+![Tableau de bord logistique](rapport/etape7-indicateurs.svg)
+
+Plan clé, indicateurs d'une journée : parcours séquentiel avant, index seul après.
+
+```text
+->  Parallel Seq Scan on shipments  (cost=1.06..7114.19 rows=342 width=24) (actual time=5.455..10.266 rows=530 loops=3)
+```
+```text
+->  Index Only Scan using shipments_shipped_at_idx on shipments  (cost=1.48..48.31 rows=821 width=24) (actual time=0.047..0.433 rows=1591 loops=1)
+```
+
+## Étape 9 : partitionnement mesuré ([ADR 0018](../ADR/0018-partitionnement-et-retours.md), [détail](etape9-partitionnement-retours/README.md))
+
+**Problème.** Le plan prévoyait de partitionner `orders`, `payments` et `shipment_events`. Chaque candidat a été mesuré d'abord, en copie normale contre copie partitionnée.
+Décision : seuls les journaux techniques sont partitionnés ; partitionner `orders` aurait ralenti la requête la plus fréquente.
+
+![Partitionner orders ? Recherche par numéro](rapport/etape9-recherche.svg)
+
+```text
+Index Scan using orders_plain_pkey on orders_plain  (cost=0.42..2.64 rows=1 width=102) (actual time=0.054..0.057 rows=1 loops=1)
+```
+```text
+Append  (cost=0.00..30.52 rows=96 width=145) (actual time=0.230..0.329 rows=1 loops=1)
+->  Seq Scan on orders_p202001 orders_part_1  (cost=0.00..0.00 rows=1 width=152) (actual time=0.008..0.008 rows=0 loops=1)
+->  Seq Scan on orders_p202002 orders_part_2  (cost=0.00..0.00 rows=1 width=152) (actual time=0.001..0.001 rows=0 loops=1)
+```
+
+![Purge des journaux techniques (7 jours gardés)](rapport/etape9-purge.svg)
+
+![Journal écrit par la purge (WAL)](rapport/etape9-wal.svg)
+
+## Règles métier sous concurrence (preuves sans « avant »)
+
+Ces étapes ajoutent des règles ; la preuve est qu'elles tiennent sous charge, et qu'un test négatif couvre chacune.
+
+| Étape | Preuve | Résultat |
+|---|---|---|
+| 3, codes promo ([ADR 0012](../ADR/0012-codes-promo.md), [détail](etape3-promo/README.md)) | 5 000 commandes, 50 en parallèle, sur un code limité à 1 000 | **1 000 acceptées**, 4 000 refusées, 0 autre erreur ; compteur final 1 000 |
+| 4, dernières unités ([détail](etape4-stock/README.md)) | 500 acheteurs pour 10 unités | **10 réservées**, 490 refusées, stock final 0 |
+| 5, logistique ([ADR 0014](../ADR/0014-logistique-jusqu-a-la-livraison.md), [détail](etape5-logistique/README.md)) | machine à états du colis en base | une transition illégale par test, refusée ; 2 950 646 lignes d'historique importées |
+| 8, clics ([ADR 0017](../ADR/0017-clics-et-paniers-abandonnes.md), [détail](etape8-clics/README.md)) | réception des événements de navigation | 966 événements/s, 0 perdu ; paniers abandonnés détectés par Spark |
+| 9, retours ([ADR 0018](../ADR/0018-partitionnement-et-retours.md)) | 15 tests négatifs, parcours réel | jamais plus que livré, jamais remboursé deux fois |
