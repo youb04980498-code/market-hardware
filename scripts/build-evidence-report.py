@@ -65,7 +65,7 @@ def bar_chart(name, title, unit, rows, digits=1, better='higher', legend=('Avant
             out.append(f'<text class="m" x="{left + w + 6:.1f}" y="{by + 13}" font-size="12">{fr(value, digits)}</text>')
     out.append('</svg>')
     CHARTS.mkdir(exist_ok=True)
-    (CHARTS / f'{name}.svg').write_text('\n'.join(out) + '\n', encoding='utf-8')
+    (CHARTS / f'{name}.svg').write_text('\n'.join(out) + '\n', encoding='utf-8', newline='\n')
     return f'![{title}](rapport/{name}.svg)'
 
 
