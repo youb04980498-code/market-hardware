@@ -73,7 +73,12 @@ services:
   # Application (Apache + PHP). Runs migrations on start unless told not to.
   # ---------------------------------------------------------------------------
   unopim:
-    image: webkul/unopim@sha256:733a1ac27259acd59a9542eefbde1417edfc1920458b52dcc7fa1fd09f03ca50
+    image: market-hardware/unopim:dam-3.1.1
+    # Pinned upstream image plus the DAM module (see Dockerfile).
+    build:
+      context: .
+      args:
+        BASE_IMAGE: webkul/unopim@sha256:733a1ac27259acd59a9542eefbde1417edfc1920458b52dcc7fa1fd09f03ca50
     ports:
       - "127.0.0.1:${APP_PORT:-8000}:80"
     volumes:
@@ -95,7 +100,12 @@ services:
   # Queue worker
   # ---------------------------------------------------------------------------
   unopim-queue:
-    image: webkul/unopim-queue@sha256:a3a66b4bd8ef015683bcfbfea7cdddf66536d7b1148e522af0c5a75f6d61144f
+    image: market-hardware/unopim-queue:dam-3.1.1
+    # Pinned upstream image plus the DAM module (see Dockerfile).
+    build:
+      context: .
+      args:
+        BASE_IMAGE: webkul/unopim-queue@sha256:a3a66b4bd8ef015683bcfbfea7cdddf66536d7b1148e522af0c5a75f6d61144f
     volumes:
       - unopim-storage:/var/www/html/storage
     restart: unless-stopped
@@ -112,7 +122,12 @@ services:
   # Scheduler (replaces cron)
   # ---------------------------------------------------------------------------
   unopim-scheduler:
-    image: webkul/unopim-queue@sha256:a3a66b4bd8ef015683bcfbfea7cdddf66536d7b1148e522af0c5a75f6d61144f
+    image: market-hardware/unopim-queue:dam-3.1.1
+    # Pinned upstream image plus the DAM module (see Dockerfile).
+    build:
+      context: .
+      args:
+        BASE_IMAGE: webkul/unopim-queue@sha256:a3a66b4bd8ef015683bcfbfea7cdddf66536d7b1148e522af0c5a75f6d61144f
     entrypoint: ["/var/www/html/dockerfiles/scheduler-entrypoint.sh"]
     volumes:
       - unopim-storage:/var/www/html/storage
