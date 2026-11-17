@@ -51,8 +51,9 @@ def customer(connection):
 
 def buy(connection, buyer, product_id, quantity, status='PENDING', created=None):
     oid = unique()
-    connection.execute("""INSERT INTO orders.orders(order_id,customer_id,status,total_cents,created_at)
-        VALUES(%s,%s,'PENDING',%s,%s)""", (oid, buyer, 100 * quantity, created or NOW))
+    shipping = connection.execute('SELECT orders.shipping_fee(%s, %s) AS fee', (created or NOW, 100 * quantity)).fetchone()['fee']
+    connection.execute("""INSERT INTO orders.orders(order_id,customer_id,status,total_cents,shipping_cents,created_at)
+        VALUES(%s,%s,'PENDING',%s,%s,%s)""", (oid, buyer, 100 * quantity + shipping, shipping, created or NOW))
     connection.execute('INSERT INTO orders.order_items(order_id,product_id,quantity,unit_price_cents) VALUES(%s,%s,%s,100)',
                        (oid, product_id, quantity))
     if status != 'PENDING':

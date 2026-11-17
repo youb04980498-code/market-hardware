@@ -57,11 +57,17 @@ def customer(connection):
     return cid
 
 
-def order(connection, customer_id, lines=((1, 10000),), discount=0):
+def shipping_due(connection, net, at=None):
+    """Shipping fee of the rate in force (migration 023): orders written here pay it like a real checkout."""
+    return connection.execute('SELECT orders.shipping_fee(coalesce(%s, now()), %s) AS fee', (at, net)).fetchone()['fee']
+
+
+def order(connection, customer_id, lines=((1, 10000),), discount=0, shipping=None):
     oid = unique()
     subtotal = sum(q * p for q, p in lines)
-    connection.execute("""INSERT INTO orders.orders(order_id,customer_id,status,total_cents,discount_cents)
-        VALUES(%s,%s,'PENDING',%s,%s)""", (oid, customer_id, subtotal - discount, discount))
+    shipping = shipping_due(connection, subtotal - discount) if shipping is None else shipping
+    connection.execute("""INSERT INTO orders.orders(order_id,customer_id,status,total_cents,discount_cents,shipping_cents)
+        VALUES(%s,%s,'PENDING',%s,%s,%s)""", (oid, customer_id, subtotal - discount + shipping, discount, shipping))
     for index, (quantity, price) in enumerate(lines):
         connection.execute('INSERT INTO orders.order_items(order_id,product_id,quantity,unit_price_cents) VALUES(%s,%s,%s,%s)',
                            (oid, 1000 + index, quantity, price))
@@ -98,7 +104,7 @@ def test_valid_redemption_consumes_one_use_and_keeps_totals(connection):
     check_now(connection)
     assert used(connection, cid) == 1
     total = connection.execute('SELECT total_cents FROM orders.orders WHERE order_id=%s', (oid,)).fetchone()['total_cents']
-    assert total == 9000
+    assert total == 9000 + 590  # 100 EUR - 10 %, below the free-delivery threshold: standard fee (step 5b)
 
 
 def test_failed_cancelled_or_refunded_order_gives_the_use_back(connection):

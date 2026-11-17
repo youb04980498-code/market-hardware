@@ -10,6 +10,7 @@ from orders_service.schemas.order import Checkout, PromoCode
 from orders_service.services import checkout, promotions
 
 NOW = datetime(2026, 11, 27, 12, tzinfo=UTC)
+RATE = {'fee_cents': 590, 'free_from_cents': 10000}
 
 
 def promo(kind='PERCENT', value=10, **extra):
@@ -78,7 +79,9 @@ def test_checkout_accepts_only_a_code_never_a_discount():
 def test_total_is_subtotal_minus_server_discount(monkeypatch):
     monkeypatch.setattr(checkout.pricing, 'snapshot', lambda body: {'items': [line(1, 10000, 2)], 'total_cents': 20000,
                                                                      'currency': 'EUR'})
-    monkeypatch.setattr(promotions, 'quote', lambda code, snapshot, user: {'code': 'BF2026', 'code_id': 1, 'discount_cents': 2000})
+    monkeypatch.setattr(promotions, 'quote', lambda code, snapshot, user: {'code': 'BF2026', 'code_id': 1, 'kind': 'PERCENT',
+                                                                            'discount_cents': 2000})
+    monkeypatch.setattr(checkout.shipping, 'current_rate', lambda: RATE)
     result = checkout.priced(Checkout(items=[{'product_id': 1, 'quantity': 2}], promo_code='BF2026'), {'user_id': 1})
     assert (result['subtotal_cents'], result['discount_cents'], result['total_cents']) == (20000, 2000, 18000)
 

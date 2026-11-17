@@ -32,12 +32,12 @@ class PromoTargets(BaseModel):
 
 
 class PromoCode(BaseModel):
-    """Staff-defined promotion. Percent values are 1-100; amounts are in cents."""
+    """Staff-defined promotion. Percent values are 1-100; amounts are in cents; FREE_SHIPPING has value 0."""
     model_config = ConfigDict(extra='forbid')
     code: str = Field(pattern=PROMO_PATTERN)
     description: str = Field(default='', max_length=200)
-    kind: Literal['PERCENT', 'AMOUNT']
-    value: int = Field(gt=0, le=100_000_000, strict=True)
+    kind: Literal['PERCENT', 'AMOUNT', 'FREE_SHIPPING']
+    value: int = Field(default=0, ge=0, le=100_000_000, strict=True)
     starts_at: datetime
     ends_at: datetime
     min_subtotal_cents: int = Field(default=0, ge=0, le=100_000_000, strict=True)

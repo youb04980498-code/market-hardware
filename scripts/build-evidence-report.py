@@ -129,6 +129,23 @@ def step4():
 """
 
 
+def step5b():
+    b, a = load('etape5b-frais-de-port/before.json'), load('etape5b-frais-de-port/after.json')
+    chart = bar_chart('etape5b-commande', "Insertion d'une commande avec ses contrôles", 'millisecondes par commande',
+                      [('Médiane', b['order_ms_p50'], a['order_ms_p50']), ('95e centile', b['order_ms_p95'], a['order_ms_p95'])],
+                      better='lower')
+    check = a['functions']['check_order_shipping']
+    return f"""## Étape 5b : frais de port ([ADR 0019](../ADR/0019-frais-de-port.md), [détail](etape5b-frais-de-port/README.md))
+
+**Problème.** Ajouter des frais de port (5,90 €, offerts dès 100 €), contrôlés en base, sans ralentir la commande.
+Le total d'une commande devient lignes − remise + frais de port, et les frais de port suivent un tarif daté.
+
+{chart}
+
+Le nouveau contrôle coûte {fr(check['total_ms'] / check['calls'], 2)} ms par commande ; l'écart global est dans le bruit de la machine.
+"""
+
+
 def step6():
     pairs = [('Nominal (27 req/s)', 'load-6a-A1-nominal.json', 'load-6b-final-nominal.json'),
              ('Rafale (49 req/s)', 'load-cat-A1-burst.json', 'load-cat-B1-burst.json')]
@@ -222,7 +239,7 @@ Ces étapes ajoutent des règles ; la preuve est qu'elles tiennent sous charge, 
 
 
 def main():
-    sections = [step2(), step4(), step6(), step7(), step9(), correctness()]
+    sections = [step2(), step4(), step5b(), step6(), step7(), step9(), correctness()]
     head = """# Rapport avant/après : Black Friday et logistique
 
 Généré par `python scripts/build-evidence-report.py` à partir des mesures enregistrées dans `docs/evidence/` ; ne pas modifier à la main.

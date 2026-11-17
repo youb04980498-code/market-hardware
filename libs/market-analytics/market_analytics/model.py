@@ -2,7 +2,7 @@
 from datetime import UTC, datetime
 
 SCHEMAS = {
-    'orders': 'order_id long,customer_key string,status string,total_cents long,currency string,created_at string,updated_at string,discount_cents long',
+    'orders': 'order_id long,customer_key string,status string,total_cents long,currency string,created_at string,updated_at string,discount_cents long,shipping_cents long',
     'order_lines': 'order_item_id long,order_id long,product_id long,quantity long,unit_price_cents long,product_name string,warehouse_id long,publication_version long',
     'customers': 'customer_key string,created_at string',
     'payments': 'payment_id long,order_id long,amount_cents long,status string,currency string,created_at string',
@@ -61,7 +61,8 @@ def build_gold(spark):
     spark.sql('''SELECT *,sum(line_cents) OVER(PARTITION BY order_id ORDER BY product_id,order_item_id
         ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cumulative_cents
         FROM sold_lines''').createOrReplaceTempView('allocated_lines')
-    # Source validation guarantees a capture equals its frozen order total = subtotal - promotion discount.
+    # Source validation guarantees a capture equals its frozen order total = subtotal - promotion discount
+    # + shipping fee. Like the discount, the shipping fee is spread over the lines (product revenue = amount paid).
     # The paid total is first spread over the lines in proportion to their value, then refunds are spread
     # over that paid amount. Differences of cumulative integer proportions conserve every cent and bound
     # each refund by its line's paid value. Without a discount (total = subtotal) the paid value is the line value.

@@ -8,17 +8,18 @@ from ..core.config import stock_precheck_enabled, testing_enabled
 from ..core.database import transaction
 from ..exceptions.errors import fail, testing_disabled
 from ..repositories import checkout, orders, promos, sagas
-from . import limits, pricing, promotions, saga
+from . import limits, pricing, promotions, saga, shipping
 from .read_model import read_order
 
 
 def priced(body, user):
-    """Price snapshot plus the server-calculated promotion: total = subtotal - discount."""
+    """Price snapshot, server-calculated promotion and shipping fee: total = subtotal - discount + shipping."""
     result = pricing.snapshot(body)
     promo = promotions.quote(body.promo_code, result, user) if body.promo_code else None
     discount = promo['discount_cents'] if promo else 0
-    return {**result, 'subtotal_cents': result['total_cents'], 'discount_cents': discount,
-            'total_cents': result['total_cents'] - discount, 'promo': promo}
+    fees = shipping.apply(result['total_cents'], discount, promo)
+    return {**result, 'subtotal_cents': result['total_cents'], 'discount_cents': discount, **fees,
+            'total_cents': result['total_cents'] - discount + fees['shipping_cents'], 'promo': promo}
 
 
 def validate_cart(body, user):
@@ -67,6 +68,7 @@ def create(body, idempotency_key, user):
         oid = record(body, idempotency_key, user, request_hash, snapshot)
     except (psycopg.errors.UniqueViolation, psycopg.errors.CheckViolation) as exc:
         limits.database_refusal(exc)
+        shipping.database_refusal(exc)
         promotions.database_refusal(exc)
     result = read_order(oid, user, True)
     if not result['saga']['fault'] or not result['saga']['fault'].startswith('crash_'):
@@ -97,7 +99,7 @@ def record(body, idempotency_key, user, request_hash, snapshot):
         else:
             customer_id = orders.upsert_customer(conn, user)
             oid = orders.insert_pending(conn, customer_id, user['user_id'], idempotency_key, snapshot['total_cents'],
-                                        snapshot['currency'], snapshot['discount_cents'])
+                                        snapshot['currency'], snapshot['discount_cents'], snapshot['shipping_cents'])
             for line in snapshot['items']:
                 orders.insert_item(conn, oid, line)
             if snapshot['promo']:

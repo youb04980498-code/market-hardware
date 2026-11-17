@@ -41,6 +41,15 @@ Result  (cost=17.37..17.38 rows=1 width=1) (actual time=0.280..0.284 rows=1 loop
 
 ![Commandes réservées en parallèle](rapport/etape4-checkout.svg)
 
+## Étape 5b : frais de port ([ADR 0019](../ADR/0019-frais-de-port.md), [détail](etape5b-frais-de-port/README.md))
+
+**Problème.** Ajouter des frais de port (5,90 €, offerts dès 100 €), contrôlés en base, sans ralentir la commande.
+Le total d'une commande devient lignes − remise + frais de port, et les frais de port suivent un tarif daté.
+
+![Insertion d'une commande avec ses contrôles](rapport/etape5b-commande.svg)
+
+Le nouveau contrôle coûte 0,48 ms par commande ; l'écart global est dans le bruit de la machine.
+
 ## Étape 6 : tenue de charge Black Friday ([ADR 0015](../ADR/0015-tenue-de-charge-black-friday.md), [détail](etape6-charge/README.md))
 
 **Problème.** Au niveau nominal du scénario, le catalogue saturait (`503 CATALOGUE_UNAVAILABLE`) et la médiane dépassait 5 s.

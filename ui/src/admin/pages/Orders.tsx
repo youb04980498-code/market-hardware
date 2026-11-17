@@ -144,6 +144,14 @@ function OrderInspector({ id }: { id: number }) {
           <div className="fact-grid">
             <Fact label="Statut" value={<Badge value={o.status} />} />
             <Fact label="Total figé" value={money(o.total_cents)} />
+            {o.shipping_cents !== undefined && (
+              <Fact
+                label="Frais de port"
+                value={
+                  o.shipping_cents > 0 ? money(o.shipping_cents) : "Offerts"
+                }
+              />
+            )}
             {o.promo && (
               <Fact
                 label="Code promo"

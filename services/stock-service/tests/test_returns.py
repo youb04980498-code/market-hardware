@@ -24,6 +24,20 @@ def test_refund_is_the_paid_price_net_of_the_promotion_in_proportion():
     assert returns.refund_amount(full, {**CONTEXT, 'total_cents': 40000}) == 30000  # never more than the lines
 
 
+def test_shipping_fee_is_not_part_of_the_lines_refund():
+    with_fee = {**CONTEXT, 'total_cents': 27590, 'shipping_cents': 590}
+    full = [{'quantity': 2, 'unit_price_cents': 10000}, {'quantity': 1, 'unit_price_cents': 10000}]
+    assert returns.refund_amount([{'quantity': 1, 'unit_price_cents': 10000}], with_fee) == 9000
+    assert returns.refund_amount(full, with_fee) + returns.shipping_refund(with_fee, True) == 27590  # all that was paid
+
+
+def test_shipping_fee_comes_back_only_with_the_whole_order():
+    with_fee = {**CONTEXT, 'total_cents': 27590, 'shipping_cents': 590}
+    assert returns.shipping_refund(with_fee, False) == 0
+    assert returns.shipping_refund(with_fee, True) == 590
+    assert returns.shipping_refund(CONTEXT, True) == 0  # orders before the rate paid no fee
+
+
 def test_another_customer_cannot_return_the_order(monkeypatch):
     monkeypatch.setattr(returns.orders, 'order_context', lambda oid: CONTEXT)
     monkeypatch.setattr(returns, 'transaction', lambda *a: pytest.fail('no database access for a stranger'))
@@ -63,6 +77,7 @@ def test_a_payment_outage_keeps_the_return_received_and_records_why(monkeypatch)
     monkeypatch.setattr(returns, 'transaction', lambda *a: Conn())
     monkeypatch.setattr(returns.repo, 'by_id', lambda conn, rid: {'status': 'RECEIVED', 'order_id': 5})
     monkeypatch.setattr(returns.repo, 'lines', lambda conn, rid: [{'quantity': 1, 'unit_price_cents': 10000}])
+    monkeypatch.setattr(returns.repo, 'completes_order', lambda conn, oid, rid: False)
     monkeypatch.setattr(returns.orders, 'order_context', lambda oid: CONTEXT)
     monkeypatch.setattr(returns.payments, 'for_order', lambda oid: {'payment_id': 77})
 

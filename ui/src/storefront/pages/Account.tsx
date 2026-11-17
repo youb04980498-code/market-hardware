@@ -1,4 +1,5 @@
 import { Link, useParams } from "react-router-dom";
+import { shippingLabel } from "../../shared/shipping";
 import { useAuth } from "../../auth/session";
 import { orders, order, payment } from "../../api/market";
 import { request } from "../../api/client";
@@ -122,6 +123,7 @@ export function OrderDetail() {
             <p>
               Référence serveur #{o.order_id} · {money(o.total_cents)}
             </p>
+            {shippingLabel(o) && <p>{shippingLabel(o)}</p>}
             {o.promo && (
               <p>
                 Code {o.promo.code} : −{money(o.promo.discount_cents)}

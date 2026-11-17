@@ -49,6 +49,7 @@ export interface Order {
   status: string;
   total_cents: number;
   discount_cents?: number;
+  shipping_cents?: number;
   promo?: OrderPromo | null;
   currency: string;
   created_at: string;
@@ -93,6 +94,9 @@ export interface ValidatedCart {
   items: OrderLine[];
   subtotal_cents: number;
   discount_cents: number;
+  shipping_cents: number;
+  shipping_waived_cents: number;
+  free_shipping_from_cents: number | null;
   promo_code: string | null;
   total_cents: number;
   currency: string;

@@ -37,6 +37,10 @@ def discount_for(promo, targets, items, at):
     categories = {t['category'] for t in targets if t['category'] is not None}
     eligible = sum(line['quantity'] * line['unit_price_cents'] for line in items
                    if not targets or line['product_id'] in products or line.get('category') in categories)
+    if promo['kind'] == 'FREE_SHIPPING':  # no product discount; the shipping step checks a fee is due
+        if eligible <= 0:
+            fail(422, 'PROMO_NOT_APPLICABLE', 'Promotion code does not apply to this cart')
+        return 0
     if promo['kind'] == 'PERCENT':
         discount = eligible * promo['value'] // 100
     else:
@@ -54,7 +58,7 @@ def quote(code, snapshot, user):
         discount = discount_for(promo, targets, snapshot['items'], now())
         if promo['once_per_customer'] and promos.active_use(conn, promo['code_id'], user['user_id']):
             fail(409, 'PROMO_ALREADY_USED', 'Promotion code already used by this customer')
-    return {'code': promo['code'], 'code_id': promo['code_id'], 'discount_cents': discount}
+    return {'code': promo['code'], 'code_id': promo['code_id'], 'kind': promo['kind'], 'discount_cents': discount}
 
 
 def database_refusal(exc):
@@ -71,6 +75,8 @@ def create(body):
         fail(422, 'INVALID_PROMO_PERIOD', 'The end must follow the start')
     if body.kind == 'PERCENT' and body.value > 100:
         fail(422, 'INVALID_PROMO_VALUE', 'A percentage cannot exceed 100')
+    if (body.kind == 'FREE_SHIPPING') != (body.value == 0):
+        fail(422, 'INVALID_PROMO_VALUE', 'Free shipping has no value; other codes need a positive value')
     if body.starts_at.tzinfo is None or body.ends_at.tzinfo is None:
         fail(422, 'INVALID_PROMO_PERIOD', 'Dates require a timezone')
     with transaction() as conn:

@@ -1,0 +1,29 @@
+{
+  "label": "after",
+  "database": "market_volume",
+  "migration_023": true,
+  "started_at": "2026-11-17T09:10:40.435157+00:00",
+  "host": "Windows-11-10.0.26200-SP0",
+  "rounds": 2000,
+  "order_ms_p50": 11.959,
+  "order_ms_p95": 18.641,
+  "order_ms_mean": 12.458,
+  "functions": {
+    "check_order_shipping": {
+      "calls": 2000,
+      "total_ms": 963.4
+    },
+    "check_order_total": {
+      "calls": 8000,
+      "total_ms": 662.9
+    },
+    "guard_item_snapshot": {
+      "calls": 6000,
+      "total_ms": 608.5
+    },
+    "validate_line_snapshot": {
+      "calls": 6000,
+      "total_ms": 253.4
+    }
+  }
+}

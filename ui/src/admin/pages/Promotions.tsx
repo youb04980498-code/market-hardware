@@ -13,12 +13,13 @@ import {
   Badge,
 } from "../components";
 
+type PromoKind = "PERCENT" | "AMOUNT" | "FREE_SHIPPING";
 type PromoState = "ACTIVE" | "SCHEDULED" | "EXPIRED" | "EXHAUSTED" | "INACTIVE";
 export interface PromoCode {
   code_id: number;
   code: string;
   description: string;
-  kind: "PERCENT" | "AMOUNT";
+  kind: PromoKind;
   value: number;
   starts_at: string;
   ends_at: string;
@@ -41,12 +42,16 @@ const stateLabels: Record<PromoState, [string, string]> = {
   INACTIVE: ["Désactivé", "neutral"],
 };
 export const promoValue = (p: Pick<PromoCode, "kind" | "value">) =>
-  p.kind === "PERCENT" ? `−${p.value} %` : `−${money(p.value)}`;
+  p.kind === "PERCENT"
+    ? `−${p.value} %`
+    : p.kind === "FREE_SHIPPING"
+      ? "Livraison offerte"
+      : `−${money(p.value)}`;
 
 const empty = {
   code: "",
   description: "",
-  kind: "PERCENT" as "PERCENT" | "AMOUNT",
+  kind: "PERCENT" as PromoKind,
   value: "10",
   starts_at: "",
   ends_at: "",
@@ -78,9 +83,11 @@ export default function Promotions() {
     setMessage("");
     try {
       const value =
-        form.kind === "PERCENT"
-          ? Number(form.value)
-          : Math.round(Number(form.value) * 100);
+        form.kind === "FREE_SHIPPING"
+          ? 0
+          : form.kind === "PERCENT"
+            ? Number(form.value)
+            : Math.round(Number(form.value) * 100);
       const created = await request<PromoCode>("/api/orders/promo-codes", {
         method: "POST",
         body: JSON.stringify({
@@ -282,18 +289,17 @@ export default function Promotions() {
             Type
             <select
               value={form.kind}
-              onChange={(e) =>
-                set({ kind: e.target.value as "PERCENT" | "AMOUNT" })
-              }
+              onChange={(e) => set({ kind: e.target.value as PromoKind })}
             >
               <option value="PERCENT">Pourcentage</option>
               <option value="AMOUNT">Montant fixe (€)</option>
+              <option value="FREE_SHIPPING">Livraison offerte</option>
             </select>
           </label>
-          <label>
+          <label hidden={form.kind === "FREE_SHIPPING"}>
             Valeur {form.kind === "PERCENT" ? "(%)" : "(€)"}
             <input
-              required
+              required={form.kind !== "FREE_SHIPPING"}
               type="number"
               min={form.kind === "PERCENT" ? 1 : 0.01}
               max={form.kind === "PERCENT" ? 100 : undefined}

@@ -773,15 +773,17 @@
             "type": "string",
             "enum": [
               "PERCENT",
-              "AMOUNT"
+              "AMOUNT",
+              "FREE_SHIPPING"
             ],
             "title": "Kind"
           },
           "value": {
             "type": "integer",
             "maximum": 100000000.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Value"
+            "minimum": 0.0,
+            "title": "Value",
+            "default": 0
           },
           "starts_at": {
             "type": "string",
@@ -827,12 +829,11 @@
         "required": [
           "code",
           "kind",
-          "value",
           "starts_at",
           "ends_at"
         ],
         "title": "PromoCode",
-        "description": "Staff-defined promotion. Percent values are 1-100; amounts are in cents."
+        "description": "Staff-defined promotion. Percent values are 1-100; amounts are in cents; FREE_SHIPPING has value 0."
       },
       "PromoTargets": {
         "properties": {

@@ -60,5 +60,19 @@ def set_disposition(conn, return_id, product_id, disposition) -> int:
                         (disposition, return_id, product_id)).rowcount
 
 
+def completes_order(conn, order_id, return_id) -> bool:
+    """Every unit of every parcel of the order is delivered and covered by a non-rejected return, and no other
+    return refunded the shipping fee yet (the database re-checks it, migration 024)."""
+    row = conn.execute('''SELECT
+          (SELECT count(*) FILTER (WHERE status <> 'DELIVERED') FROM inventory.shipments WHERE order_id=%(o)s) AS open_parcels,
+          (SELECT coalesce(sum(i.quantity), 0) FROM inventory.shipment_items i JOIN inventory.shipments s USING (shipment_id)
+            WHERE s.order_id=%(o)s) AS shipped,
+          (SELECT coalesce(sum(ri.quantity), 0) FROM inventory.return_items ri JOIN inventory.returns r USING (return_id)
+            WHERE r.order_id=%(o)s AND r.status <> 'REJECTED') AS returned,
+          EXISTS (SELECT 1 FROM inventory.returns WHERE order_id=%(o)s AND return_id <> %(r)s
+            AND shipping_refund_cents > 0) AS already''', {'o': order_id, 'r': return_id}).fetchone()
+    return row['open_parcels'] == 0 and row['returned'] >= row['shipped'] > 0 and not row['already']
+
+
 def record_refund_error(conn, return_id, error):
     conn.execute('UPDATE inventory.returns SET refund_error=%s WHERE return_id=%s', (error, return_id))

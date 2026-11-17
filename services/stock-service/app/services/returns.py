@@ -17,7 +17,8 @@ from ..exceptions.errors import fail
 from ..repositories import returns as repo
 
 PUBLIC = ['return_id', 'order_id', 'shipment_id', 'warehouse_id', 'warehouse_name', 'status', 'reason', 'rejection_reason',
-          'requested_at', 'decided_at', 'received_at', 'refunded_at', 'refund_cents', 'refund_error', 'delivered_at']
+          'requested_at', 'decided_at', 'received_at', 'refunded_at', 'refund_cents', 'shipping_refund_cents', 'refund_error',
+          'delivered_at']
 CODES = [('does not belong', 'PRODUCT_NOT_IN_ORDER'), ('Only a delivered parcel', 'NOT_DELIVERED'),
          ('Return window closed', 'RETURN_WINDOW_CLOSED'), ('exceeds the delivered quantity', 'RETURN_QUANTITY_EXCEEDED'),
          ('Invalid return transition', 'INVALID_RETURN_TRANSITION'), ('needs a disposition', 'DISPOSITION_REQUIRED'),
@@ -120,12 +121,18 @@ def receive(return_id, body, user):
 
 
 def refund_amount(lines, context) -> int:
-    """Returned lines at the price paid, net of the order-level discount in proportion."""
+    """Returned lines at the price paid, net of the order-level discount in proportion (shipping excluded)."""
     value = sum(line['quantity'] * line['unit_price_cents'] for line in lines)
     subtotal = sum(i['quantity'] * i['unit_price_cents'] for i in context['items'])
     if not subtotal:
         return 0
-    return min(value, round(value * context['total_cents'] / subtotal))
+    paid_for_lines = context['total_cents'] - context.get('shipping_cents', 0)
+    return min(value, round(value * paid_for_lines / subtotal))
+
+
+def shipping_refund(context, completes_order) -> int:
+    """Step 5b: the shipping fee comes back with the return that completes the return of the whole order."""
+    return context.get('shipping_cents', 0) if completes_order else 0
 
 
 def refund(return_id, user):
@@ -137,7 +144,10 @@ def refund(return_id, user):
         if row['status'] != 'RECEIVED':
             fail(409, 'INVALID_RETURN_TRANSITION', 'Only a received return can be refunded')
         lines = repo.lines(conn, return_id)
-    amount = refund_amount(lines, orders.order_context(row['order_id']))
+        completes = repo.completes_order(conn, row['order_id'], return_id)
+    context = orders.order_context(row['order_id'])
+    shipping_back = shipping_refund(context, completes)
+    amount = refund_amount(lines, context) + shipping_back
     try:
         payment = payments.for_order(row['order_id'])
         if payment is None:
@@ -150,7 +160,7 @@ def refund(return_id, user):
     try:
         with transaction(f'return:{return_id}:refund') as conn:
             _locked(conn, return_id)
-            repo.set_status(conn, return_id, 'REFUNDED', refund_cents=amount,
+            repo.set_status(conn, return_id, 'REFUNDED', refund_cents=amount, shipping_refund_cents=shipping_back,
                             payment_refund_id=str(result['refund_id']), refund_error=None)
             return view(conn, repo.by_id(conn, return_id))
     except psycopg.errors.CheckViolation as exc:

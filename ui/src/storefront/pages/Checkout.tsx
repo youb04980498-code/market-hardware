@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { freeShippingHint, shippingLabel } from "../../shared/shipping";
 import { track } from "../../shared/clickstream";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../cart";
@@ -171,14 +172,16 @@ export default function Checkout() {
                       {money(i.unit_price_cents * i.quantity)}
                     </p>
                   ))}
+                  <p>Sous-total : {money(validated.subtotal_cents)}</p>
                   {validated.discount_cents > 0 && (
-                    <>
-                      <p>Sous-total : {money(validated.subtotal_cents)}</p>
-                      <p className="discount">
-                        Code {validated.promo_code} : −
-                        {money(validated.discount_cents)}
-                      </p>
-                    </>
+                    <p className="discount">
+                      Code {validated.promo_code} : −
+                      {money(validated.discount_cents)}
+                    </p>
+                  )}
+                  <p>{shippingLabel(validated)}</p>
+                  {freeShippingHint(validated) && (
+                    <p className="small muted">{freeShippingHint(validated)}</p>
                   )}
                   <strong>
                     Total serveur : {money(validated.total_cents)}

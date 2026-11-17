@@ -8,7 +8,7 @@ import httpx
 from market_analytics.config import connect, env
 
 COLUMNS = {
-    'orders': ('orders.orders', 'order_id,customer_id,status,total_cents,currency,created_at,updated_at,discount_cents'),
+    'orders': ('orders.orders', 'order_id,customer_id,status,total_cents,currency,created_at,updated_at,discount_cents,shipping_cents'),
     'order_lines': ('orders.order_items', 'order_item_id,order_id,product_id,quantity,unit_price_cents,product_name,warehouse_id,publication_version'),
     'customers': ('orders.customers', 'customer_id,created_at'),
     'payments': ('payments.payments', 'payment_id,order_id,amount_cents,status,currency,created_at'),
@@ -19,7 +19,7 @@ COLUMNS = {
     'promo_redemptions': ('orders.promo_redemptions', 'redemption_id,order_id,code_id,discount_cents,status,created_at'),
     'promo_codes': ('orders.promo_codes', 'code_id,code,kind,value'),
 }
-TRANSFORM_VERSION = 'step3-promotion-discounts-v1'
+TRANSFORM_VERSION = 'step5b-shipping-fees-v1'
 
 
 def customer_key(identifier):
@@ -54,8 +54,9 @@ def capture():
     line_totals = {}
     for row in data['order_lines']:
         line_totals[row['order_id']] = line_totals.get(row['order_id'], 0) + row['quantity'] * row['unit_price_cents']
-    # Order total = its lines minus the redeemed promotion discount (migration 016).
-    if any(line_totals.get(identifier, 0) - row['discount_cents'] != row['total_cents'] for identifier, row in orders.items()):
+    # Order total = its lines minus the redeemed promotion discount plus the shipping fee (migrations 016, 023).
+    if any(line_totals.get(identifier, 0) - row['discount_cents'] + row['shipping_cents'] != row['total_cents']
+           for identifier, row in orders.items()):
         raise RuntimeError('SOURCE_ORDER_LINE_TOTAL_MISMATCH')
     captured = set()
     for row in data['payments']:
