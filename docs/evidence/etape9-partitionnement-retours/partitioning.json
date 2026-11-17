@@ -1,0 +1,167 @@
+{
+ "started_at": "2026-11-16T16:00:08.564864+00:00",
+ "host": "Windows-11-10.0.26200-SP0",
+ "database": "market_volume",
+ "orders": {
+  "plain": {
+   "one_month_revenue": {
+    "execution_ms": 10.071,
+    "plan_head": [
+     "Aggregate  (cost=888.69..888.70 rows=1 width=32) (actual time=15.221..15.222 rows=1 loops=1)",
+     "Buffers: shared hit=345",
+     "->  Index Scan using orders_plain_created_at_idx on orders_plain  (cost=0.42..840.17 rows=19407 width=8) (actual time=0.067..12.479 rows=19482 loops=1)",
+     "Index Cond: ((created_at >= '2025-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-12-01 00:00:00+00'::timestamp with time zone))",
+     "Filter: (status = ANY ('{PAID,SHIPPED,DELIVERED}'::text[]))",
+     "Rows Removed by Filter: 1803"
+    ]
+   },
+   "lookup_by_order_id": {
+    "execution_ms": 0.089,
+    "plan_head": [
+     "Index Scan using orders_plain_pkey on orders_plain  (cost=0.42..2.64 rows=1 width=102) (actual time=0.054..0.057 rows=1 loops=1)",
+     "Index Cond: (order_id = 10100001)",
+     "Buffers: shared hit=4",
+     "Planning Time: 0.100 ms",
+     "Execution Time: 0.122 ms"
+    ]
+   },
+   "revenue_per_month_one_year": {
+    "execution_ms": 80.599,
+    "plan_head": [
+     "HashAggregate  (cost=13314.44..18234.59 rows=197802 width=40) (actual time=126.412..126.799 rows=12 loops=1)",
+     "Group Key: date_trunc('month'::text, created_at)",
+     "Planned Partitions: 4  Batches: 1  Memory Usage: 3097kB",
+     "Buffers: shared hit=2666",
+     "->  Seq Scan on orders_plain  (cost=0.00..6166.00 rows=200000 width=16) (actual time=0.025..86.508 rows=200000 loops=1)",
+     "Filter: ((created_at >= '2025-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2026-11-01 00:00:00+00'::timestamp with time zone))"
+    ]
+   }
+  },
+  "part": {
+   "one_month_revenue": {
+    "execution_ms": 6.279,
+    "plan_head": [
+     "Aggregate  (cost=731.80..731.81 rows=1 width=32) (actual time=7.049..7.051 rows=1 loops=1)",
+     "Buffers: shared hit=284",
+     "->  Seq Scan on orders_p202511 orders_part  (cost=0.00..683.09 rows=19482 width=8) (actual time=0.015..5.605 rows=19482 loops=1)",
+     "Filter: ((created_at >= '2025-11-01 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-12-01 00:00:00+00'::timestamp with time zone) AND (status = ANY ('{PAID,SHIPPED,DELIVERED}'::text[])))",
+     "Rows Removed by Filter: 1803",
+     "Buffers: shared hit=284"
+    ]
+   },
+   "lookup_by_order_id": {
+    "execution_ms": 1.14,
+    "plan_head": [
+     "Append  (cost=0.00..30.52 rows=96 width=145) (actual time=0.230..0.329 rows=1 loops=1)",
+     "Buffers: shared hit=25",
+     "->  Seq Scan on orders_p202001 orders_part_1  (cost=0.00..0.00 rows=1 width=152) (actual time=0.008..0.008 rows=0 loops=1)",
+     "Filter: (order_id = 10100001)",
+     "->  Seq Scan on orders_p202002 orders_part_2  (cost=0.00..0.00 rows=1 width=152) (actual time=0.001..0.001 rows=0 loops=1)",
+     "Filter: (order_id = 10100001)"
+    ]
+   },
+   "revenue_per_month_one_year": {
+    "execution_ms": 88.089,
+    "plan_head": [
+     "HashAggregate  (cost=14318.44..19243.44 rows=198125 width=40) (actual time=110.879..111.169 rows=12 loops=1)",
+     "Group Key: (date_trunc('month'::text, orders_part.created_at))",
+     "Planned Partitions: 4  Batches: 1  Memory Usage: 3097kB",
+     "Buffers: shared hit=2670",
+     "->  Append  (cost=0.00..7170.00 rows=200000 width=16) (actual time=0.029..80.356 rows=200000 loops=1)",
+     "Buffers: shared hit=2670"
+    ]
+   }
+  }
+ },
+ "shipment_events": {
+  "plain": {
+   "tracking_of_one_parcel": {
+    "execution_ms": 0.087,
+    "plan_head": [
+     "Index Scan using events_plain_shipment_id_occurred_at_idx on events_plain  (cost=0.43..5.64 rows=7 width=60) (actual time=0.041..0.046 rows=7 loops=1)",
+     "Index Cond: (shipment_id = 60277211)",
+     "Buffers: shared hit=5",
+     "Planning Time: 0.177 ms",
+     "Execution Time: 0.110 ms"
+    ]
+   },
+   "tracking_bounded_by_parcel_date": {
+    "execution_ms": 0.05,
+    "plan_head": [
+     "Index Scan using events_plain_shipment_id_occurred_at_idx on events_plain  (cost=0.43..2.65 rows=1 width=60) (actual time=0.026..0.029 rows=7 loops=1)",
+     "Index Cond: ((shipment_id = 60277211) AND (occurred_at >= '2026-10-28 23:52:28+00'::timestamp with time zone))",
+     "Buffers: shared hit=5",
+     "Planning:",
+     "Buffers: shared hit=4",
+     "Planning Time: 0.237 ms"
+    ]
+   },
+   "events_of_one_month": {
+    "execution_ms": 22.161,
+    "plan_head": [
+     "Finalize Aggregate  (cost=4175.45..4175.46 rows=1 width=8) (actual time=24.446..27.878 rows=1 loops=1)",
+     "Buffers: shared hit=478",
+     "->  Gather  (cost=4175.23..4175.44 rows=2 width=8) (actual time=24.294..27.867 rows=3 loops=1)",
+     "Workers Planned: 2",
+     "Workers Launched: 2",
+     "Buffers: shared hit=478"
+    ]
+   },
+   "remove_one_month": {
+    "seconds": 0.249,
+    "wal_mb": 30.2
+   }
+  },
+  "part": {
+   "tracking_of_one_parcel": {
+    "execution_ms": 0.543,
+    "plan_head": [
+     "Sort  (cost=71.83..72.07 rows=98 width=68) (actual time=0.214..0.219 rows=7 loops=1)",
+     "Sort Key: events_part.occurred_at",
+     "Sort Method: quicksort  Memory: 25kB",
+     "Buffers: shared hit=38",
+     "->  Append  (cost=0.00..68.59 rows=98 width=68) (actual time=0.170..0.204 rows=7 loops=1)",
+     "Buffers: shared hit=38"
+    ]
+   },
+   "tracking_bounded_by_parcel_date": {
+    "execution_ms": 0.208,
+    "plan_head": [
+     "Sort  (cost=4.05..4.09 rows=15 width=112) (actual time=0.137..0.140 rows=7 loops=1)",
+     "Sort Key: events_part.occurred_at",
+     "Sort Method: quicksort  Memory: 25kB",
+     "Buffers: shared hit=5",
+     "->  Append  (cost=0.42..3.76 rows=15 width=112) (actual time=0.023..0.118 rows=7 loops=1)",
+     "Buffers: shared hit=5"
+    ]
+   },
+   "events_of_one_month": {
+    "execution_ms": 26.948,
+    "plan_head": [
+     "Finalize Aggregate  (cost=4457.25..4457.26 rows=1 width=8) (actual time=24.290..27.545 rows=1 loops=1)",
+     "Buffers: shared hit=686",
+     "->  Gather  (cost=4457.03..4457.24 rows=2 width=8) (actual time=24.051..27.532 rows=3 loops=1)",
+     "Workers Planned: 2",
+     "Workers Launched: 2",
+     "Buffers: shared hit=686"
+    ]
+   },
+   "remove_one_month": {
+    "seconds": 0.018,
+    "wal_mb": 0.1
+   }
+  }
+ },
+ "application_logs": {
+  "rows_per_day": 60000,
+  "days_kept": 7,
+  "plain_delete": {
+   "seconds": 1.821,
+   "wal_mb": 217.6
+  },
+  "partitioned_drop": {
+   "seconds": 0.257,
+   "wal_mb": 0.8
+  }
+ }
+}

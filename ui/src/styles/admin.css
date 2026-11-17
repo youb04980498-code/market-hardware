@@ -1415,3 +1415,16 @@
   color: var(--muted, #5b6472);
   white-space: nowrap;
 }
+/* Step 9: inline return actions. */
+.return-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.return-actions input,
+.return-actions select {
+  font: inherit;
+  padding: 3px 6px;
+}

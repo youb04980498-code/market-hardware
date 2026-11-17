@@ -5,9 +5,17 @@ from uuid import UUID
 from fastapi import APIRouter, Header, Query
 
 from ..exceptions.errors import unknown_operation
-from ..schemas.stock import Adjustment, Reserve, ShipmentAdvance, Warehouse
+from ..schemas.stock import (
+    Adjustment,
+    Reserve,
+    ReturnDecision,
+    ReturnReception,
+    ReturnRequest,
+    ShipmentAdvance,
+    Warehouse,
+)
 from ..security.dependencies import USER, require_staff
-from ..services import adjustments, logistics, reservations, shipments
+from ..services import adjustments, logistics, reservations, returns, shipments
 from ..services import availability as stock_availability
 from ..services import warehouses as warehouse_service
 
@@ -111,3 +119,36 @@ def logistics_overview(start: date | None = None, end: date | None = None, inclu
 def logistics_alerts(limit: int = Query(default=100, ge=1, le=500), include_test: bool = False, user=USER):
     require_staff(user)
     return logistics.alerts(limit, include_test)
+
+
+@router.post('/api/inventory/returns', status_code=201)
+def request_return(body: ReturnRequest, user=USER):
+    """Customer: return lines of a delivered order (14 days). One return per parcel concerned."""
+    return returns.create(body, user)
+
+
+@router.get('/api/inventory/returns/order/{order_id}')
+def order_returns(order_id: int, user=USER):
+    return returns.for_order(order_id, user)
+
+
+@router.get('/api/inventory/returns')
+def return_list(status: str | None = Query(default=None, pattern='^(REQUESTED|APPROVED|REJECTED|RECEIVED|REFUNDED)$'),
+                limit: int = Query(default=50, ge=1, le=200), user=USER):
+    require_staff(user)
+    return returns.listing(status, limit)
+
+
+@router.post('/api/inventory/returns/{return_id}/decision')
+def decide_return(return_id: int, body: ReturnDecision, user=USER):
+    return returns.decide(return_id, body, user)
+
+
+@router.post('/api/inventory/returns/{return_id}/reception')
+def receive_return(return_id: int, body: ReturnReception, user=USER):
+    return returns.receive(return_id, body, user)
+
+
+@router.post('/api/inventory/returns/{return_id}/refund')
+def refund_return(return_id: int, user=USER):
+    return returns.refund(return_id, user)

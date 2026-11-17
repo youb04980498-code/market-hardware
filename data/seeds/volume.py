@@ -63,6 +63,10 @@ STAGES = {
     'shipment_items': ('inventory.shipment_items', ['shipment_id', 'product_id', 'quantity']),
     'picking_tasks': ('inventory.picking_tasks', ['task_id', 'shipment_id', 'product_id', 'quantity', 'status', 'picked_at']),
     'shipment_events': ('inventory.shipment_events', ['event_id', 'shipment_id', 'status', 'occurred_at', 'location', 'detail']),
+    # Step 9: product returns of refunded, delivered orders (recorded as they were: import mode).
+    'returns': ('inventory.returns', ['return_id', 'shipment_id', 'order_id', 'status', 'reason', 'requested_at', 'decided_at',
+                                      'received_at', 'refunded_at', 'refund_cents', 'payment_refund_id']),
+    'return_items': ('inventory.return_items', ['return_id', 'product_id', 'quantity', 'unit_price_cents', 'disposition']),
 }
 EMPTY_TEXT = {'shipment_events': ['location', 'detail']}
 LOGISTICS = [('shipment_items', ('shipment_id', 'product_id')), ('picking_tasks', 'task_id'), ('shipment_events', 'event_id')]
@@ -217,6 +221,10 @@ def load_sql(target: str, with_invoices: bool, data: dict) -> dict:
                     totals['logistics'] += insert_missing(connection, 'shipments', 'shipment_id', by_order)
                     for name, key in LOGISTICS:
                         totals['logistics'] += insert_missing(connection, name, key, by_parcel)
+                    totals['logistics'] += insert_missing(connection, 'returns', 'return_id', by_order)
+                    by_return = sql.SQL('''s.return_id IN (SELECT x.return_id FROM stage_returns x WHERE x.order_id IN
+                        (SELECT order_id FROM stage_orders o WHERE o.created_at >= {} AND o.created_at < {}))''').format(low, high)
+                    totals['logistics'] += insert_missing(connection, 'return_items', ('return_id', 'product_id'), by_return)
                 logistics_seconds = time.perf_counter() - began
                 seconds['logistics'] += logistics_seconds
                 print(f'    {first:%Y-%m}: parcels+picking+tracking in {logistics_seconds:.1f} s', flush=True)
@@ -312,6 +320,7 @@ RANGES = {
     'shipments': ('inventory.shipments', 'shipment_id', 60_000_000),
     'picking_tasks': ('inventory.picking_tasks', 'task_id', 70_000_000),
     'shipment_events': ('inventory.shipment_events', 'event_id', 80_000_000),
+    'returns': ('inventory.returns', 'return_id', 90_000_000),
 }
 
 
@@ -325,12 +334,14 @@ def count_statement(data: dict, name: str) -> tuple[str, tuple[int, int]]:
         return 'SELECT count(*) AS n FROM inventory.stock WHERE warehouse_id BETWEEN %s AND %s', bounds(data, 'warehouses')
     if name == 'shipment_items':
         return 'SELECT count(*) AS n FROM inventory.shipment_items WHERE shipment_id BETWEEN %s AND %s', bounds(data, 'shipments')
+    if name == 'return_items':
+        return 'SELECT count(*) AS n FROM inventory.return_items WHERE return_id BETWEEN %s AND %s', bounds(data, 'returns')
     table, key, _ = RANGES[name]
     return f'SELECT count(*) AS n FROM {table} WHERE {key} BETWEEN %s AND %s', bounds(data, name)
 
 
 CHECKS = ['customers', 'orders', 'order_items', 'payments', 'invoices', 'stock', 'warehouses', 'promo_codes', 'promo_redemptions',
-          'shipments', 'shipment_items', 'picking_tasks', 'shipment_events']
+          'shipments', 'shipment_items', 'picking_tasks', 'shipment_events', 'returns', 'return_items']
 
 
 def verify(target: str, data: dict, catalog: bool = True) -> bool:
@@ -396,6 +407,15 @@ def verify(target: str, data: dict, catalog: bool = True) -> bool:
         late = connection.execute('''SELECT count(*) FILTER (WHERE delivered_at>promised_at)::float/greatest(count(*),1) AS rate
             FROM inventory.shipments WHERE shipment_id BETWEEN %s AND %s AND status='DELIVERED' ''', parcels).fetchone()['rate']
         print(f'  [..] delivered parcels late against their promise: {100 * late:.1f} %')
+        if 'returns' in data['counts']:
+            # Each refunded, delivered order: its returns refund exactly what was paid, from its own parcels.
+            mismatched = connection.execute('''SELECT count(*) AS n FROM (
+                SELECT r.order_id, sum(r.refund_cents) AS refunded, min(o.total_cents) AS paid,
+                       bool_and(s.order_id = r.order_id AND s.status = 'DELIVERED') AS own_parcels
+                FROM inventory.returns r JOIN orders.orders o USING (order_id) JOIN inventory.shipments s USING (shipment_id)
+                WHERE r.return_id BETWEEN %s AND %s GROUP BY r.order_id) t
+                WHERE refunded <> paid OR NOT own_parcels''', bounds(data, 'returns')).fetchone()['n']
+            check('returns refund exactly what was paid, from delivered parcels', mismatched == 0, f'{mismatched} orders')
         busiest = data['busiest_days'][0]
         peak = connection.execute('''SELECT count(*) AS n FROM orders.orders WHERE order_id BETWEEN %s AND %s
             AND (created_at AT TIME ZONE 'UTC')::date = %s''', (*orders, busiest['date'])).fetchone()['n']

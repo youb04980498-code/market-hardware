@@ -8,6 +8,7 @@ import { money } from "../../shared/utils";
 import { orderMessage } from "../../shared/orderStatus";
 import { useState } from "react";
 import { OrderTracking } from "../../features/logistics/OrderTracking";
+import { OrderReturns } from "../../features/logistics/OrderReturns";
 export function OrderList({ admin = false }: { admin?: boolean }) {
   const [page, setPage] = useState(1);
   const data = useResource(
@@ -173,6 +174,15 @@ export function OrderDetail() {
               )}
             />
             <p className="small muted">Facturation : intégration ultérieure.</p>
+          </section>
+          <section className="panel">
+            <h2>Retours</h2>
+            <OrderReturns
+              orderId={id}
+              names={Object.fromEntries(
+                o.items.map((i) => [i.product_id, i.product_name ?? ""]),
+              )}
+            />
           </section>
           {!o.complete && o.saga?.step !== "FINALIZE" && (
             <button

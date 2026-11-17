@@ -250,7 +250,11 @@ def test_quarterly_financial_reference(connection):
 def fingerprint():
     result = {}
     with db.pg() as connection:
-        tables = connection.execute("SELECT table_schema,table_name FROM information_schema.tables WHERE table_schema IN ('auth','orders','inventory','payments','monitoring') AND table_type='BASE TABLE'").fetchall()
+        # Partitions (daily technical logs, migration 021) are read through their parent table.
+        tables = connection.execute('''SELECT t.table_schema,t.table_name FROM information_schema.tables t
+            JOIN pg_class c ON c.oid=(quote_ident(t.table_schema)||'.'||quote_ident(t.table_name))::regclass
+            WHERE t.table_schema IN ('auth','orders','inventory','payments','monitoring') AND t.table_type='BASE TABLE'
+              AND NOT c.relispartition''').fetchall()
         for row in tables:
             name = row['table_schema']+'.'+row['table_name']
             if name == 'monitoring.worker_status':

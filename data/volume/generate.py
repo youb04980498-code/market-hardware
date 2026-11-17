@@ -31,6 +31,7 @@ sys.path.insert(0, str(ROOT))
 
 import clickstream_model
 import logistics_model
+import returns_model
 from catalog_model import CATEGORY_DEMAND, Product, build_catalog, build_real_catalog
 
 DEFAULT_SEED = 20261127
@@ -505,6 +506,8 @@ def generate(args) -> dict:
     }
     # Step 5: parcels, picking and tracking of every paid order (own generator per order).
     data.update(logistics_model.build(data, reference, args.seed, iso))
+    # Step 9: product returns of the refunded, delivered orders.
+    data.update(returns_model.build(data, args.seed, iso))
     return data
 
 
@@ -647,6 +650,8 @@ def main(argv=None) -> dict:
     counts['shipments'] = write_csv(out / 'postgres/shipments.csv', data['shipments'], logistics_model.SHIPMENT_COLUMNS)
     # Step 8: daily shopping funnel (analytics database).
     clicks = clickstream_model.daily(data, args.seed)
+    counts['returns'] = write_csv(out / 'postgres/returns.csv', data['returns'], returns_model.RETURN_COLUMNS)
+    counts['return_items'] = write_csv(out / 'postgres/return_items.csv', data['return_items'], returns_model.ITEM_COLUMNS)
     counts['clickstream_daily'] = write_csv(out / 'analytics/clickstream_daily.csv', clicks, clickstream_model.COLUMNS)
     scenario = black_friday_scenario(data, args.seed)
     write_json(out / 'scenarios/black-friday.json', scenario)
@@ -666,6 +671,7 @@ def main(argv=None) -> dict:
         'promotions': promo_summary(data),
         'logistics': logistics_model.summary(data),
         'clickstream': clickstream_model.summary(clicks),
+        'returns': returns_model.summary(data),
         'average_orders_per_day': round(sum(data['per_day']) / len(data['per_day']), 1),
         'busiest_days': [{'date': d.isoformat(), 'orders': n, 'event': data['events'].get(d, {}).get('label')} for d, n in daily[:10]],
         'id_ranges': {'products': [products[0].product_id, products[-1].product_id],

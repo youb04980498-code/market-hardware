@@ -22,6 +22,7 @@ Il est **déterministe** : même graine + mêmes paramètres = fichiers identiqu
 | Colis (expéditions) | 279 378 | un par entrepôt d'une commande payée, expédiée, livrée ou remboursée (189 588 commandes, 1,47 colis par commande) ; 275 671 livrés, 1 540 retournés après deux échecs de livraison, le reste en cours au 31/10/2026 ([ADR 0014](ADR/0014-logistique-jusqu-a-la-livraison.md)) |
 | Lignes de colis / tâches de préparation | 348 879 / 348 879 | exactement les lignes payées, chacune préparée depuis l'entrepôt de la ligne |
 | Événements de suivi | 1 973 510 | chaque changement de statut, avec lieu (entrepôt, plateforme de tri, agence, adresse) |
+| Retours produits | 4 617 | pour les 3 132 commandes remboursées dont les colis avaient été livrés (les autres n'ont jamais été livrées) : demandés dans les 14 jours, 5 219 unités remises en stock et 924 au rebut, remboursements égaux au montant payé ([ADR 0018](ADR/0018-partitionnement-et-retours.md)) |
 | Entonnoir d'achat journalier | 365 jours | 8 007 388 sessions, 684 701 paniers, 484 701 abandonnés (70,8 %), conversion 2,5 %, cohérent avec les commandes de chaque jour ; base analytique `clickstream_daily` ([ADR 0017](ADR/0017-clics-et-paniers-abandonnes.md)) |
 
 Répartition des statuts : 183 917 livrées, 992 expédiées, 514 payées, 4 165 remboursées, 7 446 paiements refusés, 2 966 annulées. Chiffre d'affaires reconnu : 93,65 M€, après 292 554 € de remises par code (les prix barrés des événements restent appliqués sur les lignes).
@@ -108,7 +109,7 @@ UnoPim est limité à environ 2 requêtes par seconde : comptez ~1 h 15 pour 1 9
 
 ### Garanties du chargeur
 
-- Les identifiants sont éloignés de ceux des fixtures : produits à partir de 100001, clients de 1000001, commandes de 10000001, paiements de 30000001, factures de 40000001, entrepôts de 101 à 104, codes promo de 101, utilisations de codes de 50000001, colis de 60000001, tâches de préparation de 70000001, événements de suivi de 80000001. `verify` ne compte que les identifiants générés (base + 1 à base + nombre du manifeste) : les lignes réelles créées ensuite prennent la suite dans ces plages.
+- Les identifiants sont éloignés de ceux des fixtures : produits à partir de 100001, clients de 1000001, commandes de 10000001, paiements de 30000001, factures de 40000001, entrepôts de 101 à 104, codes promo de 101, utilisations de codes de 50000001, colis de 60000001, tâches de préparation de 70000001, événements de suivi de 80000001, retours de 90000001. `verify` ne compte que les identifiants générés (base + 1 à base + nombre du manifeste) : les lignes réelles créées ensuite prennent la suite dans ces plages.
 - Le chargement passe par **COPY dans des tables temporaires, puis des INSERT mois par mois**, chacun dans sa propre transaction : **tous les triggers métier s'exécutent**. Un chargement interrompu reprend là où il s'était arrêté.
 - Les statuts historiques (DELIVERED, REFUNDED…) utilisent le mode d'import audité des migrations 002/004 (`market.seed_snapshot`, propriétaire de la base) : aucun événement outbox n'est émis pour l'historique. L'analytique le récupère par l'export de sources existant (ADR 0005).
 - `verify` contrôle les volumes, l'égalité total = somme des lignes, la distribution des statuts, le chiffre d'affaires, le jour de pic, le remplissage des entrepôts, que les **fixtures V3 sont intactes** (72 commandes, 20 clients, 3 entrepôts) et l'avancement de la publication du catalogue.
@@ -149,6 +150,7 @@ Le trigger `payments.check_invoice` relit **toute** la jointure factures × paie
 | `data/volume/generate.py` | calendrier, commandes, paiements, factures, stock, scénario, manifeste |
 | `data/volume/logistics_model.py` | colis, préparation et suivi des commandes payées (étape 5) |
 | `data/volume/clickstream_model.py` | entonnoir d'achat journalier (étape 8) |
+| `data/volume/returns_model.py` | retours produits des commandes remboursées (étape 9) |
 | `data/seeds/volume.py` | chargement `bench` / `main`, import PIM, vérification |
 | `scripts/initialize-volume.ps1` | génération + chargement + vérification sous Windows |
 | `tests/unit/test_volume_dataset.py` | déterminisme, invariants métier, catalogue réel, aller-retour PIM, calendrier |

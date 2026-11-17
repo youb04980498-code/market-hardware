@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ReturnsPanel from "../ReturnsPanel";
 import { Link } from "react-router-dom";
 import { PackageCheck, TriangleAlert, Timer } from "lucide-react";
 import { useAdminResource } from "../useAdminResource";
@@ -371,6 +372,7 @@ export default function Logistics() {
           </div>
         )}
       </Panel>
+      <ReturnsPanel />
       {selected != null && (
         <ParcelInspector
           id={selected}

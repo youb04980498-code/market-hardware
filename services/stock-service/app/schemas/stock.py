@@ -42,3 +42,33 @@ class ShipmentAdvance(BaseModel):
     status: str = Field(pattern='^(PICKING|PACKED|SHIPPED|IN_TRANSIT|OUT_FOR_DELIVERY|DELIVERED|DELIVERY_FAILED|RETURNED|CANCELLED)$')
     location: str | None = Field(default=None, max_length=120)
     detail: str | None = Field(default=None, max_length=200)
+
+
+class ReturnLine(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    product_id: int = Field(gt=0, strict=True)
+    quantity: int = Field(gt=0, le=100, strict=True)
+
+
+class ReturnRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    order_id: int = Field(gt=0, strict=True)
+    reason: str = Field(min_length=3, max_length=500)
+    items: list[ReturnLine] = Field(min_length=1, max_length=50)
+
+
+class ReturnDecision(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    approve: bool
+    rejection_reason: str | None = Field(default=None, min_length=3, max_length=500)
+
+
+class Disposition(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    product_id: int = Field(gt=0, strict=True)
+    disposition: str = Field(pattern='^(RESTOCK|SCRAP)$')
+
+
+class ReturnReception(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    lines: list[Disposition] = Field(min_length=1, max_length=50)

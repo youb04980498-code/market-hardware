@@ -6,7 +6,7 @@ import itertools
 import json
 import sys
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, datetime, timedelta
 from urllib.parse import unquote
 
 import pytest
@@ -215,6 +215,34 @@ def test_daily_shopping_funnel_matches_the_orders(dataset):
         assert r['source'] == 'generated_history'
     summary = manifest['clickstream']
     assert 0.65 < summary['abandonment_rate'] < 0.76 and 0.022 < summary['conversion_rate'] < 0.028
+
+
+def test_historical_returns_follow_the_return_rules(dataset):
+    """Step 9: returns only of delivered parcels of refunded orders, within 14 days, refunding exactly what was paid."""
+    folder, manifest, _ = dataset
+    orders = {int(r['order_id']): r for r in rows(folder, 'postgres/orders.csv')}
+    parcels = {int(r['shipment_id']): r for r in rows(folder, 'postgres/shipments.csv')}
+    shipped = Counter()
+    for line in rows(folder, 'postgres/shipment_items.csv'):
+        shipped[int(line['shipment_id']), int(line['product_id'])] += int(line['quantity'])
+    returned, refunded = Counter(), Counter()
+    returns = rows(folder, 'postgres/returns.csv')
+    by_id = {int(r['return_id']): r for r in returns}
+    for r in returns:
+        parcel = parcels[int(r['shipment_id'])]
+        assert int(parcel['order_id']) == int(r['order_id']) and parcel['status'] == 'DELIVERED'
+        assert orders[int(r['order_id'])]['status'] == 'REFUNDED'
+        delivered = datetime.fromisoformat(parcel['delivered_at'])
+        steps = [datetime.fromisoformat(r[k]) for k in ('requested_at', 'decided_at', 'received_at', 'refunded_at')]
+        assert delivered <= steps[0] and steps[0] - delivered <= timedelta(days=14) and steps == sorted(steps)
+        refunded[int(r['order_id'])] += int(r['refund_cents'])
+    for line in rows(folder, 'postgres/return_items.csv'):
+        r = by_id[int(line['return_id'])]
+        returned[int(r['shipment_id']), int(line['product_id'])] += int(line['quantity'])
+        assert line['disposition'] in ('RESTOCK', 'SCRAP')
+    assert all(returned[key] <= shipped[key] for key in returned)
+    assert all(refunded[oid] == int(orders[oid]['total_cents']) for oid in refunded)
+    assert manifest['returns']['returns'] == len(returns) > 0
 
 
 def test_promotion_codes_follow_the_database_rules(dataset):
