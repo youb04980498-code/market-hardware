@@ -14,6 +14,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-platform.ps
 
 Ensuite :
 - vérifier que `COMMERCE_TESTING` vaut `0` ;
+- lancer le worker des clics en configuration de démonstration, sinon un panier abandonné n'apparaît qu'après 40 minutes : `$env:CLICKSTREAM_SESSION_GAP='2 minutes'; $env:CLICKSTREAM_WATERMARK='1 minute'; docker compose --profile analytics up -d --no-deps clickstream-worker` ;
 - ouvrir à l'avance deux onglets connectés : la boutique (compte client) et l'admin (compte staff) ;
 - dans la page Logistique de l'admin, cocher « Inclure les entrepôts de test » : les colis de la démo sont dans un entrepôt de test.
 
