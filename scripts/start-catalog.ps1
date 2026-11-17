@@ -6,12 +6,12 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 if ($LASTEXITCODE -ne 0) { throw 'Start the local infrastructure with scripts/start-market.ps1 first.' }
 & .\.venv\Scripts\python.exe -m pip install -r services/catalog-service/requirements.txt
 if ($LASTEXITCODE -ne 0) { throw 'Catalogue dependencies failed.' }
-& .\.venv\Scripts\python.exe scripts/configure-dam.py
-if ($LASTEXITCODE -ne 0) { throw 'UnoPim DAM provisioning failed.' }
 if (-not $SkipConfiguration) {
     & .\.venv\Scripts\python.exe scripts/configure-catalog.py
     if ($LASTEXITCODE -ne 0) { throw 'UnoPim configuration failed.' }
 }
+& .\.venv\Scripts\python.exe scripts/configure-dam.py
+if ($LASTEXITCODE -ne 0) { throw 'UnoPim DAM provisioning failed.' }
 & docker compose --profile catalog build catalog-graphql product-sync
 if ($LASTEXITCODE -ne 0) { throw 'Catalogue image build failed.' }
 & docker compose --profile catalog up -d --wait --wait-timeout 180 catalog-graphql traefik product-sync

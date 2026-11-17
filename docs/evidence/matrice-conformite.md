@@ -1,6 +1,6 @@
 # Matrice de conformité : Black Friday et logistique
 
-Point au 17/11/2026, branche `feature/black-friday-logistique` (étapes 1 à 10 et 5b).
+Point au 17/11/2026, branche `feature/black-friday-logistique` (étapes 1 à 10 et 5b, étape 11 en cours).
 Sources : [sujet EFREI](../EFREI-assignment.md), [cahier des charges V3](../MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), [matrice de la phase 8](../archive/phase8-compliance-matrix.md).
 
 Cette matrice complète celle de la phase 8 sans la remplacer.
@@ -46,12 +46,17 @@ Chiffres avant/après et graphiques : [RAPPORT.md](RAPPORT.md).
 | 8 | Flux de clics et paniers abandonnés | **Fait** | [ADR 0017](../ADR/0017-clics-et-paniers-abandonnes.md), `etape8-clics/` |
 | 9 | Partitionnement mesuré ; retours produits (demande, réception, remise en stock, remboursement) | **Fait** : partitionnement limité aux journaux techniques, décision justifiée par mesure | [ADR 0018](../ADR/0018-partitionnement-et-retours.md), `etape9-partitionnement-retours/` |
 | 10 | Rapport avant/après avec graphiques, matrice, script de démo | **Fait** | [RAPPORT.md](RAPPORT.md), cette matrice, [GUIDE-SOUTENANCE.md](GUIDE-SOUTENANCE.md) |
+| 11 | Images produits gérées dans le DAM d'UnoPim, puis publiées par product-sync | **En cours** : 11a (module DAM) et 11b (1 996 visuels rangés et reliés) faites ; publication et affichage à venir | [ADR 0020](../ADR/0020-images-produits-par-le-dam.md), `etape11-images/`, `test_product_visuals.py` |
 
 ## Limites assumées
 
 - **Mesures sur une seule machine** (Docker Desktop sous Windows) : le niveau stress du scénario dépasse la capacité du générateur de charge lui-même.
 - **Démo et tests** : un seul ajustement direct en base remplace le passage du temps. Le colis est sorti du calendrier du transporteur simulé, puis sa promesse de livraison est datée d'une heure plus tôt. Tout le reste passe par l'API publique et les règles en base.
-- **Verrou de product-sync** : un test de la phase 4 peut échouer quand le worker vient de redémarrer (bail de 5 minutes). Relancé seul, il passe. C'est à traiter avec le propriétaire du dépôt.
+- **Verrou de product-sync** : le verrou du catalogue est pris produit par produit, avec un bail de 5 minutes. Diagnostic précisé le 17/11/2026, avec 1 996 produits dans le PIM :
+  - le cycle du worker permanent dure environ 45 s sur 60, donc un `product-sync --once` lancé par un test tombe presque toujours en conflit avec lui (`RuntimeError`) ;
+  - un worker arrêté en plein cycle garde le verrou jusqu'à 5 minutes.
+
+  Effets constatés : 3 tests de `test_phase3.py` (18 sur 18 avec le worker arrêté) et `test_live_pim_price_change_preserves_purchase_snapshot` en phase 4. Ce ne sont pas des défauts des règles testées. À traiter avec le propriétaire du dépôt : rendre le verrou à l'arrêt (gestion de SIGTERM), ou n'en prendre qu'un par cycle.
 - **Healthcheck du catalogue** : il ne fait pas de vraie requête GraphQL, et n'a donc pas détecté la panne des métriques après un redémarrage (corrigée à l'étape 9).
 - **Rafraîchissement analytique sur le volume complet** : avec tout le jeu de volume chargé dans `market_db`, le worker Spark manque de mémoire (`--driver-memory 1g`) en fusionnant l'instantané brut de la source. Constaté le 17/11/2026, avant comme après l'étape 5b. Essais le même jour :
   - zone brute écrite enregistrement par enregistrement, plus 2 Go pour Spark et 4,5 Go pour le conteneur : le manque de mémoire disparaît, mais le rafraîchissement se fige à l'étape Spark 146, plus d'une heure sans progrès ;

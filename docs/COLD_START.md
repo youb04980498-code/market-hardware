@@ -68,7 +68,7 @@ Base services include operational stores, MinIO and the dedicated UnoPim stack. 
 
 The pinned UnoPim web entrypoint performs additive migrations, first-run base seeding, Passport key creation, storage linking and initial search indexing. This behavior was inspected in the installed image. Its startup is not the same command as `php artisan unopim:install`; **do not run that installer**, which calls `migrate:fresh`. Queue/scheduler share the storage volume and wait for the web application.
 
-The web, queue and scheduler images are built locally from the pinned upstream images plus the official DAM module `unopim/dam` 3.1.1 ([Dockerfile](../infrastructure/unopim/Dockerfile)). Compose builds them on first start. The entrypoint migrations create the `dam_*` tables; `scripts/start-catalog.ps1` then runs the idempotent `scripts/configure-dam.py` (DAM root directory and default thumbnails).
+The web, queue and scheduler images are built locally from the pinned upstream images plus the official DAM module `unopim/dam` 3.1.1 ([Dockerfile](../infrastructure/unopim/Dockerfile)). Compose builds them on first start. The entrypoint migrations create the `dam_*` tables; `scripts/start-catalog.ps1` then runs the idempotent `scripts/configure-dam.py` (DAM root directory, default thumbnails and the integration's DAM REST permissions) after `configure-catalog.py`. Product visuals are optional and authored afterwards: `python data/seeds/product_visuals.py render`, then `import` (resumable, about 25 minutes for the full volume catalogue) and `verify`.
 
 If the first PIM boot exceeds the phase script's 180-second wait, inspect logs; after resolving resource/download problems, a non-destructive extended wait is:
 

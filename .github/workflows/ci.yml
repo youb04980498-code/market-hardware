@@ -17,7 +17,7 @@ jobs:
           cache-dependency-path: ui/package-lock.json
       - run: pip install -r requirements-dev.txt
       - run: python -m pip check
-      - run: python -m ruff check services workers libs data/pipelines/lakehouse/market_lakehouse tests data/seeds/phase2.py data/seeds/volume.py data/volume scripts/configure-operations.py scripts/backup-platform.py scripts/check-*.py
+      - run: python -m ruff check services workers libs data/pipelines/lakehouse/market_lakehouse tests data/seeds/phase2.py data/seeds/volume.py data/seeds/product_visuals.py data/volume scripts/configure-operations.py scripts/configure-dam.py scripts/backup-platform.py scripts/check-*.py
       - run: python -m pytest tests/unit services -q
       - run: python scripts/check-contracts.py
       - run: python scripts/check-secrets.py
