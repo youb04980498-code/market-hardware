@@ -348,11 +348,17 @@ services:
       NEO4J_PASSWORD: ${NEO4J_PASSWORD}
       # Step 6b: every publication invalidates the catalogue response cache.
       CATALOG_REDIS_URL: ${CATALOG_REDIS_URL-redis://redis:6379/0}
+      # Step 11: write-only MinIO account for approved product images (scripts/configure-media.py).
+      CATALOG_MEDIA_S3_ENDPOINT: http://minio:9000
+      CATALOG_MEDIA_ACCESS_KEY: ${CATALOG_MEDIA_ACCESS_KEY:-}
+      CATALOG_MEDIA_SECRET_KEY: ${CATALOG_MEDIA_SECRET_KEY:-}
     depends_on:
       catalog-graphql:
         condition: service_healthy
       unopim:
         condition: service_healthy
+      minio:
+        condition: service_started
     healthcheck:
       test: [CMD, python, -c, "from catalog_service.core.config import mongo; from datetime import datetime, UTC; s=mongo().market_catalog.sync_status.find_one({'_id':'worker'}); assert s and (datetime.now(UTC)-s['checked_at']).total_seconds()<120 and s['failures']==0"]
       interval: 30s

@@ -3,7 +3,8 @@
 Statut : **en cours**.
 - **11a, implémentée** : module DAM installé dans UnoPim.
 - **11b, implémentée** : 1 996 visuels générés, rangés dans le DAM et reliés à leur produit.
-- **11c et 11d, à venir** : publication, affichage.
+- **11c, implémentée** : l'image fait partie de l'approbation ; `product-sync` la publie dans MinIO, la passerelle la sert sous `/media/`, et GraphQL l'expose.
+- **11d, à venir** : affichage dans la boutique et l'admin.
 
 **À valider par le propriétaire du dépôt** :
 - **Images d'UnoPim construites en local.** Les services `unopim`, `unopim-queue` et `unopim-scheduler` tournent sur des images construites à partir des images officielles, toujours épinglées par empreinte, plus le module officiel `unopim/dam` 3.1.1 (licence MIT). Recette : [`infrastructure/unopim/Dockerfile`](../../infrastructure/unopim/Dockerfile).
@@ -13,7 +14,17 @@ Statut : **en cours**.
   - ajoute au robot d'intégration 16 droits de l'API du DAM, sans aucun droit de suppression. Ses droits existants ne changent pas ([`grant-dam-api.php`](../../infrastructure/unopim/grant-dam-api.php)).
 - **Nouvel attribut PIM `mh_images`**, de type `asset`, dans le groupe général des 8 familles. Il reste hors de l'empreinte d'approbation (11b).
 - **Nouvelle dépendance de développement** : `pillow==12.0.0`, pour générer les visuels. La police Inter (licence SIL OFL 1.1) est versionnée dans `data/seeds/fonts/` : la police intégrée à Pillow n'a pas les lettres accentuées.
-- **À venir (11c)** : `product-sync`, le validateur MongoDB et le contrat GraphQL gagneront un champ `images`, uniquement par ajout. Les 1 996 produits seront republiés une fois, y compris les 42 produits V3 : leurs fichiers source ne changent pas, mais leur version de publication avance.
+- **`product-sync` (11c)** :
+  - `pim.py` : `to_document` ajoute `images` (identifiant du média et SHA-256) seulement si la fiche porte les deux attributs `mh_images` et `mh_image_sha256`. Une fiche sans image garde exactement son empreinte d'approbation d'avant ;
+  - `approve()` calcule l'empreinte des fichiers liés depuis le DAM ;
+  - `download()` suit le lien signé du DAM ;
+  - nouveau module `media.py` ; `main.py` publie les images avant d'écrire la projection.
+- **Nouvelle dépendance** de l'image catalogue/product-sync : `minio==7.2.18` (SDK officiel ; ses dépendances sont ajoutées au verrou, sans aucun autre changement).
+- **MongoDB** : propriété `images` ajoutée au validateur, appliquée par `collMod`. Rien d'autre ne change, et `additionalProperties` reste tel quel.
+- **Contrat GraphQL** : `Product.images: [ProductImage!]!` et un nouveau type `ProductImage` (`url`, `alt`, `width`, `height`). C'est un ajout pur.
+- **MinIO** : dossier `catalog-media`, en lecture anonyme des seuls objets `products/*`, sans liste ni écriture. Compte `catalog-media-writer` pour `product-sync`, limité à lire et écrire `catalog-media/products/*` ([`scripts/configure-media.py`](../../scripts/configure-media.py), idempotent ; secrets dans `.env`).
+- **Traefik** : route `catalogue-media`, `GET` et `HEAD` seulement sous `/media/products/`, réécrite vers MinIO, avec `nosniff` et sans les en-têtes propres à MinIO.
+- **Republication** : les 1 996 produits sont republiés une fois, y compris les 42 produits V3. Leurs fichiers source ne changent pas, mais leur version de publication avance d'un cran.
 
 ## Contexte
 
@@ -44,11 +55,22 @@ La boutique n'a aucune image produit, et l'admin affiche une icône « image non
    - **`verify`** contrôle que chaque produit est relié à exactement un média, et que ce média porte son SKU.
 6. **En 11b, `mh_images` reste hors de l'approbation.** `product_sync.pim.to_document` ne lit que les champs communs et les attributs `mh_spec_*`. Relier un visuel ne change donc ni l'empreinte approuvée, ni ce qui est publié. C'est la 11c qui fera entrer l'image dans le contenu approuvé, avec une nouvelle révision par produit.
 
+7. **L'image fait partie du contenu approuvé (11c).**
+   - L'approbation enregistre dans `mh_image_sha256` l'empreinte SHA-256 du fichier présent dans le DAM, et `to_document` l'inclut dans l'empreinte d'approbation.
+   - À la publication, `product-sync` télécharge le fichier et **refuse de le publier si son empreinte a changé**. Un fichier remplacé dans le DAM après l'approbation n'atteint donc jamais la boutique : il faut une nouvelle approbation. Le travail passe en erreur et sera retenté.
+   - Seuls WebP, PNG et JPEG sont acceptés, reconnus par leurs premiers octets et non par le nom du fichier, dans la limite de 5 Mo.
+8. **Des adresses immuables.**
+   - Clé `products/<SKU>/<16 premiers caractères du SHA-256>.<extension>`, servie avec `Cache-Control: public, max-age=31536000, immutable`.
+   - Une nouvelle image a une nouvelle adresse : aucun cache n'est à purger, et l'ancienne image reste lisible pour les pages déjà chargées.
+9. **La boutique ne lit jamais UnoPim.** Le PIM n'est sollicité qu'à l'approbation et à la publication, jamais par le trafic public, y compris au pic du Black Friday.
+
 ## Alternatives écartées
 
 - **DAM séparé** (ResourceSpace, Pimcore) : une base, des comptes et un lien de plus à maintenir avec UnoPim, pour un besoin que le module officiel couvre.
 - **Attribut `image` ou `gallery` natif d'UnoPim, sans DAM** : il n'offre ni médiathèque, ni réutilisation d'un média entre produits, ni métadonnées de droits.
 - **Images servies directement par UnoPim à la boutique** : le PIM serait exposé au trafic public, y compris au pic du Black Friday, et des images non approuvées pourraient être vues.
+- **Utiliser le compte root de MinIO dans `product-sync`**, comme le fait l'analytique : un worker du catalogue pourrait alors lire et effacer le lakehouse. Un compte dédié, limité à `catalog-media/products/*`, suffit.
+- **Lier le média sans son empreinte** : un fichier remplacé dans le DAM changerait l'image publiée sans aucune approbation.
 
 ## Conséquences et mesures
 
@@ -61,3 +83,8 @@ Détail : [`docs/evidence/etape11-images/README.md`](../evidence/etape11-images/
   - import en 24 min, environ 2 requêtes par seconde ;
   - `verify` : 0 problème ;
   - catalogue publié : 0 republication, 0 erreur.
+- **11c** :
+  - 1 993 nouvelles révisions approuvées en 55 min ; 1 996 produits publiés avec leur image, 0 erreur ;
+  - 36 Mo dans `catalog-media` ;
+  - une image par la passerelle : p50 3,3 ms ;
+  - page de 24 produits : +0,1 ms et +3 Ko avec `images` (`media-benchmark.json`).

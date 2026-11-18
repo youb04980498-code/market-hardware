@@ -8,9 +8,12 @@ deterministic: the same PIM record always gives the same file.
     python data/seeds/product_visuals.py render  [--limit N]   # PIM -> data/volume/generated/visuals
     python data/seeds/product_visuals.py import  [--limit N]   # visuals -> DAM, linked through mh_images
     python data/seeds/product_visuals.py verify                # every PIM product links one DAM image
+    python data/seeds/product_visuals.py approve [--limit N]   # new approved revision binding each image
 
 `import` is resumable: products already linked are skipped, and files already in
-the DAM directory are reused instead of uploaded twice.
+the DAM directory are reused instead of uploaded twice. `approve` (step 11c) gives
+each linked product a new revision whose approval includes the SHA-256 of its DAM
+file; product-sync then publishes the image. Products already bound are skipped.
 """
 import argparse
 import sys
@@ -25,6 +28,7 @@ sys.path.insert(0, str(ROOT))
 OUTPUT = ROOT / 'data/volume/generated/visuals'
 SIZE = 800
 ATTRIBUTE = 'mh_images'
+DIGESTS = 'mh_image_sha256'
 TAGS = ['visuel-illustration', 'source-generee']
 UPLOAD_BATCH = 20
 INK, MUTED, SURFACE, PANEL = '#1d2330', '#5b6475', '#f4f5f7', '#ffffff'
@@ -248,15 +252,22 @@ def ensure_attribute(pim):
     pim.ensure('attributes', ATTRIBUTE, {'code': ATTRIBUTE, 'type': 'asset',
         'labels': {'en_US': 'Images'}, 'value_per_locale': False,
         'value_per_channel': False, 'is_required': False, 'is_unique': False})
+    # Step 11c: SHA-256 of each linked file, written by approval only (product_sync.pim.UnoPim.approve).
+    pim.ensure('attributes', DIGESTS, {'code': DIGESTS, 'type': 'text',
+        'labels': {'en_US': 'Approved image SHA-256'}, 'value_per_locale': False,
+        'value_per_channel': False, 'is_required': False, 'is_unique': False})
     for category in CATEGORIES:
         code = 'mh_' + category.lower()
         family = pim.request('GET', 'families/' + code)
         if family is None:
             continue
         general = next(g for g in family['attribute_groups'] if g['code'] == 'mh_general')
-        if any(a['code'] == ATTRIBUTE for a in general['custom_attributes']):
+        present = {a['code'] for a in general['custom_attributes']}
+        missing = [a for a in (ATTRIBUTE, DIGESTS) if a not in present]
+        if not missing:
             continue
-        general['custom_attributes'].append({'code': ATTRIBUTE, 'position': len(general['custom_attributes']) + 1})
+        for code_ in missing:
+            general['custom_attributes'].append({'code': code_, 'position': len(general['custom_attributes']) + 1})
         pim.request('PUT', 'families/' + code, json={'labels': family['labels'],
                                                      'attribute_groups': family['attribute_groups']})
 
@@ -330,6 +341,55 @@ def command_import(limit):
           f'{len(rows) - len(todo)} already linked')
 
 
+def command_approve(limit):
+    """A new approved revision per linked product, binding the SHA-256 of its DAM file.
+
+    Same fields as any PIM revision (source revision, source version, publication version,
+    timestamp); the approval hash is computed from exactly what is written, then re-checked
+    by `verify`. Products whose current approval already binds their image are skipped."""
+    import hashlib
+
+    from product_sync.pim import (
+        UnoPim,
+        approved,
+        digest,
+        image_entries,
+        now,
+        to_document,
+        validate,
+    )
+    pim = UnoPim()
+    done = skipped = 0
+    try:
+        ensure_attribute(pim)
+        for product, document in pim_documents(pim, limit):
+            common = product['values']['common']
+            ids = linked_ids(product)
+            if not ids or (image_entries(common) and approved(product)):
+                skipped += 1
+                continue
+            digests = []
+            for asset in ids:
+                data = pim.download(asset)
+                if data is None:
+                    raise SystemExit(f"{document['sku']}: linked asset {asset} is missing from the DAM")
+                digests.append(hashlib.sha256(data).hexdigest())
+            version = document['publication_version'] + 1
+            changes = {'mh_source_revision': str(document['source_revision'] + 1),
+                       'mh_source_version': f"{document['sku']}-images-v{version}",
+                       'mh_publication_version': str(version), 'mh_published_at': now(),
+                       DIGESTS: ','.join(digests)}
+            revised = {**product, 'values': {**product['values'], 'common': {**common, **changes}}}
+            changes.update(mh_approval_status='APPROVED', mh_approved_hash=digest(validate(to_document(revised))))
+            pim.patch(product['sku'], changes)
+            done += 1
+            if done % 100 == 0:
+                print(f'  {done} revisions approved', flush=True)
+    finally:
+        pim.close()
+    print(f'{done} new approved revisions binding their image, {skipped} skipped')
+
+
 def command_verify():
     from product_sync.pim import UnoPim
     pim = UnoPim()
@@ -353,13 +413,15 @@ def command_verify():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('command', choices=['render', 'import', 'verify'])
+    parser.add_argument('command', choices=['render', 'import', 'verify', 'approve'])
     parser.add_argument('--limit', type=int)
     args = parser.parse_args(argv)
     if args.command == 'render':
         command_render(args.limit)
     elif args.command == 'import':
         command_import(args.limit)
+    elif args.command == 'approve':
+        command_approve(args.limit)
     else:
         return command_verify()
     return 0

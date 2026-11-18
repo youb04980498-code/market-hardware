@@ -3,6 +3,16 @@ from datetime import datetime
 from typing import Any, TypedDict
 
 
+class ProductImageDocument(TypedDict, total=False):
+    asset_id: int
+    sha256: str
+    url: str
+    alt: str
+    content_type: str
+    width: int
+    height: int
+
+
 class ProductDocument(TypedDict, total=False):
     product_id: int
     sku: str
@@ -23,3 +33,4 @@ class ProductDocument(TypedDict, total=False):
     validation_status: str
     technical_validation_version: str
     sync_state: str
+    images: list[ProductImageDocument]

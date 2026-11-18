@@ -76,3 +76,48 @@ Le visuel montre la silhouette de la catégorie, la marque, le nom et une caract
   - Avec ce worker en marche, 3 tests échouent : leur `product-sync --once` se dispute le verrou du catalogue avec lui. Son cycle prend le verrou produit par produit, et dure maintenant environ 45 s sur 60, à cause des 1 996 produits.
   - Même cause que la limite de la phase 4 : voir la matrice de conformité.
 - CI : ruff (les deux nouveaux fichiers Python sont ajoutés à son périmètre), 94 tests unitaires, contrats, secrets, `docker compose config`.
+
+## 11c : l'image est approuvée avec la fiche, puis publiée
+
+**Chaîne**
+1. `approve` crée une nouvelle révision par produit. Elle enregistre dans `mh_image_sha256` le SHA-256 du fichier présent dans le DAM, puis l'approuve. L'empreinte d'approbation couvre donc l'image.
+2. `product-sync` télécharge le fichier par le lien signé du DAM et vérifie son SHA-256. Il l'écrit ensuite dans MinIO, sous `catalog-media/products/<SKU>/<sha16>.webp`, avec un compte limité à ce préfixe. Enfin, il ajoute `images` à la projection MongoDB.
+3. La passerelle sert `/media/products/...` en lecture seule. GraphQL expose `Product.images {url alt width height}`.
+
+**Mesures** ([`media-benchmark.json`](media-benchmark.json), `python scripts/benchmark-media.py`)
+
+| | Résultat |
+|---|---|
+| Approbation | 1 993 nouvelles révisions en 55 min, plus 3 lors de l'essai ; environ 1,7 s par produit, au rythme limité d'UnoPim |
+| Publication | `product-sync` suit le rythme de l'approbation : 1 996 produits `READY` avec image, **0 tâche `ERROR`**, 0 `PENDING`, 0 erreur de publication |
+| Dossier `catalog-media` | 1 996 objets, 36,0 Mo, 18 Ko en moyenne |
+| Une image par la passerelle | p50 3,3 ms, p95 4,6 ms (300 images différentes) |
+| Page de 24 produits, sans cache | sans `images` : p50 18,95 ms, 6,2 Ko ; avec `images` : p50 19,09 ms, 9,2 Ko. **+0,1 ms (dans le bruit), +3 Ko** |
+
+**Sécurité, vérifiée sur la plateforme**
+
+| Essai | Résultat |
+|---|---|
+| Compte `catalog-media-writer` : écrire et relire sous `products/` | autorisé |
+| Même compte : écrire hors de `products/`, supprimer, lister, lire le dossier du lakehouse | **refusé** (`AccessDenied`) |
+| Anonyme sur MinIO : lister `catalog-media`, écrire | **403** |
+| Passerelle : `PUT` et `DELETE` sur une image | **405** |
+| Passerelle : `/media/products/` (liste) ; objet inconnu | 404 |
+| Passerelle : `/media/lakehouse/...`, `../` | servis par la boutique (nginx, HTML), jamais par MinIO ; une barre oblique encodée est refusée par MinIO (400) |
+| Réponse d'une image | `Content-Type: image/webp`, `Cache-Control: public, max-age=31536000, immutable`, `X-Content-Type-Options: nosniff`, en-têtes MinIO masqués ; les octets sont identiques au fichier du DAM |
+
+**Tests**
+- `tests/unit/test_product_media.py` (14 tests) :
+  - dimensions lues dans l'en-tête (WebP avec et sans perte, PNG ; JPEG sans dimensions) ;
+  - SVG, HTML, GIF et fichier vide refusés ;
+  - adresse immuable ;
+  - **cas négatifs** : fichier remplacé après approbation, fichier absent, fichier trop gros, aucun stockage configuré ;
+  - **un lien sans empreinte ne publie rien et ne change pas une approbation existante** ;
+  - le nombre d'empreintes doit correspondre au nombre de médias.
+- `tests/integration/test_product_visuals.py` (6 tests), en plus de ceux de la 11b :
+  - chaque approbation contient son image, et chaque produit publié la porte ;
+  - l'image est servie en lecture seule et de façon immuable par la passerelle ;
+  - **fichier remplacé dans le DAM après l'approbation** : `publish_images` le refuse, l'image publique reste l'ancienne, puis le fichier d'origine est restauré.
+- `tests/integration/test_phase3.py` : 18 sur 18 avec le worker permanent arrêté (limite du verrou, voir la matrice). Ses révisions et approbations conservent l'image.
+- `services/catalog-service/tests` : le schéma GraphQL correspond au contrat régénéré, qui n'a reçu qu'un ajout.
+- CI : ruff, 438 tests unitaires et de services, contrats OpenAPI, secrets, `docker compose config`.

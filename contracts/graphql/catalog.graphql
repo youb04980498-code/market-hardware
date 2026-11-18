@@ -41,6 +41,14 @@ type Product {
   sourceSystem: String!
   validationStatus: String!
   technicalValidationVersion: String!
+  images: [ProductImage!]!
+}
+
+type ProductImage {
+  url: String!
+  alt: String!
+  width: Int
+  height: Int
 }
 
 type ProductPage {

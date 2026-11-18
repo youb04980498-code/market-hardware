@@ -44,6 +44,7 @@ Both environment files are ignored by Git. Keep secure local copies with backups
 | PIM `DB_PASSWORD`, `APP_KEY`, `APP_CURRENCY`, `APP_URL` | PIM template + preparation | Before PIM first boot |
 | Four `PG_<SCHEMA>_PASSWORD` values | Phase 2 migration runner | Before commerce |
 | `MONGO_CATALOG_READ_*`, `MONGO_CATALOG_SYNC_*`, `UNOPIM_*` | `configure-catalog.py` | Before catalogue workers |
+| `CATALOG_MEDIA_ACCESS_KEY`, `CATALOG_MEDIA_SECRET_KEY` | `configure-media.py` | Before product-sync publishes images |
 | JWT/internal keys, outbox password, `DEV_*` credentials | `configure-commerce.py` | Before commerce APIs |
 | `KAFKA_ENABLED=1` | `start-commerce.ps1 -WithKafka` | Before streaming |
 | Three analytics PostgreSQL passwords, pseudonym key | `configure-analytics.py` | Before analytics |

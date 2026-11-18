@@ -13,6 +13,7 @@ from pymongo.errors import DuplicateKeyError
 from catalog_service.core.config import cache_redis_url, mongo
 from catalog_service.repositories import graph
 from catalog_service.services import compatibility
+from product_sync.media import MediaStore, publish_images
 from product_sync.pim import PimError, UnoPim, approved, digest, validate
 
 LOG = logging.getLogger('product-sync')
@@ -51,6 +52,14 @@ class Worker:
         self.client = client or mongo()
         self.db = self.client.market_catalog
         self.owner = str(uuid4())
+        self.media = MediaStore.from_env()
+        self._dam = None
+
+    def download(self, asset_id):
+        """DAM bytes for publication; one authenticated PIM client kept for the worker's lifetime."""
+        if self._dam is None:
+            self._dam = UnoPim()
+        return self._dam.download(asset_id)
 
     def configure(self):
         self.db.products.create_index([('active', 1), ('category', 1), ('brand', 1), ('price_cents', 1), ('product_id', 1)], name='catalog_filters')
@@ -134,7 +143,12 @@ class Worker:
             'document': bson(document), 'created_at': datetime.now(UTC), 'attempts': 0, 'state': 'PENDING'}}, upsert=True)
         self.db.sync_jobs.update_one({'_id': job_id}, {'$inc': {'attempts': 1}, '$set': {'state': 'PENDING'}})
         try:
+            # Step 11: approved images are copied to the public media bucket before the projection
+            # exists; a DAM file replaced after approval fails here and is retried, never published.
+            images = publish_images(document, self.download, self.media)
             projection = bson(dict(document, publication_digest=document_hash, sync_state='PENDING'))
+            if images:
+                projection['images'] = bson(images)
             projection['published_at'] = datetime.fromisoformat(document['published_at'])
             # A pending projection is hidden by the read API until BOTH stores acknowledge the revision.
             self.db.products.replace_one({'product_id': pid}, projection, upsert=True)

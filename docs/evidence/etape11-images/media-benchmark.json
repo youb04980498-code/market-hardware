@@ -1,0 +1,30 @@
+{
+  "measured_at": "2026-11-18T08:49:54.653978+00:00",
+  "host": "Windows-11-10.0.26200-SP0",
+  "bucket": {
+    "objects": 1996,
+    "bytes": 36031292,
+    "mean_bytes": 18052
+  },
+  "image_delivery": {
+    "n": 300,
+    "p50_ms": 3.61,
+    "p95_ms": 4.63,
+    "mean_ms": 3.81,
+    "mean_bytes": 16687
+  },
+  "list_without_images": {
+    "n": 40,
+    "p50_ms": 18.95,
+    "p95_ms": 22.49,
+    "mean_ms": 18.82,
+    "payload_bytes": 6181
+  },
+  "list_with_images": {
+    "n": 40,
+    "p50_ms": 19.09,
+    "p95_ms": 22.58,
+    "mean_ms": 19.09,
+    "payload_bytes": 9193
+  }
+}

@@ -45,6 +45,12 @@ http:
       entryPoints: [web]
       service: catalogue
       middlewares: [health-path]
+    # Step 11: approved product images, copied by product-sync to MinIO. Read-only, objects only.
+    catalogue-media:
+      rule: PathPrefix(`/media/products/`) && (Method(`GET`) || Method(`HEAD`))
+      entryPoints: [web]
+      service: catalogue-media
+      middlewares: [media-path, media-headers, gateway-rate]
   services:
     analytics:
       loadBalancer:
@@ -74,6 +80,10 @@ http:
       loadBalancer:
         servers:
           - url: http://catalog-graphql:8080
+    catalogue-media:
+      loadBalancer:
+        servers:
+          - url: http://minio:9000
   middlewares:
     gateway-rate:
       rateLimit:
@@ -86,3 +96,14 @@ http:
     health-path:
       replacePath:
         path: /health
+    media-path:
+      replacePathRegex:
+        regex: ^/media/products/(.*)
+        replacement: /catalog-media/products/$1
+    media-headers:
+      headers:
+        contentTypeNosniff: true
+        customResponseHeaders:
+          Server: ""
+          X-Amz-Request-Id: ""
+          X-Amz-Id-2: ""

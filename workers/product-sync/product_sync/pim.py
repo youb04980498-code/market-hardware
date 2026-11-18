@@ -5,7 +5,7 @@ import json
 import time
 from datetime import UTC, datetime
 from decimal import Decimal
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 from jsonschema import Draft202012Validator
@@ -16,6 +16,8 @@ COMMON = ['product_id', 'name', 'description', 'brand', 'category', 'price_cents
           'source_version', 'source_revision', 'publication_version', 'published_at',
           'technical_validation_version', 'approval_status', 'approved_hash']
 JSON_ATTRIBUTES = {'sockets', 'motherboard_forms', 'power_connectors', 'gpu_connectors'}
+# Step 11: DAM asset IDs and the SHA-256 of each file, bound to the approval in the same order.
+IMAGE_ASSETS, IMAGE_DIGESTS = 'mh_images', 'mh_image_sha256'
 
 
 class PimError(RuntimeError):
@@ -95,7 +97,24 @@ def to_document(product):
     document.update(sku=product['sku'], active=bool(product['status']), attributes=attributes,
                     source_system='UnoPim', validation_status='APPROVED')
     document['description'] = document.get('description') or ''
+    images = image_entries(common)
+    if images:
+        # Only an approved digest makes an image part of the content: linking alone publishes nothing.
+        document['images'] = images
     return document
+
+
+def split_values(value):
+    if isinstance(value, list):
+        return [str(v).strip() for v in value if str(v).strip()]
+    return [v.strip() for v in str(value or '').split(',') if v.strip()]
+
+
+def image_entries(common):
+    assets, digests = split_values(common.get(IMAGE_ASSETS)), split_values(common.get(IMAGE_DIGESTS))
+    if not assets or len(digests) != len(assets):
+        return []
+    return [{'asset_id': int(asset), 'sha256': digest} for asset, digest in zip(assets, digests, strict=True)]
 
 
 def approved(product):
@@ -132,7 +151,7 @@ class UnoPim:
             raise PimError('UnoPim authentication failed (HTTP ' + str(response.status_code) + ')')
         self.token = response.json()['access_token']
 
-    def request(self, method, path, **kwargs):
+    def request(self, method, path, raw=False, **kwargs):
         if not self.token:
             self.authenticate()
         for attempt in range(4):
@@ -157,8 +176,31 @@ class UnoPim:
             if response.status_code >= 400:
                 # Response validation details are useful during configuration, never auth payloads.
                 raise PimError(f'UnoPim {method} {path}: HTTP {response.status_code}: {response.text[:1000]}')
-            return response.json()
+            return response.content if raw else response.json()
         raise PimError('UnoPim retry limit exceeded')
+
+    def download(self, asset_id):
+        """Bytes of one DAM asset, or None if it no longer exists.
+
+        The DAM answers with a short-lived signed link (signUrlDownload); the file is fetched
+        through it with the same client, so the signature is checked against the PIM's APP_URL."""
+        payload = self.request('GET', f'assets/download/{int(asset_id)}')
+        if not payload:
+            return None
+        link = urlsplit(payload['data']['download_url'])
+        if not link.path.startswith('/api/v1/rest/assets/signUrlDownload/'):
+            raise PimError('Unexpected DAM download link')
+        return self.request('GET', link.path.removeprefix('/api/v1/rest/') + '?' + link.query, raw=True)
+
+    def image_digests(self, product):
+        """SHA-256 of every linked DAM asset, in link order, as stored in mh_image_sha256."""
+        digests = []
+        for asset in split_values(product.get('values', {}).get('common', {}).get(IMAGE_ASSETS)):
+            data = self.download(asset)
+            if data is None:
+                raise PimError('Linked image is missing from the DAM')
+            digests.append(hashlib.sha256(data).hexdigest())
+        return ','.join(digests)
 
     def product(self, sku):
         return self.request('GET', 'products/' + quote(sku, safe=''))
@@ -183,8 +225,14 @@ class UnoPim:
         product = self.product(sku)
         if not product:
             raise PimError('Unknown SKU')
+        changes = {}
         if not preserve_timestamp:
-            self.patch(sku, {'mh_published_at': now(), 'mh_approval_status': 'DRAFT', 'mh_approved_hash': ''})
+            changes.update(mh_published_at=now(), mh_approval_status='DRAFT', mh_approved_hash='')
+        if split_values(product['values']['common'].get(IMAGE_ASSETS)):
+            # Approval binds the current DAM files: a later replacement is refused at publication.
+            changes[IMAGE_DIGESTS] = self.image_digests(product)
+        if changes:
+            self.patch(sku, changes)
             product = self.product(sku)
         document = validate(to_document(product))
         self.patch(sku, {'mh_approval_status': 'APPROVED', 'mh_approved_hash': digest(document)})

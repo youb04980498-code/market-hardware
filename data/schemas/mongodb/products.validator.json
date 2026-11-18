@@ -217,6 +217,50 @@
           "PENDING",
           "READY"
         ]
+      },
+      "images": {
+        "bsonType": "array",
+        "maxItems": 8,
+        "items": {
+          "bsonType": "object",
+          "required": [
+            "asset_id",
+            "sha256"
+          ],
+          "properties": {
+            "asset_id": {
+              "bsonType": "long",
+              "minimum": 1
+            },
+            "sha256": {
+              "bsonType": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "url": {
+              "bsonType": "string",
+              "pattern": "^/media/products/"
+            },
+            "alt": {
+              "bsonType": "string",
+              "minLength": 1
+            },
+            "content_type": {
+              "enum": [
+                "image/webp",
+                "image/png",
+                "image/jpeg"
+              ]
+            },
+            "width": {
+              "bsonType": "long",
+              "minimum": 1
+            },
+            "height": {
+              "bsonType": "long",
+              "minimum": 1
+            }
+          }
+        }
       }
     },
     "oneOf": [

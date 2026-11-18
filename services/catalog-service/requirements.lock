@@ -1,9 +1,12 @@
 annotated-doc==0.0.5
 annotated-types==0.8.0
 anyio==4.15.1
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
 asgiref==3.13.0
 attrs==26.1.0
 certifi==2026.10.23
+cffi==2.1.1
 charset-normalizer==3.5.2
 click==8.5.0
 cross-web==0.7.0
@@ -17,6 +20,7 @@ httpx==0.28.1
 idna==3.20
 jsonschema-specifications==2025.9.1
 jsonschema==4.25.1
+minio==7.2.18
 opentelemetry-api==1.45.1
 opentelemetry-exporter-http-transport==0.66b1
 opentelemetry-exporter-otlp-common==0.66b1
@@ -33,6 +37,8 @@ opentelemetry-util-http==0.66b1
 packaging==26.3
 prometheus-client==0.26.0
 protobuf==7.36.2
+pycparser==3.12
+pycryptodome==4.5.0
 pydantic==2.14.1
 pydantic_core==2.50.1
 pymongo==4.19.0
@@ -49,5 +55,6 @@ strawberry-graphql==0.336.2
 typing-inspection==0.4.4
 typing_extensions==4.16.0
 tzdata==2026.5
+urllib3==2.8.0
 uvicorn==0.54.0
 wrapt==2.5.1

@@ -22,6 +22,15 @@ class Category(Enum):
 
 
 @strawberry.type
+class ProductImage:
+    """An approved image from the PIM's DAM, served by the gateway under /media/ (immutable URL)."""
+    url: str
+    alt: str
+    width: int | None
+    height: int | None
+
+
+@strawberry.type
 class Product:
     product_id: strawberry.ID
     sku: str
@@ -40,6 +49,7 @@ class Product:
     source_system: str
     validation_status: str
     technical_validation_version: str
+    images: list[ProductImage]
 
 
 @strawberry.type
@@ -76,4 +86,6 @@ def product_type(document: ProductDocument):
         'validation_status', 'technical_validation_version']}
     return Product(product_id=strawberry.ID(str(document['product_id'])),
         category=Category(document['category']), description=document.get('description', ''),
-        source_version=str(document['source_version']), published_at=document['published_at'].isoformat(), **fields)
+        source_version=str(document['source_version']), published_at=document['published_at'].isoformat(),
+        images=[ProductImage(url=image['url'], alt=image['alt'], width=image.get('width'), height=image.get('height'))
+                for image in document.get('images', []) if image.get('url')], **fields)
