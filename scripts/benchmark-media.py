@@ -81,7 +81,8 @@ def main():
         for label, durations in runs.items():
             result[label] = {**summary(durations), 'payload_bytes': payload[label]}
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    (EVIDENCE / 'media-benchmark.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+    (EVIDENCE / 'media-benchmark.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8',
+                                                   newline='\n')
     print(json.dumps(result, indent=2))
     return 0
 
