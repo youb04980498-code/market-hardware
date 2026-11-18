@@ -18,6 +18,7 @@ import { request, setTokens, getTokens, ApiError } from "../api/client";
 import "../shared/i18n";
 import type { Product } from "../types";
 import { numericProductId } from "../api/market";
+import { publishedImage } from "./productImage";
 const p: Product = {
   productId: "1001",
   name: "Test CPU",
@@ -57,6 +58,56 @@ describe("Catalogue and cart", () => {
       /Illustration générique/,
     );
     expect(screen.queryByText(/reviews|livraison gratuite/i)).toBeNull();
+  });
+  it("shows the published DAM image with its alternative text", () => {
+    const image = {
+      url: "/media/products/CPU-TEST/0123456789abcdef.webp",
+      alt: "Test Test CPU",
+      width: 800,
+      height: 800,
+    };
+    render(
+      <MemoryRouter>
+        <ProductCard product={{ ...p, images: [image] }} />
+      </MemoryRouter>,
+    );
+    const img = screen.getByRole("img", { name: "Test Test CPU" });
+    expect(img).toHaveAttribute("src", image.url);
+    useCart.getState().add({ ...p, images: [image] });
+    expect(useCart.getState().items[0].image?.url).toBe(image.url);
+  });
+  it("never renders an image URL outside the published media path", () => {
+    for (const url of [
+      "https://evil.example/x.webp",
+      "//evil.example/x.webp",
+      "javascript:alert(1)",
+      "/media/products/../../api/x",
+      "/media/products/../x.webp",
+      "/api/v1/rest/assets/1",
+    ])
+      expect(
+        publishedImage([{ url, alt: "x", width: null, height: null }]),
+      ).toBeUndefined();
+    render(
+      <MemoryRouter>
+        <ProductCard
+          product={{
+            ...p,
+            images: [
+              {
+                url: "https://evil.example/x.webp",
+                alt: "x",
+                width: null,
+                height: null,
+              },
+            ],
+          }}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      /Illustration générique/,
+    );
   });
   it("adds a product from the card with accessible feedback", () => {
     render(

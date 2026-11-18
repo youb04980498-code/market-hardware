@@ -1831,3 +1831,14 @@ select {
   border: 1px solid var(--line, #d9e1d9);
   border-radius: 6px;
 }
+
+/* Step 11d: published DAM image (square WebP) inside the existing visual frame. */
+.product-visual.photo {
+  background: #f4f6f2;
+}
+.product-visual.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}

@@ -46,7 +46,7 @@ Chiffres avant/après et graphiques : [RAPPORT.md](RAPPORT.md).
 | 8 | Flux de clics et paniers abandonnés | **Fait** | [ADR 0017](../ADR/0017-clics-et-paniers-abandonnes.md), `etape8-clics/` |
 | 9 | Partitionnement mesuré ; retours produits (demande, réception, remise en stock, remboursement) | **Fait** : partitionnement limité aux journaux techniques, décision justifiée par mesure | [ADR 0018](../ADR/0018-partitionnement-et-retours.md), `etape9-partitionnement-retours/` |
 | 10 | Rapport avant/après avec graphiques, matrice, script de démo | **Fait** | [RAPPORT.md](RAPPORT.md), cette matrice, [GUIDE-SOUTENANCE.md](GUIDE-SOUTENANCE.md) |
-| 11 | Images produits gérées dans le DAM d'UnoPim, puis publiées par product-sync | **En cours** : 11a (module DAM), 11b (1 996 visuels rangés et reliés) et 11c (image approuvée avec la fiche, publiée en lecture seule sous `/media/`, refusée si le fichier change après approbation) faites ; affichage à venir | [ADR 0020](../ADR/0020-images-produits-par-le-dam.md), `etape11-images/`, `test_product_visuals.py` |
+| 11 | Images produits gérées dans le DAM d'UnoPim, puis publiées par product-sync | **Fait** : 11a (module DAM), 11b (1 996 visuels rangés et reliés), 11c (image approuvée avec la fiche, publiée en lecture seule sous `/media/`, refusée si le fichier change après approbation) et 11d (affichage dans la boutique et l'admin, seules les adresses `/media/products/` sont acceptées) | [ADR 0020](../ADR/0020-images-produits-par-le-dam.md), `etape11-images/`, `test_product_visuals.py` |
 
 ## Limites assumées
 

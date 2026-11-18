@@ -12,6 +12,7 @@ import { useCart } from "../cart";
 import { money } from "../../shared/utils";
 import { State } from "../../shared/State";
 import { ProductVisual } from "../components/ProductCard";
+import { publishedImage } from "../../shared/productImage";
 import { useEffect, useState } from "react";
 import { track } from "../../shared/clickstream";
 export default function ProductPage() {
@@ -50,7 +51,11 @@ export default function ProductPage() {
       {p && (
         <>
           <div className="product-detail">
-            <ProductVisual category={p.category} />
+            <ProductVisual
+              category={p.category}
+              image={publishedImage(p.images)}
+              eager
+            />
             <section>
               <p className="eyebrow">
                 {p.brand} · {p.sku}

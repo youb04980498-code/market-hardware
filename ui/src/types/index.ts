@@ -9,10 +9,17 @@ export interface Product {
   currency: string;
   active: boolean;
   attributes: Record<string, unknown>;
+  images?: ProductImage[];
   publicationVersion: number;
   publishedAt: string;
   validationStatus: string;
   sourceSystem: string;
+}
+export interface ProductImage {
+  url: string;
+  alt: string;
+  width: number | null;
+  height: number | null;
 }
 export interface ProductPage {
   items: Product[];

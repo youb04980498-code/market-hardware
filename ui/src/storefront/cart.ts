@@ -1,13 +1,15 @@
 // Adapted from ecommerce-react stores/cart.ts: persisted Zustand cart. Demo coupons/shipping removed.
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { Product } from "../types";
+import type { Product, ProductImage } from "../types";
 import { track } from "../shared/clickstream";
+import { publishedImage } from "../shared/productImage";
 export interface CartItem {
   productId: string;
   name: string;
   category: string;
   priceCents: number;
+  image?: ProductImage;
   quantity: number;
 }
 interface Cart {
@@ -45,6 +47,7 @@ export const useCart = create<Cart>()(
                     name: p.name,
                     category: p.category,
                     priceCents: p.priceCents,
+                    image: publishedImage(p.images),
                     quantity: 1,
                   },
                 ],

@@ -3,6 +3,7 @@ import { useCart, estimate } from "../cart";
 import { money } from "../../shared/utils";
 import QuantityStepper from "../../shared/QuantityStepper";
 import { ProductVisual } from "../components/ProductCard";
+import { publishedImage } from "../../shared/productImage";
 export default function Cart() {
   const { items, setQty, remove } = useCart();
   return (
@@ -22,7 +23,10 @@ export default function Cart() {
           <section>
             {items.map((i) => (
               <article className="cart-line" key={i.productId}>
-                <ProductVisual category={i.category} />
+                <ProductVisual
+                  category={i.category}
+                  image={publishedImage(i.image ? [i.image] : undefined)}
+                />
                 <div>
                   <h2>
                     <Link to={"/products/" + i.productId}>{i.name}</Link>

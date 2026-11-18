@@ -1428,3 +1428,21 @@
   font: inherit;
   padding: 3px 6px;
 }
+
+/* Step 11d: published DAM image thumbnails. */
+.product-thumb {
+  height: 34px;
+  width: 34px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.drawer-image {
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}

@@ -1,7 +1,7 @@
 // Adapted from ecommerce-react ProductCard: real catalogue fields, separate links/buttons, no demo reviews.
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import type { Product } from "../../types";
+import type { Product, ProductImage } from "../../types";
 import { useCart } from "../cart";
 import { money } from "../../shared/utils";
 import { labels } from "../../api/market";
@@ -9,7 +9,31 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/session";
 import { useResource } from "../../hooks/useResource";
 import { stock } from "../../api/market";
-export function ProductVisual({ category }: { category: string }) {
+import { publishedImage } from "../../shared/productImage";
+export function ProductVisual({
+  category,
+  image,
+  eager = false,
+}: {
+  category: string;
+  image?: ProductImage;
+  eager?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (image && !failed)
+    return (
+      <div className={"product-visual photo " + category.toLowerCase()}>
+        <img
+          src={image.url}
+          alt={image.alt}
+          width={image.width ?? undefined}
+          height={image.height ?? undefined}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          onError={() => setFailed(true)}
+        />
+      </div>
+    );
   return (
     <div
       className={"product-visual " + category.toLowerCase()}
@@ -65,7 +89,10 @@ export default function ProductCard({ product }: { product: Product }) {
         to={"/products/" + product.productId}
         aria-label={product.category + " — " + product.name}
       >
-        <ProductVisual category={product.category} />
+        <ProductVisual
+          category={product.category}
+          image={publishedImage(product.images)}
+        />
       </Link>
       <div className="product-info">
         <p className="eyebrow">

@@ -11,6 +11,7 @@ export default defineConfig({
       "/api": "http://127.0.0.1:8080",
       "/graphql": "http://127.0.0.1:8080",
       "/health": "http://127.0.0.1:8080",
+      "/media": "http://127.0.0.1:8080",
     },
   },
   test: {

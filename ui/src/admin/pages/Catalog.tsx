@@ -4,6 +4,7 @@ import { Search, Box, ExternalLink } from "lucide-react";
 import { warehouses, labels } from "../../api/market";
 import { request } from "../../api/client";
 import { money } from "../../shared/utils";
+import { publishedImage } from "../../shared/productImage";
 import {
   allProducts,
   stockSnapshot,
@@ -47,6 +48,16 @@ function ProductDetail({ p, onClose }: { p: Product; onClose: () => void }) {
       subtitle={`${p.sku} · #${p.productId}`}
       onClose={onClose}
     >
+      {publishedImage(p.images) && (
+        <div className="drawer-section">
+          <h3>Image publiée (DAM)</h3>
+          <img
+            className="drawer-image"
+            src={publishedImage(p.images)!.url}
+            alt={publishedImage(p.images)!.alt}
+          />
+        </div>
+      )}
       <div className="drawer-section">
         <h3>Description publiée</h3>
         <p>{p.description || "Description indisponible."}</p>
@@ -334,12 +345,23 @@ export default function Catalog() {
                 <tr key={p.productId}>
                   <td>
                     <div className="product-identity">
-                      <span
-                        className="product-placeholder"
-                        title="Image non fournie"
-                      >
-                        <Box size={17} />
-                      </span>
+                      {publishedImage(p.images) ? (
+                        <img
+                          className="product-thumb"
+                          src={publishedImage(p.images)!.url}
+                          alt=""
+                          width={34}
+                          height={34}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span
+                          className="product-placeholder"
+                          title="Image non fournie"
+                        >
+                          <Box size={17} />
+                        </span>
+                      )}
                       <div>
                         <button
                           className="row-link"

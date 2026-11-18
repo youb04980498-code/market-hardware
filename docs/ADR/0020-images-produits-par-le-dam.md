@@ -4,7 +4,7 @@ Statut : **en cours**.
 - **11a, implémentée** : module DAM installé dans UnoPim.
 - **11b, implémentée** : 1 996 visuels générés, rangés dans le DAM et reliés à leur produit.
 - **11c, implémentée** : l'image fait partie de l'approbation ; `product-sync` la publie dans MinIO, la passerelle la sert sous `/media/`, et GraphQL l'expose.
-- **11d, à venir** : affichage dans la boutique et l'admin.
+- **11d, faite** : affichage dans la boutique (carte, fiche produit, panier) et dans l'admin (vignette du catalogue, image dans le détail). Le navigateur n'affiche qu'une adresse relative de la forme `/media/products/<SKU>/<fichier>` ; toute autre valeur, externe ou avec `..`, retombe sur l'illustration générique. Le serveur de développement Vite relaie `/media` vers la passerelle.
 
 **À valider par le propriétaire du dépôt** :
 - **Images d'UnoPim construites en local.** Les services `unopim`, `unopim-queue` et `unopim-scheduler` tournent sur des images construites à partir des images officielles, toujours épinglées par empreinte, plus le module officiel `unopim/dam` 3.1.1 (licence MIT). Recette : [`infrastructure/unopim/Dockerfile`](../../infrastructure/unopim/Dockerfile).
