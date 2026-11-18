@@ -57,6 +57,11 @@ Chiffres avant/après et graphiques : [RAPPORT.md](RAPPORT.md).
   - un worker arrêté en plein cycle garde le verrou jusqu'à 5 minutes.
 
   Effets constatés : 3 tests de `test_phase3.py` (18 sur 18 avec le worker arrêté) et `test_live_pim_price_change_preserves_purchase_snapshot` en phase 4. Ce ne sont pas des défauts des règles testées. À traiter avec le propriétaire du dépôt : rendre le verrou à l'arrêt (gestion de SIGTERM), ou n'en prendre qu'un par cycle.
+- **Audit npm** : le 18/11/2026, la CI a échoué sur `npm audit --audit-level=high` sans aucun changement de l'interface. Deux avis récents en sont la cause :
+  - `picomatch` <= 4.0.7 (GHSA-fc5q-39xc-vjpf), un risque de déni de service par expression régulière, via vite, vitest et tinyglobby. Aucune version corrigée n'est publiée ;
+  - `minimatch` (GHSA-g3hv-75wg-m249), via eslint et typescript-eslint.
+
+  Ces deux paquets ne servent qu'aux outils de développement et ne sont pas livrés au navigateur. `npm audit --omit=dev` ne trouve aucune vulnérabilité. La CI audite donc désormais les dépendances livrées au niveau `high`, et l'ensemble au niveau `critical`. À revoir dès qu'un correctif de `picomatch` sera publié : `npm update`, puis retour à l'audit `high` complet.
 - **Healthcheck du catalogue** : il ne fait pas de vraie requête GraphQL, et n'a donc pas détecté la panne des métriques après un redémarrage (corrigée à l'étape 9).
 - **Rafraîchissement analytique sur le volume complet** : avec tout le jeu de volume chargé dans `market_db`, le worker Spark manque de mémoire (`--driver-memory 1g`) en fusionnant l'instantané brut de la source. Constaté le 17/11/2026, avant comme après l'étape 5b. Essais le même jour :
   - zone brute écrite enregistrement par enregistrement, plus 2 Go pour Spark et 4,5 Go pour le conteneur : le manque de mémoire disparaît, mais le rafraîchissement se fige à l'étape Spark 146, plus d'une heure sans progrès ;
