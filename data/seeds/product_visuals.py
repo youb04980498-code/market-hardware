@@ -341,6 +341,22 @@ def command_import(limit):
           f'{len(rows) - len(todo)} already linked')
 
 
+def approved_revision(product, document, extra):
+    """PIM changes for a new approved revision carrying `extra` (e.g. images and their SHA-256).
+
+    Same fields as any PIM revision (source revision, source version, publication version,
+    timestamp); the approval hash is computed from exactly what is written."""
+    from product_sync.pim import digest, now, to_document, validate
+    version = document['publication_version'] + 1
+    changes = {'mh_source_revision': str(document['source_revision'] + 1),
+               'mh_source_version': f"{document['sku']}-images-v{version}",
+               'mh_publication_version': str(version), 'mh_published_at': now(), **extra}
+    common = product['values']['common']
+    revised = {**product, 'values': {**product['values'], 'common': {**common, **changes}}}
+    changes.update(mh_approval_status='APPROVED', mh_approved_hash=digest(validate(to_document(revised))))
+    return changes
+
+
 def command_approve(limit):
     """A new approved revision per linked product, binding the SHA-256 of its DAM file.
 
@@ -349,15 +365,7 @@ def command_approve(limit):
     by `verify`. Products whose current approval already binds their image are skipped."""
     import hashlib
 
-    from product_sync.pim import (
-        UnoPim,
-        approved,
-        digest,
-        image_entries,
-        now,
-        to_document,
-        validate,
-    )
+    from product_sync.pim import UnoPim, approved, image_entries
     pim = UnoPim()
     done = skipped = 0
     try:
@@ -374,14 +382,7 @@ def command_approve(limit):
                 if data is None:
                     raise SystemExit(f"{document['sku']}: linked asset {asset} is missing from the DAM")
                 digests.append(hashlib.sha256(data).hexdigest())
-            version = document['publication_version'] + 1
-            changes = {'mh_source_revision': str(document['source_revision'] + 1),
-                       'mh_source_version': f"{document['sku']}-images-v{version}",
-                       'mh_publication_version': str(version), 'mh_published_at': now(),
-                       DIGESTS: ','.join(digests)}
-            revised = {**product, 'values': {**product['values'], 'common': {**common, **changes}}}
-            changes.update(mh_approval_status='APPROVED', mh_approved_hash=digest(validate(to_document(revised))))
-            pim.patch(product['sku'], changes)
+            pim.patch(product['sku'], approved_revision(product, document, {DIGESTS: ','.join(digests)}))
             done += 1
             if done % 100 == 0:
                 print(f'  {done} revisions approved', flush=True)
@@ -401,10 +402,12 @@ def command_verify():
     problems = []
     for product, document in rows:
         ids = linked_ids(product)
-        if len(ids) != 1:
-            problems.append(f"{document['sku']}: {len(ids)} linked image(s)")
-        elif assets.get(ids[0]) != file_name(document):
-            problems.append(f"{document['sku']}: linked asset {ids[0]} is {assets.get(ids[0])}")
+        # A generated visual (<SKU>.webp) or a marketing photo (product_photos.py, possibly shared by the pivot).
+        if not ids:
+            problems.append(f"{document['sku']}: no linked image")
+        for asset in ids:
+            if asset not in assets:
+                problems.append(f"{document['sku']}: linked asset {asset} is missing from the DAM")
     for line in problems[:20]:
         print('FAIL', line)
     print(f'{len(rows)} PIM products checked, {len(problems)} problem(s)')
