@@ -12,7 +12,7 @@ refused ones to `rejets/` with a `.erreur.txt` reason. `--watch` polls the folde
 Demo library (local only, never committed): real photographs found through Openverse (Flickr,
 Wikimedia...), all under Creative Commons licences, authors listed in `.local/photo-library/credits.csv`.
 
-    python data/seeds/product_photos.py fetch  [--per-category 200]  # Openverse -> .local/photo-library
+    python data/seeds/product_photos.py fetch  [--source commons|openverse] [--per-category 200]
     python data/seeds/product_photos.py stage                        # library -> drop folder + pivot
     python data/seeds/product_photos.py ingest [--watch] [--depot DIR]
 """
@@ -58,13 +58,19 @@ USER_AGENT = 'MarketHardwareCourseworkSeed/1.0 (local student project; low reque
 QUERIES = {
     'CPU': ['AMD Ryzen processor', 'Intel Core processor', 'CPU processor chip', 'Intel Core i7 CPU',
             'AMD CPU', 'Intel CPU', 'microprocessor', 'Intel Xeon'],
-    'MOTHERBOARD': ['motherboard', 'ATX motherboard', 'mainboard', 'computer motherboard', 'gaming motherboard'],
-    'RAM': ['DDR4 RAM', 'RAM memory module', 'DDR3 RAM', 'computer memory DIMM', 'RAM stick', 'DDR5 RAM'],
-    'GPU': ['graphics card', 'GeForce GPU', 'Radeon graphics card', 'video card', 'Nvidia graphics card'],
-    'SSD': ['SSD drive', 'solid state drive', 'M.2 SSD', 'NVMe SSD', 'Samsung SSD'],
-    'PSU': ['computer power supply', 'ATX power supply', 'PC power supply unit', 'PSU computer'],
+    'MOTHERBOARD': ['motherboard', 'ATX motherboard', 'mainboard', 'computer motherboard', 'gaming motherboard',
+                    'ASUS motherboard', 'Gigabyte motherboard', 'MSI motherboard', 'logic board'],
+    'RAM': ['DDR4 RAM', 'RAM memory module', 'DDR3 RAM', 'computer memory DIMM', 'RAM stick', 'DDR5 RAM',
+            'memory module', 'RAM', 'SDRAM', 'Corsair Vengeance', 'G.Skill', 'Kingston memory', 'DIMM'],
+    'GPU': ['graphics card', 'GeForce GPU', 'Radeon graphics card', 'video card', 'Nvidia graphics card',
+            'GeForce GTX', 'GeForce RTX', 'Radeon', 'GPU', 'graphics board', 'EVGA'],
+    'SSD': ['SSD drive', 'solid state drive', 'M.2 SSD', 'NVMe SSD', 'Samsung SSD', 'SSD', 'Crucial SSD',
+            'Intel SSD', 'flash storage drive'],
+    'PSU': ['computer power supply', 'ATX power supply', 'PC power supply unit', 'PSU computer', 'power supply',
+            'PSU', 'Corsair power supply', 'modular power supply', 'Antec power supply', 'Seasonic'],
     'CASE': ['computer case', 'PC case', 'PC tower', 'gaming PC build', 'desktop computer tower'],
-    'COOLER': ['CPU cooler', 'CPU heatsink', 'CPU fan', 'water cooling PC', 'Noctua cooler'],
+    'COOLER': ['CPU cooler', 'CPU heatsink', 'CPU fan', 'water cooling PC', 'Noctua cooler', 'heatsink',
+            'computer fan', 'liquid cooling', 'Cooler Master', 'cooling fan PC', 'Noctua', 'radiator PC'],
 }
 REJECT = re.compile(r'diagram|logo|chart|screenshot|\bmap\b|\bdie\b|wafer|schematic|icon|graph|plot|benchmark|'
                     r'xray|x-ray|microscope|signature|poster|meme|cartoon|drawing|render|fail|broken|burn',
@@ -79,13 +85,15 @@ class QuotaExhausted(RuntimeError):
 class Openverse:
     """Anonymous Openverse client: sequential, paced for the anonymous burst limit; stops on quota."""
 
+    max_pages = 12
+
     def __init__(self, pause=3.5):
         self.http = httpx.Client(headers={'User-Agent': USER_AGENT}, timeout=60, follow_redirects=True)
         self.pause = pause
 
     def search(self, query, page=1):
-        for attempt in range(3):  # transient upstream errors (5xx, timeouts) are retried, then skipped
-            time.sleep(self.pause * (attempt + 1))
+        for attempt in range(5):  # transient upstream errors (5xx, timeouts) are retried, then skipped
+            time.sleep(self.pause + 8 * attempt)
             try:
                 response = self.http.get(OPENVERSE, params={'q': query, 'page': page, 'page_size': 20,
                                                             'category': 'photograph', 'mature': 'false'})
@@ -95,7 +103,7 @@ class Openverse:
                 break
         else:
             print(f'  skipped (Openverse unavailable): {query} page {page}', flush=True)
-            return [], False
+            return None, False  # unavailable: the cursor is not advanced, a later run retries
         if response.status_code == 429:
             raise QuotaExhausted('Openverse anonymous quota reached; run fetch again later (resumable)')
         if response.status_code in (400, 401):  # past the last anonymous page
@@ -119,6 +127,69 @@ class Openverse:
         return None
 
 
+class Commons:
+    """Wikimedia Commons client. Wikimedia's robot policy requires a contact in the User-Agent: it is
+    read from PHOTO_CONTACT_EMAIL in the local .env (never committed, never printed)."""
+
+    API = 'https://commons.wikimedia.org/w/api.php'
+    max_pages = 10
+
+    def __init__(self, pause=1.0):
+        from dotenv import dotenv_values
+        contact = dotenv_values(ROOT / '.env').get('PHOTO_CONTACT_EMAIL')
+        if not contact:
+            raise SystemExit('Wikimedia needs PHOTO_CONTACT_EMAIL in .env (robot policy); or use --source openverse')
+        self.http = httpx.Client(headers={'User-Agent': f'MarketHardwareCourseworkSeed/1.0 ({contact})'},
+                                 timeout=60, follow_redirects=True)
+        self.pause = pause
+
+    def get(self, url, params=None):
+        for attempt in range(5):
+            time.sleep(self.pause + 5 * attempt)
+            try:
+                response = self.http.get(url, params=params)
+            except httpx.TransportError:
+                continue
+            if response.status_code == 429:
+                time.sleep(int(response.headers.get('retry-after') or 0) or 20)
+                continue
+            if response.status_code < 500:
+                return response
+        return None
+
+    def search(self, query, page=1):
+        response = self.get(self.API, {
+            'action': 'query', 'format': 'json', 'generator': 'search', 'gsrnamespace': 6,
+            'gsrsearch': f'{query} filetype:bitmap', 'gsrlimit': 50, 'gsroffset': (page - 1) * 50,
+            'prop': 'imageinfo', 'iiprop': 'url|size|mime|extmetadata', 'iiurlwidth': 1024,
+            'iiextmetadatafilter': 'Artist|LicenseShortName'})
+        if response is None or response.status_code != 200:
+            print(f'  skipped (Wikimedia unavailable): {query} page {page}', flush=True)
+            return None, False
+        payload = response.json()
+        pages = sorted(payload.get('query', {}).get('pages', {}).values(), key=lambda p: p.get('index', 0))
+        return [photo for photo in map(commons_candidate, pages) if photo], 'continue' in payload
+
+    def download(self, photo):
+        response = self.get(photo['url'])
+        ok = response is not None and response.status_code == 200
+        return response.content if ok and response.headers.get('content-type', '').startswith('image/') else None
+
+
+def commons_candidate(page):
+    info = (page.get('imageinfo') or [{}])[0]
+    title = re.sub(r'^File:|\.[A-Za-z]+$', '', page.get('title', ''))
+    width, height = info.get('width') or 0, info.get('height') or 0
+    if info.get('mime') not in ('image/jpeg', 'image/png') or REJECT.search(title) or not info.get('thumburl'):
+        return None
+    if width < 600 or height < 400 or not 0.5 <= width / height <= 2.2:
+        return None
+    meta = info.get('extmetadata', {})
+    author = re.sub(r'<[^>]+>', '', meta.get('Artist', {}).get('value', '')).strip()
+    return {'id': f"commons:{page.get('pageid')}", 'title': title[:120], 'url': info['thumburl'], 'thumbnail': None,
+            'author': author[:120] or 'unknown', 'license': meta.get('LicenseShortName', {}).get('value', ''),
+            'page': info.get('descriptionurl') or '', 'source': 'wikimedia'}
+
 def candidate(result):
     """Keep real photographs of usable size and shape; drop diagrams, memes and damaged parts."""
     title = result.get('title') or ''
@@ -139,9 +210,9 @@ def model_token(name):
     return max(tokens, key=len) if tokens else None
 
 
-def command_fetch(per_category):
+def command_fetch(per_category, source='commons'):
     from product_sync.pim import UnoPim
-    client = Openverse()
+    client = Commons() if source == 'commons' else Openverse()
     LIBRARY.mkdir(parents=True, exist_ok=True)
     index_path = LIBRARY / 'index.json'
     index = (json.loads(index_path.read_text(encoding='utf-8')) if index_path.exists()
@@ -176,10 +247,12 @@ def command_fetch(per_category):
             pim.close()
         for document in models:  # exact model photo when one is published under a free licence
             token = model_token(document['name'])
-            if document['sku'] in index['tried_models'] or not token:
+            if f"{source}:{document['sku']}" in index['tried_models'] or not token:
                 continue
             photos, _ = client.search(f"{document['brand']} {document['name']}")
-            index['tried_models'].append(document['sku'])
+            if photos is None:
+                continue
+            index['tried_models'].append(f"{source}:{document['sku']}")
             for photo in photos:
                 if token.lower() in photo['title'].lower() and photo['id'] not in seen:
                     folder = LIBRARY / 'models'
@@ -191,17 +264,21 @@ def command_fetch(per_category):
                         print(f"  model photo {document['sku']}: {photo['title']}", flush=True)
                         break
             persist()
-        for category, queries in QUERIES.items():
+        # Smallest pools first: the anonymous daily quota goes where photos are missing.
+        for category, queries in sorted(QUERIES.items(), key=lambda kv: len(index['pool'].get(kv[0], []))):
             pool = index['pool'].setdefault(category, [])
             folder = LIBRARY / category
             folder.mkdir(exist_ok=True)
             for query in queries:
                 while len(pool) < per_category:
-                    page = index['cursor'].get(query, 0) + 1
-                    if page > 12:
+                    key = f'{source}:{query}'
+                    page = index['cursor'].get(key, 0) + 1
+                    if page > client.max_pages:
                         break
                     photos, more = client.search(query, page)
-                    index['cursor'][query] = page
+                    if photos is None:
+                        break
+                    index['cursor'][key] = page
                     for photo in photos:
                         if len(pool) >= per_category or photo['id'] in seen:
                             continue
@@ -211,7 +288,7 @@ def command_fetch(per_category):
                             pool.append(saved)
                     persist()
                     if not more:
-                        index['cursor'][query] = 99
+                        index['cursor'][key] = 99
                         break
             print(f'{category}: {len(pool)} distinct photos', flush=True)
     except QuotaExhausted as exc:
@@ -439,12 +516,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('command', choices=['fetch', 'stage', 'ingest', 'credits'])
     parser.add_argument('--per-category', type=int, default=200)
+    parser.add_argument('--source', choices=['commons', 'openverse'], default='commons')
     parser.add_argument('--depot', type=Path, default=DEPOT)
     parser.add_argument('--watch', action='store_true')
     parser.add_argument('--interval', type=int, default=30)
     args = parser.parse_args(argv)
     if args.command == 'fetch':
-        command_fetch(args.per_category)
+        command_fetch(args.per_category, args.source)
     elif args.command == 'stage':
         command_stage(args.depot)
     elif args.command == 'credits':

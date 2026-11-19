@@ -10,7 +10,14 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'data/seeds'))
 import product_photos
-from product_photos import candidate, model_token, normalise, parse_name, read_pivot
+from product_photos import (
+    candidate,
+    commons_candidate,
+    model_token,
+    normalise,
+    parse_name,
+    read_pivot,
+)
 
 from product_sync.pim import ROOT, approved, image_entries
 
@@ -121,6 +128,17 @@ def test_library_candidates_keep_only_usable_photographs():
     assert candidate({**result, 'width': 4000, 'height': 500}) is None, 'banner-shaped'
     assert candidate({**result, 'filetype': 'gif'}) is None
     assert model_token('Ryzen 7 7800X3D') == '7800X3D'
+
+
+def test_wikimedia_candidates_follow_the_same_rules():
+    page = {'pageid': 9, 'title': 'File:DDR4 Corsair kit.jpg', 'imageinfo': [{'mime': 'image/jpeg', 'width': 3000,
+            'height': 2000, 'thumburl': 'https://upload/t.jpg', 'descriptionurl': 'https://commons/f',
+            'extmetadata': {'Artist': {'value': '<a href=x>Jane</a>'}, 'LicenseShortName': {'value': 'CC BY-SA 4.0'}}}]}
+    photo = commons_candidate(page)
+    assert photo['id'] == 'commons:9' and photo['author'] == 'Jane' and photo['title'] == 'DDR4 Corsair kit'
+    assert commons_candidate({**page, 'title': 'File:DDR4 block diagram.png'}) is None
+    svg = {**page, 'imageinfo': [{**page['imageinfo'][0], 'mime': 'image/svg+xml'}]}
+    assert commons_candidate(svg) is None
 
 
 def test_a_dropped_photo_is_filed_linked_and_approved_and_the_pivot_shares_it(pim, tmp_path):
