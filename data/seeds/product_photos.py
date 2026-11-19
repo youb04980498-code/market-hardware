@@ -56,25 +56,46 @@ UPLOAD_BATCH = 20
 OPENVERSE = 'https://api.openverse.org/v1/images/'
 USER_AGENT = 'MarketHardwareCourseworkSeed/1.0 (local student project; low request rate)'
 QUERIES = {
-    'CPU': ['AMD Ryzen processor', 'Intel Core processor', 'CPU processor chip', 'Intel Core i7 CPU',
-            'AMD CPU', 'Intel CPU', 'microprocessor', 'Intel Xeon'],
-    'MOTHERBOARD': ['motherboard', 'ATX motherboard', 'mainboard', 'computer motherboard', 'gaming motherboard',
-                    'ASUS motherboard', 'Gigabyte motherboard', 'MSI motherboard', 'logic board'],
-    'RAM': ['DDR4 RAM', 'RAM memory module', 'DDR3 RAM', 'computer memory DIMM', 'RAM stick', 'DDR5 RAM',
-            'memory module', 'RAM', 'SDRAM', 'Corsair Vengeance', 'G.Skill', 'Kingston memory', 'DIMM'],
-    'GPU': ['graphics card', 'GeForce GPU', 'Radeon graphics card', 'video card', 'Nvidia graphics card',
-            'GeForce GTX', 'GeForce RTX', 'Radeon', 'GPU', 'graphics board', 'EVGA'],
-    'SSD': ['SSD drive', 'solid state drive', 'M.2 SSD', 'NVMe SSD', 'Samsung SSD', 'SSD', 'Crucial SSD',
-            'Intel SSD', 'flash storage drive'],
-    'PSU': ['computer power supply', 'ATX power supply', 'PC power supply unit', 'PSU computer', 'power supply',
-            'PSU', 'Corsair power supply', 'modular power supply', 'Antec power supply', 'Seasonic'],
-    'CASE': ['computer case', 'PC case', 'PC tower', 'gaming PC build', 'desktop computer tower'],
-    'COOLER': ['CPU cooler', 'CPU heatsink', 'CPU fan', 'water cooling PC', 'Noctua cooler', 'heatsink',
-            'computer fan', 'liquid cooling', 'Cooler Master', 'cooling fan PC', 'Noctua', 'radiator PC'],
+    'CPU': ['Ryzen', 'Core i7', 'Core i5', 'Core i9', 'Core i3', 'Xeon', 'Pentium', 'Athlon', 'Celeron', 'Opteron',
+            'Phenom', 'EPYC', 'Threadripper', 'CPU', 'processor', 'Prozessor'],
+    'MOTHERBOARD': ['motherboard', 'mainboard', 'Hauptplatine', 'carte mère', 'mother board', 'placa base'],
+    'RAM': ['DDR4', 'DDR3', 'DDR5', 'DDR2', 'DIMM', 'SDRAM', 'RAM module', 'memory module', 'Arbeitsspeicher',
+            'SO-DIMM', 'RAM'],
+    'GPU': ['GeForce', 'Radeon', 'graphics card', 'video card', 'Grafikkarte', 'RTX', 'GTX', 'Quadro', 'GPU'],
+    'SSD': ['SSD', 'solid-state drive', 'solid state drive', 'NVMe', 'M.2', 'mSATA'],
+    'PSU': ['power supply', 'Netzteil', 'PSU', 'ATX power'],
+    'CASE': ['computer case', 'PC case', 'PC-Gehäuse', 'Computergehäuse', 'case mod', 'gaming PC', 'desktop PC',
+             'PC tower', 'computer tower', 'Midi-Tower', 'mini-ITX', 'PC build', 'desktop computer'],
+    'COOLER': ['CPU cooler', 'heatsink', 'heat sink', 'Noctua', 'CPU fan', 'Kühler', 'water cooling',
+               'Wasserkühlung', 'liquid cooling', 'cooler'],
 }
 REJECT = re.compile(r'diagram|logo|chart|screenshot|\bmap\b|\bdie\b|wafer|schematic|icon|graph|plot|benchmark|'
-                    r'xray|x-ray|microscope|signature|poster|meme|cartoon|drawing|render|fail|broken|burn',
+                    r'xray|x-ray|microscope|signature|poster|meme|cartoon|drawing|render|fail|broken|burn|poly@|\bDIC\b|'
+                    r'\d+x(?:Ext|DIC|Obj)',
                     re.IGNORECASE)
+
+# The photo title must name the product type (search engines also match descriptions: cats, castles...).
+KEYWORDS = {
+    'CPU': r'ryzen|core ?i[3579]|xeon|pentium|athlon|celeron|opteron|phenom|epyc|threadripper|\bcpus?\b|'
+           r'processor|prozessor|processeur|procesador|microprocessor',
+    'MOTHERBOARD': r'motherboard|mainboard|mother board|carte m[eè]re|hauptplatine|placa (?:base|madre)|'
+                   r'\b(?:micro-?)?atx board|mini-itx board',
+    'RAM': r'\bddr\d?\b|ddr[2-5]|\bs?o?-?dimms?\b|sdram|\brams?\b|memory module|arbeitsspeicher|'
+           r'speichermodul|barrette',
+    'GPU': r'geforce|radeon|graphics card|video card|grafikkarte|carte graphique|\bgpus?\b|\brtx ?\d|\bgtx ?\d|'
+           r'quadro|tarjeta gr[aá]fica|videokaart',
+    'SSD': r'\bssds?\b|solid[- ]state|\bnvme\b|\bm\.2\b|msata',
+    'PSU': r'power supply|\bpsus?\b|netzteil|alimentation|fuente de alimentaci[oó]n|atx power',
+    'CASE': r'computer ?case|\bpc[- ]case|case ?mod|(?:pc|computer|rechner)-?geh[aä]use|\bpc[- ]tower|computer tower|'
+            r'desktop pc|gaming pc|midi-?tower|big-?tower|mini-?itx|pc build|desktop computer|bo[iî]tier (?:pc|ordinateur)',
+    'COOLER': r'cooler|heat ?sink|noctua|cpu fan|k[uü]hler|water ?cooling|watercooling|wasserk[uü]hlung|'
+              r'liquid cooling|ventirad|radiator fan',
+}
+RELEVANT = {category: re.compile(pattern, re.IGNORECASE) for category, pattern in KEYWORDS.items()}
+
+
+def relevant(category, title):
+    return bool(RELEVANT[category].search(title))
 
 
 class QuotaExhausted(RuntimeError):
@@ -160,7 +181,7 @@ class Commons:
     def search(self, query, page=1):
         response = self.get(self.API, {
             'action': 'query', 'format': 'json', 'generator': 'search', 'gsrnamespace': 6,
-            'gsrsearch': f'{query} filetype:bitmap', 'gsrlimit': 50, 'gsroffset': (page - 1) * 50,
+            'gsrsearch': f'intitle:"{query}" filetype:bitmap', 'gsrlimit': 50, 'gsroffset': (page - 1) * 50,
             'prop': 'imageinfo', 'iiprop': 'url|size|mime|extmetadata', 'iiurlwidth': 1024,
             'iiextmetadatafilter': 'Artist|LicenseShortName'})
         if response is None or response.status_code != 200:
@@ -280,10 +301,10 @@ def command_fetch(per_category, source='commons'):
                         break
                     index['cursor'][key] = page
                     for photo in photos:
-                        if len(pool) >= per_category or photo['id'] in seen:
+                        if len(pool) >= per_category or photo['id'] in seen or not relevant(category, photo['title']):
                             continue
                         seen.add(photo['id'])
-                        saved = save(photo, folder / f'{len(pool) + 1:03d}.jpg')
+                        saved = save(photo, folder / (re.sub(r'[^A-Za-z0-9-]', '-', photo['id']) + '.jpg'))
                         if saved:
                             pool.append(saved)
                     persist()
