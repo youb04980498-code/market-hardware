@@ -63,5 +63,6 @@ Un filtre sur le titre ne suffit pas : il laissait passer des boîtiers décoré
 ```powershell
 .\.venv\Scripts\python.exe data/seeds/product_photos.py sheet --category CASE                # planches numérotées dans .local/photo-library/review/
 .\.venv\Scripts\python.exe data/seeds/product_photos.py exclude --category CASE --items 3,7,12
-`````n
+```
+
 Une photo exclue n'est plus jamais reprise par `fetch`. `stage` ne redépose que les articles dont la photo change : il compare l'empreinte SHA-256 avec celle déjà approuvée.
