@@ -19,6 +19,7 @@ STEPS = [
     ['chown', '-R', 'www-data:www-data', 'storage/app'],
 ]
 GRANT = 'infrastructure/unopim/grant-dam-api.php'
+IMAGE_COLUMN = 'infrastructure/unopim/show-image-column.php'
 
 
 def run(command):
@@ -30,13 +31,26 @@ def run(command):
     return result.stdout
 
 
+def run_php(script):
+    """Copy a tracked PHP helper into the container and return its JSON output."""
+    target = '/tmp/' + Path(script).name
+    subprocess.run(['docker', 'compose', 'cp', script, 'unopim:' + target], cwd=ROOT,
+                   check=True, capture_output=True)
+    return json.loads(run(['php', target]))
+
+
+def show_image_column():
+    """Make mh_images selectable in the product grid; 'missing' until product visuals are imported."""
+    return run_php(IMAGE_COLUMN)['status']
+
+
 def main():
     for command in STEPS:
         run(command)
-    subprocess.run(['docker', 'compose', 'cp', GRANT, 'unopim:/tmp/grant-dam-api.php'], cwd=ROOT,
-                   check=True, capture_output=True)
-    added = json.loads(run(['php', '/tmp/grant-dam-api.php']))['added']
-    print(f'UnoPim DAM provisioned: root directory, default thumbnails, {added} integration permission(s) added.')
+    added = run_php(GRANT)['added']
+    column = show_image_column()
+    print(f'UnoPim DAM provisioned: root directory, default thumbnails, {added} integration permission(s) added, '
+          f'image grid column {column}.')
     return 0
 
 
