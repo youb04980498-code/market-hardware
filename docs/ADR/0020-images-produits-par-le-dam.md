@@ -4,7 +4,7 @@ Statut : **en cours**.
 - **11a, implémentée** : module DAM installé dans UnoPim.
 - **11b, implémentée** : 1 996 visuels générés, rangés dans le DAM et reliés à leur produit.
 - **11c, implémentée** : l'image fait partie de l'approbation ; `product-sync` la publie dans MinIO, la passerelle la sert sous `/media/`, et GraphQL l'expose.
-- **Liste des produits dans UnoPim** : l'API REST ne permet pas de rendre un attribut utilisable dans la grille, donc `mh_images` était absent de « Gérer les colonnes ». `configure-dam.py` règle ce paramètre par `infrastructure/unopim/show-image-column.php`, sans toucher aux valeurs des produits.
+- **Liste des produits dans UnoPim** : l'API REST ne permet pas de rendre un attribut utilisable dans la grille, donc `mh_images` était absent de « Gérer les colonnes ». Les colonnes « Image » et « Name » par défaut lisent les attributs de démonstration `image` et `name`, que nos produits ne remplissent pas. `configure-dam.py` lance `infrastructure/unopim/configure-product-grid.php`, qui rend `mh_images`, `mh_name`, `mh_brand`, `mh_category` et `mh_price_cents` utilisables dans la grille, puis enregistre la vue partagée « Market Hardware : photos ». Les valeurs des produits ne sont pas touchées.
 - **11d, faite** : affichage dans la boutique (carte, fiche produit, panier) et dans l'admin (vignette du catalogue, image dans le détail). Le navigateur n'affiche qu'une adresse relative de la forme `/media/products/<SKU>/<fichier>` ; toute autre valeur, externe ou avec `..`, retombe sur l'illustration générique. Le serveur de développement Vite relaie `/media` vers la passerelle.
 
 **À valider par le propriétaire du dépôt** :

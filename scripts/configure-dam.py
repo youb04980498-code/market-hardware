@@ -19,7 +19,7 @@ STEPS = [
     ['chown', '-R', 'www-data:www-data', 'storage/app'],
 ]
 GRANT = 'infrastructure/unopim/grant-dam-api.php'
-IMAGE_COLUMN = 'infrastructure/unopim/show-image-column.php'
+PRODUCT_GRID = 'infrastructure/unopim/configure-product-grid.php'
 
 
 def run(command):
@@ -39,18 +39,18 @@ def run_php(script):
     return json.loads(run(['php', target]))
 
 
-def show_image_column():
-    """Make mh_images selectable in the product grid; 'missing' until product visuals are imported."""
-    return run_php(IMAGE_COLUMN)['status']
+def configure_product_grid():
+    """Grid columns and the shared 'photos' view; view 'missing' until product visuals are imported."""
+    return run_php(PRODUCT_GRID)
 
 
 def main():
     for command in STEPS:
         run(command)
     added = run_php(GRANT)['added']
-    column = show_image_column()
+    grid = configure_product_grid()
     print(f'UnoPim DAM provisioned: root directory, default thumbnails, {added} integration permission(s) added, '
-          f'image grid column {column}.')
+          f"{grid['enabled']} grid column(s) enabled, product view with photos {grid['view']}.")
     return 0
 
 
