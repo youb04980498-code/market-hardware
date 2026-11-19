@@ -55,3 +55,13 @@ Chaque dépôt crée une nouvelle révision approuvée de la fiche, qui enregist
 ## Photos de démonstration
 
 `data/seeds/product_photos.py fetch` constitue une bibliothèque locale de vraies photos sous licence libre. La source par défaut est Wikimedia Commons. Sa politique pour les robots exige une adresse de contact, lue dans `PHOTO_CONTACT_EMAIL` du `.env` local, qui n'est jamais committé. `--source openverse` passe par Openverse, sans contact, mais avec un quota anonyme faible. Elle est rangée dans `.local/photo-library/`, avec les auteurs et licences dans `credits.csv`. `stage` simule ensuite un dépôt marketing complet : une photo par article tant que la bibliothèque en contient, et les autres articles reçoivent une photo déjà déposée par le pivot, répartie pour qu'une même photo serve au moins d'articles possible.
+
+### Revue visuelle avant dépôt
+
+Un filtre sur le titre ne suffit pas : il laissait passer des boîtiers décorés de salon, des montagnes russes nommées « Titan » ou des photos de puces au microscope. Chaque catégorie est donc revue à l'œil avant d'être déposée :
+
+```powershell
+.\.venv\Scripts\python.exe data/seeds/product_photos.py sheet --category CASE                # planches numérotées dans .local/photo-library/review/
+.\.venv\Scripts\python.exe data/seeds/product_photos.py exclude --category CASE --items 3,7,12
+`````n
+Une photo exclue n'est plus jamais reprise par `fetch`. `stage` ne redépose que les articles dont la photo change : il compare l'empreinte SHA-256 avec celle déjà approuvée.

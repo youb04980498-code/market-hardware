@@ -64,13 +64,18 @@ QUERIES = {
     'GPU': ['GeForce', 'Radeon', 'graphics card', 'video card', 'Grafikkarte', 'RTX', 'GTX', 'Quadro', 'GPU'],
     'SSD': ['SSD', 'solid-state drive', 'solid state drive', 'NVMe', 'M.2', 'mSATA'],
     'PSU': ['power supply', 'Netzteil', 'PSU', 'ATX power'],
-    'CASE': ['computer case', 'PC case', 'PC-Gehäuse', 'Computergehäuse', 'case mod', 'gaming PC', 'desktop PC',
-             'PC tower', 'computer tower', 'Midi-Tower', 'mini-ITX', 'PC build', 'desktop computer'],
+    'CASE': ['computer case', 'PC case', 'PC-Gehäuse', 'Computergehäuse', 'gaming PC', 'desktop PC', 'PC tower',
+             'computer tower', 'Midi-Tower', 'mini-ITX', 'PC build', 'desktop computer', 'Fractal Design', 'NZXT',
+             'Lian Li', 'Cooler Master', 'Corsair case', 'Thermaltake', 'Antec', 'be quiet', 'Phanteks', 'SilverStone'],
     'COOLER': ['CPU cooler', 'heatsink', 'heat sink', 'Noctua', 'CPU fan', 'Kühler', 'water cooling',
                'Wasserkühlung', 'liquid cooling', 'cooler'],
 }
 REJECT = re.compile(r'diagram|logo|chart|screenshot|\bmap\b|\bdie\b|wafer|schematic|icon|graph|plot|benchmark|'
                     r'xray|x-ray|microscope|signature|poster|meme|cartoon|drawing|render|fail|broken|burn|poly@|\bDIC\b|'
+                    # product photos only: no modding, shows, contests, art or toys
+                    r'mod\b|modd|casemod|gamescom|cebit|computex|meisterschaft|championship|contest|competition|'
+                    r'exhibit|expo\b|\bfair\b|messe|convention|festival|party|lan[- ]?party|museum|sculpture|\bart\b|'
+                    r'artwork|cosplay|lego|\btoy|miniature|model boat|cake|costume|wedding|graffiti|'
                     r'\d+x(?:Ext|DIC|Obj)',
                     re.IGNORECASE)
 
@@ -86,7 +91,8 @@ KEYWORDS = {
            r'quadro|tarjeta gr[aá]fica|videokaart',
     'SSD': r'\bssds?\b|solid[- ]state|\bnvme\b|\bm\.2\b|msata',
     'PSU': r'power supply|\bpsus?\b|netzteil|alimentation|fuente de alimentaci[oó]n|atx power',
-    'CASE': r'computer ?case|\bpc[- ]case|case ?mod|(?:pc|computer|rechner)-?geh[aä]use|\bpc[- ]tower|computer tower|'
+    'CASE': r'computer ?case|\bpc[- ]case|(?:pc|computer|rechner)-?geh[aä]use|fractal design|\bnzxt\b|lian ?li|'
+            r'phanteks|silverstone|thermaltake|\bantec\b|be quiet|\bpc[- ]tower|computer tower|'
             r'desktop pc|gaming pc|midi-?tower|big-?tower|mini-?itx|pc build|desktop computer|bo[iî]tier (?:pc|ordinateur)',
     'COOLER': r'cooler|heat ?sink|noctua|cpu fan|k[uü]hler|water ?cooling|watercooling|wasserk[uü]hlung|'
               r'liquid cooling|ventirad|radiator fan',
@@ -238,7 +244,8 @@ def command_fetch(per_category, source='commons'):
     index_path = LIBRARY / 'index.json'
     index = (json.loads(index_path.read_text(encoding='utf-8')) if index_path.exists()
              else {'pool': {}, 'models': {}, 'cursor': {}, 'tried_models': []})
-    seen = {p['id'] for ps in index['pool'].values() for p in ps} | {p['id'] for p in index['models'].values()}
+    seen = ({p['id'] for ps in index['pool'].values() for p in ps} | {p['id'] for p in index['models'].values()}
+            | set(index.get('excluded', [])))
     digests = {p.get('sha256') for ps in index['pool'].values() for p in ps}
 
     def save(photo, path):
@@ -328,44 +335,109 @@ def write_credits(index):
         for photo in [*index['models'].values(), *(p for ps in index['pool'].values() for p in ps)]:
             writer.writerow([photo['file'], photo['title'], photo['author'], photo['license'], photo['page']])
 
+def command_sheet(category, size=150, columns=10, per_sheet=100):
+    """Numbered contact sheets of a category pool for visual review (.local/photo-library/review/)."""
+    from PIL import ImageDraw
+    index = json.loads((LIBRARY / 'index.json').read_text(encoding='utf-8'))
+    pool = index['pool'][category]
+    folder = LIBRARY / 'review'
+    folder.mkdir(exist_ok=True)
+    sheets = []
+    for start in range(0, len(pool), per_sheet):
+        chunk = pool[start:start + per_sheet]
+        rows = -(-len(chunk) // columns)
+        sheet = Image.new('RGB', (columns * size, rows * size), 'white')
+        draw = ImageDraw.Draw(sheet)
+        for offset, photo in enumerate(chunk):
+            x, y = offset % columns * size, offset // columns * size
+            with Image.open(LIBRARY / photo['file']) as image:
+                tile = image.convert('RGB')
+                tile.thumbnail((size - 6, size - 6))
+                sheet.paste(tile, (x + 3, y + 3))
+            label = str(start + offset + 1)
+            draw.rectangle((x + 3, y + 3, x + 12 + 8 * len(label), y + 22), fill='black')
+            draw.text((x + 7, y + 6), label, fill='yellow')
+        target = folder / f'{category}-{start // per_sheet + 1}.jpg'
+        sheet.save(target, quality=82)
+        sheets.append(str(target))
+    print('\n'.join(sheets))
+
+
+def command_exclude(category, items):
+    """Remove reviewed-out photos (1-based numbers of the sheet) and never fetch them again."""
+    index_path = LIBRARY / 'index.json'
+    index = json.loads(index_path.read_text(encoding='utf-8'))
+    pool = index['pool'][category]
+    numbers = {int(n) for n in items.split(',') if n.strip()}
+    excluded = index.setdefault('excluded', [])
+    keep = []
+    for number, photo in enumerate(pool, 1):
+        if number in numbers:
+            excluded.append(photo['id'])
+            (LIBRARY / photo['file']).unlink(missing_ok=True)
+        else:
+            keep.append(photo)
+    index['pool'][category] = keep
+    index_path.write_text(json.dumps(index, indent=1), encoding='utf-8')
+    print(f'{category}: {len(pool) - len(keep)} excluded, {len(keep)} kept')
+
 
 def command_stage(depot):
     """Simulate the marketing drop: one file per product named by SKU, the rest through the pivot.
 
     Each category pool is spread so a photo is shared by as few products as possible; a product
-    beyond the pool size is redirected to the product that owns the same photo."""
+    beyond the pool size is redirected to the product that owns the same photo. Products whose
+    approved image is already that photo (same SHA-256 after normalisation) are left out, so a
+    re-run only drops what actually changes."""
     from product_sync.pim import UnoPim
     index = json.loads((LIBRARY / 'index.json').read_text(encoding='utf-8'))
     pim = UnoPim()
     try:
-        documents = [d for _, d in pim_documents(pim)]
+        rows = pim_documents(pim)
     finally:
         pim.close()
+    current = {d['sku']: (p['values']['common'].get(DIGESTS) or '') for p, d in rows}
+    documents = [d for _, d in rows]
+    shas = {}
+
+    def sha(photo):
+        if photo['file'] not in shas:
+            shas[photo['file']] = hashlib.sha256(normalise((LIBRARY / photo['file']).read_bytes())).hexdigest()
+        return shas[photo['file']]
+
     depot.mkdir(parents=True, exist_ok=True)
-    files = redirects = 0
+    files = redirects = unchanged = 0
     with (depot / PIVOT).open('w', newline='', encoding='utf-8') as out:
         writer = csv.writer(out, delimiter=';')
         writer.writerow(['sku', 'image'])
         for category in CATEGORIES:
             items = sorted((d for d in documents if d['category'] == category),
                            key=lambda d: (not d['sku'].startswith('MH-'), d['sku']))
-            pool = [p for p in index['pool'].get(category, [])
-                    if p['file'] not in {m['file'] for m in index['models'].values()}]
-            owners = []
+            models = {m['file'] for m in index['models'].values()}
+            pool = [p for p in index['pool'].get(category, []) if p['file'] not in models]
+            owners, shared = [], 0
             for document in items:
-                model = index['models'].get(document['sku'])
-                if model:
-                    shutil.copyfile(LIBRARY / model['file'], depot / (document['sku'] + '.jpg'))
-                    files += 1
-                elif len(owners) < len(pool):
-                    shutil.copyfile(LIBRARY / pool[len(owners)]['file'], depot / (document['sku'] + '.jpg'))
-                    owners.append(document['sku'])
-                    files += 1
+                sku = document['sku']
+                photo = index['models'].get(sku)
+                if not photo and len(owners) < len(pool):
+                    photo = pool[len(owners)]
+                    owners.append((sku, photo))
+                if photo:
+                    if current.get(sku) == sha(photo):
+                        unchanged += 1
+                    else:
+                        shutil.copyfile(LIBRARY / photo['file'], depot / (sku + '.jpg'))
+                        files += 1
                 elif owners:
-                    writer.writerow([document['sku'], owners[redirects % len(owners)]])
-                    redirects += 1
-    print(f'{files} photos dropped in {depot}, {redirects} products redirected in {PIVOT}')
-
+                    owner, owner_photo = owners[shared % len(owners)]
+                    shared += 1
+                    if current.get(sku) == sha(owner_photo):
+                        unchanged += 1
+                    else:
+                        writer.writerow([sku, owner])
+                        redirects += 1
+    print(f'{files} photos dropped in {depot}, {redirects} products redirected in {PIVOT}, '
+          f'{unchanged} already showing their photo')
 
 # ---------------------------------------------------------------- marketing drop -> DAM -> approval
 def normalise(data):
@@ -535,7 +607,9 @@ def command_ingest(depot, watch, interval):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('command', choices=['fetch', 'stage', 'ingest', 'credits'])
+    parser.add_argument('command', choices=['fetch', 'stage', 'ingest', 'credits', 'sheet', 'exclude'])
+    parser.add_argument('--category', choices=list(CATEGORIES))
+    parser.add_argument('--items', default='', help='exclude: comma-separated numbers from the review sheet')
     parser.add_argument('--per-category', type=int, default=200)
     parser.add_argument('--source', choices=['commons', 'openverse'], default='commons')
     parser.add_argument('--depot', type=Path, default=DEPOT)
@@ -546,6 +620,10 @@ def main(argv=None):
         command_fetch(args.per_category, args.source)
     elif args.command == 'stage':
         command_stage(args.depot)
+    elif args.command == 'sheet':
+        command_sheet(args.category)
+    elif args.command == 'exclude':
+        command_exclude(args.category, args.items)
     elif args.command == 'credits':
         write_credits(json.loads((LIBRARY / 'index.json').read_text(encoding='utf-8')))
     else:
