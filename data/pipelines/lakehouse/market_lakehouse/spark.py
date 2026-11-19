@@ -3,11 +3,12 @@ from pathlib import Path
 from delta.tables import DeltaTable
 from pyspark.sql import SparkSession
 
-from market_analytics.config import bucket, env
+from market_analytics.config import bucket, env, s3_credentials
 
 
 def session(name='MarketHardwareAnalytics', cores=2):
     c = env()
+    access, secret = s3_credentials()
     builder = SparkSession.builder.appName(name).master(f'local[{cores}]')
     settings = {
         'spark.jars': ','.join(str(p) for p in Path('/app/jars').glob('*.jar')),
@@ -18,8 +19,10 @@ def session(name='MarketHardwareAnalytics', cores=2):
         'spark.driver.memory': '1g', 'spark.sql.adaptive.enabled': 'false',
         'spark.databricks.delta.snapshotPartitions': '2',
         'spark.hadoop.fs.s3a.endpoint': c.get('ANALYTICS_S3_ENDPOINT', 'http://minio:9000'),
-        'spark.hadoop.fs.s3a.access.key': c['MINIO_ROOT_USER'],
-        'spark.hadoop.fs.s3a.secret.key': c['MINIO_ROOT_PASSWORD'],
+        'spark.hadoop.fs.s3a.access.key': access,
+        'spark.hadoop.fs.s3a.secret.key': secret,
+        # Never delete parent directory markers: each engine may only write under the table prefixes it owns.
+        'spark.hadoop.fs.s3a.directory.marker.retention': 'keep',
         'spark.hadoop.fs.s3a.aws.credentials.provider': 'org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider',
         'spark.hadoop.fs.s3a.path.style.access': 'true',
         'spark.hadoop.fs.s3a.connection.ssl.enabled': 'false',
@@ -52,3 +55,23 @@ def merge(spark, frame, name, keys):
         DeltaTable.forPath(spark, target).alias('t').merge(source.alias('s'), condition).whenNotMatchedInsertAll().execute()
     else:
         source.write.format('delta').mode('errorifexists').save(target)
+
+
+def append_release(spark, frame, name, release_id):
+    """Write one immutable release of a snapshot table: append it, unless the release is already there.
+
+    Cheaper than merge() on a table that keeps every release: no join with the whole history, and each
+    append writes files holding a single release_id, so the presence check is answered from Delta
+    file statistics. A retried refresh after a crash skips the tables it had already written."""
+    from pyspark.sql import functions as F
+    target = path(name)
+    if DeltaTable.isDeltaTable(spark, target):
+        existing = spark.read.format('delta').load(target).where(F.col('release_id') == release_id)
+        if existing.limit(1).count():
+            return False
+        # Delta schema evolution: a column added upstream (e.g. shipping fees) extends the table
+        # without rewriting older releases, which read it as null.
+        frame.write.format('delta').mode('append').option('mergeSchema', 'true').save(target)
+    else:
+        frame.write.format('delta').mode('errorifexists').save(target)
+    return True

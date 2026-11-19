@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
     ('checkout_saga.main', 'main'),
     ('log_retention.main', 'main'),
     ('market_lakehouse.main', 'main'),
+    ('market_lakehouse.batch', 'main'),
 ])
 def test_entrypoint_identity(module, symbol):
     implementation = importlib.import_module(module)

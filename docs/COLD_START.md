@@ -141,6 +141,8 @@ Topic creation is idempotent and never alters existing partitions or offsets. Si
 
 Analytics configuration creates restricted source-reader/writer/API roles, separate `market_analytics`, its checksum-verified serving migrations and private `market-lakehouse` bucket. Spark starts in the analytics worker container, not on the Windows host. On startup it performs a restricted read-only source snapshot refresh and publishes a serving release before starting Kafka streams. Delta tables, zone prefixes and checkpoints are created by actual processing; empty buckets/folders or old private checkpoints are not prerequisites. Checkpoints start new; Kafka ingestion uses earliest retained offsets, while the order-spike stream starts at latest on its first run. Snapshot reconciliation supplies historical baseline data independently of event completeness.
 
+**Step 12 (storage/compute decoupling, [ADR 0021](ADR/0021-decouplage-stockage-calcul.md)).** `start-analytics.ps1` also runs `scripts/configure-lakehouse-access.py`: one MinIO account per lakehouse engine, each allowed to write only its own Delta tables, secrets `LAKEHOUSE_*_SECRET_KEY` in `.env`. `analytics-worker` only streams (`ANALYTICS_REFRESH_MODE=job`). The snapshot refresh and the queued backfill/quarterly jobs run in the on-demand `lakehouse-batch` engine, which starts, publishes and exits: `docker compose --profile batch run --rm lakehouse-batch`. Set `ANALYTICS_REFRESH_MODE=embedded` to restore the former always-on refresh (for example for `test_phase6.py`/`test_phase8.py`).
+
 `start-platform` provisions restricted monitoring/retention roles, builds API/catalogue/analytics/frontend images and starts the catalogue, commerce, streaming, analytics, frontend and monitoring profiles. It reloads gateway/Prometheus/Grafana file configuration for Windows bind mounts. Dashboards, rules and collector configuration are tracked mounts. No AI container is started.
 
 Quarterly reports are generated on demand rather than assuming a private pre-existing report. Once the worker is healthy, optionally request a quarter matching the tracked source dates:
@@ -161,7 +163,7 @@ docker compose --profile catalog --profile commerce --profile streaming --profil
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-market.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-platform.ps1
 .\.venv\Scripts\python.exe scripts/check-contracts.py
-docker compose exec -T analytics-worker python -m market_analytics.cli health
+docker compose exec -T analytics-worker python -m market_analytics.cli health --stream
 docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:19092 --list
 ```
 

@@ -33,13 +33,14 @@ def source_totals(data):
         if row['status'] == 'SUCCEEDED':
             refunds[row['payment_id']] = refunds.get(row['payment_id'], 0) + row['amount_cents']
     captured = [p for p in payments if p['status'] in ('SUCCEEDED', 'REFUNDED')]
+    captured_orders = {p['order_id'] for p in captured}  # built once: per line it was quadratic at volume
     gross = sum(p['amount_cents'] for p in captured)
     returned = sum(refunds.get(p['payment_id'], p['amount_cents'] if p['status'] == 'REFUNDED' else 0) for p in captured)
     return {'order_count': len(data['orders']),
         'paid_order_count': sum(o['status'] in ('PAID', 'SHIPPED', 'DELIVERED') for o in data['orders']),
         'gross_cents': gross, 'refunded_cents': returned, 'net_cents': gross - returned,
         'line_quantity': sum(i['quantity'] for i in data['order_lines']),
-        'sold_quantity': sum(i['quantity'] for i in data['order_lines'] if i['order_id'] in {p['order_id'] for p in captured})}
+        'sold_quantity': sum(i['quantity'] for i in data['order_lines'] if i['order_id'] in captured_orders)}
 
 
 def build_gold(spark):

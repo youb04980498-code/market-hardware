@@ -1,4 +1,5 @@
 import base64
+import contextlib
 import hashlib
 import json
 import logging
@@ -13,7 +14,7 @@ from psycopg.types.json import Jsonb
 from pyspark.sql import Window
 from pyspark.sql import functions as F
 
-from market_analytics.config import TOPICS, connect, env, writer_lock
+from market_analytics.config import BATCH_LOCK, TOPICS, connect, env, writer_lock
 from market_lakehouse.events import parse_record
 from market_lakehouse.pipeline import quarterly, refresh, status
 from market_lakehouse.spark import merge, path, session
@@ -23,6 +24,12 @@ BRONZE_SCHEMA = '''transport_id string,topic string,partition int,offset long,ka
     event_id string,event_type string,event_version int,occurred_at string,business_identity string,
     parsing_status string,error_code string,late boolean'''
 SERIAL = threading.RLock()
+
+
+def embedded_refresh():
+    """Step 12b: 'job' leaves the snapshot refresh to the on-demand batch job (market_lakehouse.batch);
+    'embedded' (default, former behaviour) refreshes inside this always-on worker."""
+    return env().get('ANALYTICS_REFRESH_MODE', 'embedded') != 'job'
 LOG = logging.getLogger('market-analytics')
 
 
@@ -79,7 +86,8 @@ def ingest(spark, batch, batch_id):
         'unique_events': distinct, 'duplicate_records': valid_count - distinct,
         'late_records': raw.where('late').count(), 'last_ingestion_at': datetime.now(UTC).isoformat(),
         'last_batch_id': batch_id, 'batch_input_rows': len(records)})
-    refresh(spark)
+    if embedded_refresh():
+        refresh(spark)
 
 
 def measure_lag(query):
@@ -137,13 +145,15 @@ def process_job(spark):
 
 def main():
     logging.basicConfig(level=logging.INFO)
-    with writer_lock():
+    embedded = embedded_refresh()
+    with writer_lock(), (writer_lock(BATCH_LOCK) if embedded else contextlib.nullcontext()):
         status('STARTING')
         spark = session()
         try:
-            with connect() as conn:
-                conn.execute("UPDATE jobs SET status='QUEUED' WHERE status='RUNNING'")
-            refresh(spark)
+            if embedded:
+                with connect() as conn:
+                    conn.execute("UPDATE jobs SET status='QUEUED' WHERE status='RUNNING'")
+                refresh(spark)
             query = (spark.readStream.format('kafka')
                 .option('kafka.bootstrap.servers', env().get('KAFKA_BOOTSTRAP_SERVERS', 'kafka:19092'))
                 .option('subscribe', ','.join(TOPICS)).option('startingOffsets', 'earliest')
@@ -165,11 +175,14 @@ def main():
                 if not spike_query.isActive:
                     raise RuntimeError('SPIKE_STREAM_TERMINATED')
                 query.awaitTermination(2)
-                if process_job(spark):
+                if embedded and process_job(spark):
                     refreshed = time.monotonic()
                 if time.monotonic() - refreshed >= int(env().get('ANALYTICS_REFRESH_SECONDS', '60')):
                     with SERIAL:
-                        refresh(spark)
+                        if embedded:
+                            refresh(spark)
+                        else:
+                            status('RUNNING')  # streaming heartbeat for `market_analytics.cli health --stream`
                         measure_lag(query)
                     refreshed = time.monotonic()
             if query.exception():

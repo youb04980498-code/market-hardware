@@ -66,5 +66,22 @@ def capture():
             if row['order_id'] in captured:
                 raise RuntimeError('MULTIPLE_SOURCE_CAPTURES')
             captured.add(row['order_id'])
-    encoded = json.dumps(data, sort_keys=True, default=str, separators=(',', ':'))
-    return json.loads(encoded), boundary, hashlib.sha256((TRANSFORM_VERSION + encoded).encode()).hexdigest()
+    data, release_id = normalise(data)
+    return data, boundary, release_id
+
+
+def normalise(data):
+    """JSON-normalised copy of the snapshot and its release id, one table at a time (step 12c).
+
+    The release id hashes exactly the bytes of json.dumps(data, sort_keys=True, default=str,
+    separators=(',', ':')) -- the same id as before -- without building that whole string, nor a
+    second full copy of the snapshot, in memory (the cause of the out-of-memory at volume)."""
+    digest = hashlib.sha256(TRANSFORM_VERSION.encode())
+    digest.update(b'{')
+    for index, name in enumerate(sorted(data)):
+        encoded = json.dumps(data[name], sort_keys=True, default=str, separators=(',', ':'))
+        digest.update(((',' if index else '') + json.dumps(name) + ':' + encoded).encode())
+        data[name] = json.loads(encoded)
+        del encoded
+    digest.update(b'}')
+    return data, digest.hexdigest()

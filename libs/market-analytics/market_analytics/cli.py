@@ -35,11 +35,16 @@ def main():
     parser.add_argument('--quarter', type=int)
     parser.add_argument('--timeout', type=int, default=600)
     parser.add_argument('--fault', choices=['before_pointer','crash_before_pointer'])
+    parser.add_argument('--stream', action='store_true',
+                        help='health of the streaming-only worker (step 12b): alive, refresh left to the batch job')
     args = parser.parse_args()
     if args.command == 'health':
         with connect() as conn:
             state = conn.execute('SELECT state,checked_at,last_success_at FROM pipeline_status WHERE singleton').fetchone()
-        if not state or state['state'] not in ('RUNNING', 'REFRESHING') or not state['last_success_at'] or (datetime.now(UTC) - state['last_success_at']).total_seconds() > 600 or (datetime.now(UTC) - state['checked_at']).total_seconds() > 600:
+        if args.stream:
+            if not state or state['state'] == 'ERROR' or (datetime.now(UTC) - state['checked_at']).total_seconds() > 600:
+                raise SystemExit(1)
+        elif not state or state['state'] not in ('RUNNING', 'REFRESHING') or not state['last_success_at'] or (datetime.now(UTC) - state['last_success_at']).total_seconds() > 600 or (datetime.now(UTC) - state['checked_at']).total_seconds() > 600:
             raise SystemExit(1)
     else:
         print(json.dumps(submit(args.command, args.year, args.quarter, args.timeout, args.fault), default=str))

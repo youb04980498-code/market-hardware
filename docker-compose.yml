@@ -54,15 +54,51 @@ services:
       ORDER_SPIKE_BASELINE_PER_5M: ${ORDER_SPIKE_BASELINE_PER_5M:-5}
       ORDER_SPIKE_FACTOR: ${ORDER_SPIKE_FACTOR:-3}
       ANALYTICS_REFRESH_SECONDS: ${ANALYTICS_REFRESH_SECONDS:-60}
+      # Step 12b: streaming only; the snapshot refresh runs in the on-demand lakehouse-batch job.
+      ANALYTICS_REFRESH_MODE: ${ANALYTICS_REFRESH_MODE:-job}
+      ANALYTICS_S3_ACCESS_KEY: lakehouse-stream
+      ANALYTICS_S3_SECRET_KEY: ${LAKEHOUSE_STREAM_SECRET_KEY:-}
     mem_limit: 2500m
     cpus: 2.0
     restart: unless-stopped
     healthcheck:
-      test: [CMD, python, -m, market_analytics.cli, health]
+      test: [CMD, python, -m, market_analytics.cli, health, --stream]
       interval: 20s
       timeout: 10s
       retries: 5
       start_period: 600s
+  # Step 12b (ADR 0021): on-demand batch compute over the lakehouse. Not started by `up`: it starts,
+  # refreshes the snapshot release and queued jobs, then exits and frees its memory and CPU.
+  #   docker compose --profile batch run --rm lakehouse-batch [--force]
+  lakehouse-batch:
+    image: market-hardware/analytics-worker:local
+    build:
+      context: .
+      dockerfile: data/pipelines/lakehouse/Dockerfile
+    entrypoint: ["python", "-m", "market_lakehouse.batch"]
+    command: []
+    profiles: [batch]
+    environment:
+      PG_HOST: postgres
+      PG_ANALYTICS_READER_PASSWORD: ${PG_ANALYTICS_READER_PASSWORD:-}
+      PG_ANALYTICS_WRITER_PASSWORD: ${PG_ANALYTICS_WRITER_PASSWORD:-}
+      ANALYTICS_PSEUDONYM_KEY: ${ANALYTICS_PSEUDONYM_KEY:-}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      ANALYTICS_S3_ENDPOINT: http://minio:9000
+      ANALYTICS_S3_ACCESS_KEY: lakehouse-batch
+      ANALYTICS_S3_SECRET_KEY: ${LAKEHOUSE_BATCH_SECRET_KEY:-}
+      ANALYTICS_CATALOG_URL: http://catalog-graphql:8080/graphql
+      ANALYTICS_TESTING: ${ANALYTICS_TESTING:-0}
+      ANALYTICS_LOW_STOCK_THRESHOLD: ${ANALYTICS_LOW_STOCK_THRESHOLD:-5}
+      WAREHOUSE_SATURATION_PERCENT: ${WAREHOUSE_SATURATION_PERCENT:-90}
+      ALERT_PAYMENT_FAILURE_LOOKBACK_HOURS: ${ALERT_PAYMENT_FAILURE_LOOKBACK_HOURS:-24}
+      BATCH_CORES: ${BATCH_CORES:-2}
+      JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
+      PYSPARK_SUBMIT_ARGS: --driver-memory ${BATCH_DRIVER_MEMORY:-2g} pyspark-shell
+    mem_limit: ${BATCH_MEM_LIMIT:-4g}
+    cpus: 2.0
+    restart: "no"
   # Step 8 (ADR 0017): Spark Structured Streaming on market.clickstream.v1 -> raw zone + abandoned carts.
   # Own container: the analytics worker first refreshes the whole database, which does not finish with the volume.
   clickstream-worker:
@@ -78,6 +114,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       ANALYTICS_S3_ENDPOINT: http://minio:9000
+      ANALYTICS_S3_ACCESS_KEY: lakehouse-clickstream
+      ANALYTICS_S3_SECRET_KEY: ${LAKEHOUSE_CLICKSTREAM_SECRET_KEY:-}
       KAFKA_BOOTSTRAP_SERVERS: kafka:19092
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=1
       PYSPARK_SUBMIT_ARGS: --driver-memory 768m pyspark-shell

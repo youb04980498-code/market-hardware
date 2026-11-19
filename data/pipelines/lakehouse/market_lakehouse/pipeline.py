@@ -14,7 +14,7 @@ from market_analytics.model import (
     source_totals,
 )
 from market_lakehouse.source import TRANSFORM_VERSION, capture
-from market_lakehouse.spark import merge, path
+from market_lakehouse.spark import append_release, merge, path
 
 
 def status(state, error=None, metrics=None, successful=False):
@@ -59,16 +59,24 @@ def refresh(spark, force=False, fault=None):
     from market_lakehouse.alerts import reconcile
     reconcile(data)
     cutoff = boundary['cutoff']
-    raw = spark.createDataFrame([(release_id, cutoff.isoformat(), json.dumps(data))], 'release_id string,observed_at string,payload string')
-    merge(spark, raw, 'raw/source_snapshots', ['release_id'])
+    parallelism = spark.sparkContext.defaultParallelism
     for name, schema in SCHEMAS.items():
-        frame = spark.read.schema(schema).json(spark.sparkContext.parallelize([json.dumps(row) for row in data[name]], 1))
+        # Step 12c: one Delta row per source row, spread over several partitions, table by table
+        # (formerly the whole snapshot as one JSON string in raw/source_snapshots, on one partition).
+        lines = [json.dumps(row) for row in data[name]]
+        source = spark.sparkContext.parallelize(lines, max(parallelism, len(lines) // 20000 or 1))
+        del lines
+        raw = (spark.createDataFrame(source.map(lambda line: (line,)), 'row string')
+               .withColumn('release_id', F.lit(release_id)).withColumn('observed_at', F.lit(cutoff.isoformat())))
+        append_release(spark, raw, 'raw/source/' + name, release_id)
+        frame = spark.read.schema(schema).json(source)
         frame = frame.withColumn('release_id', F.lit(release_id)).withColumn('observed_at', F.lit(cutoff).cast('timestamp'))
         for column in ('created_at', 'updated_at'):
             if column in frame.columns:
                 frame = frame.withColumn(column, F.to_timestamp(column))
-        merge(spark, frame, 'staging/' + name, ['release_id', *KEYS[name]])
-        merge(spark, frame, 'curated/' + name, ['release_id', *KEYS[name]])
+        frame = frame.dropDuplicates(['release_id', *KEYS[name]])
+        append_release(spark, frame, 'staging/' + name, release_id)
+        append_release(spark, frame, 'curated/' + name, release_id)
         spark.read.format('delta').load(path('curated/' + name)).where(F.col('release_id') == release_id).createOrReplaceTempView(name)
     gold = build_gold(spark)
     document = {'release_id': release_id, 'snapshot_at': cutoff.isoformat(), 'snapshot_boundary': boundary['boundary'],
