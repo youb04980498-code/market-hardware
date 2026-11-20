@@ -47,11 +47,13 @@ def path(name):
     return f's3a://{bucket()}/{name}'
 
 
-def merge(spark, frame, name, keys):
+def merge(spark, frame, name, keys, target_filter=None):
+    """Insert-only Delta MERGE on keys. `target_filter` (a predicate on the target `t`, implied by key
+    equality) lets Delta skip the files that cannot match, from their min/max statistics."""
     target = path(name)
     source = frame.dropDuplicates(keys)
     if DeltaTable.isDeltaTable(spark, target):
-        condition = ' AND '.join(f't.`{k}`=s.`{k}`' for k in keys)
+        condition = ' AND '.join([*(f't.`{k}`=s.`{k}`' for k in keys), *([target_filter] if target_filter else [])])
         DeltaTable.forPath(spark, target).alias('t').merge(source.alias('s'), condition).whenNotMatchedInsertAll().execute()
     else:
         source.write.format('delta').mode('errorifexists').save(target)

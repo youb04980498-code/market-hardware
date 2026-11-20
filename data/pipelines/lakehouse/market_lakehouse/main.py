@@ -61,14 +61,24 @@ def ingest(spark, batch, batch_id):
     if not records:
         return
     frame = spark.createDataFrame(records, BRONZE_SCHEMA)
-    merge(spark, frame, 'raw/kafka_events', ['transport_id'])
+    # Kafka offsets only grow: a record of this batch can only match a stored row whose offset is at
+    # least the batch's smallest offset (transport_id equality implies offset equality), so Delta skips
+    # every older file instead of reading the whole history.
+    merge(spark, frame, 'raw/kafka_events', ['transport_id'],
+          target_filter=f"t.offset >= {min(r['offset'] for r in records)}")
+    # Step 14: only the identities delivered in this batch are re-examined. A conflict (one event_id,
+    # two payloads) can only appear when a new delivery of that identity arrives, i.e. in this batch;
+    # all deliveries of those identities are read back, so each rule decides on complete history.
+    # Formerly every micro-batch re-ran the rules (and six counts) over the whole raw table.
+    identities = sorted({r['business_identity'] for r in records if r['parsing_status'] == 'VALID'})
     raw = spark.read.format('delta').load(path('raw/kafka_events'))
-    conflicts = raw.where("parsing_status='VALID'").groupBy('business_identity').agg(
+    related = raw.where(F.col('business_identity').isin(identities)) if identities else raw.limit(0)
+    conflicts = related.where("parsing_status='VALID'").groupBy('business_identity').agg(
         F.countDistinct('payload_hash').alias('payload_versions')).where('payload_versions>1').select('business_identity')
-    bad = raw.where("parsing_status<>'VALID'").unionByName(
-        raw.join(conflicts, 'business_identity').withColumn('parsing_status', F.lit('INVALID')).withColumn('error_code', F.lit('CONFLICTING_EVENT_ID')))
+    bad = frame.where("parsing_status<>'VALID'").unionByName(
+        related.join(conflicts, 'business_identity').withColumn('parsing_status', F.lit('INVALID')).withColumn('error_code', F.lit('CONFLICTING_EVENT_ID')))
     merge(spark, bad, 'staging/invalid_events', ['transport_id'])
-    valid = raw.where("parsing_status='VALID'").join(conflicts, 'business_identity', 'left_anti')
+    valid = related.where("parsing_status='VALID'").join(conflicts, 'business_identity', 'left_anti')
     window = Window.partitionBy('business_identity').orderBy('topic', 'partition', 'offset')
     unique = valid.withColumn('_rank', F.row_number().over(window)).where('_rank=1').drop('_rank')
     merge(spark, unique, 'curated/events', ['business_identity'])
@@ -77,18 +87,40 @@ def ingest(spark, batch, batch_id):
     (DeltaTable.forPath(spark, path('curated/events')).alias('target')
         .merge(conflicts.alias('conflict'), 'target.business_identity=conflict.business_identity')
         .whenMatchedUpdate(set={'parsing_status': "'INVALID'", 'error_code': "'CONFLICTING_EVENT_ID'"}).execute())
-    counts = raw.groupBy('parsing_status').count().collect()
-    total = sum(r['count'] for r in counts)
-    invalid = bad.select('transport_id').distinct().count()
-    valid_count = valid.count()
-    distinct = unique.count()
-    status('RUNNING', metrics={'bronze_records': total, 'invalid_records': invalid,
-        'unique_events': distinct, 'duplicate_records': valid_count - distinct,
-        'late_records': raw.where('late').count(), 'last_ingestion_at': datetime.now(UTC).isoformat(),
-        'last_batch_id': batch_id, 'batch_input_rows': len(records)})
+    metrics = {'last_ingestion_at': datetime.now(UTC).isoformat(), 'last_batch_id': batch_id,
+               'batch_input_rows': len(records)}
+    if time.monotonic() - LAST_METRICS[0] >= metrics_interval():
+        metrics.update(stream_metrics(spark))
+        LAST_METRICS[0] = time.monotonic()
+    status('RUNNING', metrics=metrics)
     if embedded_refresh():
         refresh(spark)
 
+
+LAST_METRICS = [float('-inf')]
+
+
+def metrics_interval():
+    """Whole-table counts every batch in 'embedded' mode (former behaviour), at most once a minute
+    in the streaming-only 'job' mode (STREAM_METRICS_SECONDS)."""
+    return 0 if embedded_refresh() else int(env().get('STREAM_METRICS_SECONDS', '60'))
+
+
+def stream_metrics(spark):
+    """Same definitions as before, read from the tables the rules maintain."""
+    raw = spark.read.format('delta').load(path('raw/kafka_events'))
+    invalid = spark.read.format('delta').load(path('staging/invalid_events'))
+    curated = spark.read.format('delta').load(path('curated/events'))
+    counts = {r['parsing_status']: r['count'] for r in raw.groupBy('parsing_status').count().collect()}
+    distinct = curated.where("parsing_status='VALID'").count()
+    # Every conflicting identity is recorded in invalid_events, even one that conflicted on arrival
+    # and therefore never reached curated/events.
+    conflicting = invalid.where("error_code='CONFLICTING_EVENT_ID'").select('business_identity').distinct()
+    valid_count = raw.where("parsing_status='VALID'").join(conflicting, 'business_identity', 'left_anti').count()
+    return {'bronze_records': sum(counts.values()),
+            'invalid_records': invalid.count(),
+            'unique_events': distinct, 'duplicate_records': valid_count - distinct,
+            'late_records': raw.where('late').count()}
 
 def measure_lag(query):
     progress = query.lastProgress
