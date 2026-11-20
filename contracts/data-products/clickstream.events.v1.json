@@ -1,0 +1,31 @@
+{
+  "id": "clickstream.events",
+  "version": "1.0.0",
+  "title": "Flux de clics",
+  "owner": {"domain": "Marketing", "system": "boutique / générateur -> Kafka market.clickstream.v1 -> clickstream-worker -> Delta raw/clickstream"},
+  "description": "Les événements de navigation (vue produit, panier, checkout) qui alimentent les paniers abandonnés et le taux d'abandon.",
+  "interfaces": [
+    {
+      "kind": "event-schema",
+      "path": "contracts/events/market.clickstream.v1.schema.json",
+      "fields": [
+        {"name": "event_id", "type": "string"},
+        {"name": "event_type", "type": "enum"},
+        {"name": "session_id", "type": "string"},
+        {"name": "user_id", "type": "integer|null"},
+        {"name": "occurred_at", "type": "string"},
+        {"name": "product_id", "type": "integer|null"},
+        {"name": "quantity", "type": "integer|null"},
+        {"name": "unit_price_cents", "type": "integer|null"}
+      ]
+    }
+  ],
+  "guarantees": [
+    {"id": "freshness.raw_lag", "kind": "freshness", "threshold": 120, "unit": "seconds",
+     "description": "Tant que des clics arrivent, le plus récent est dans la zone brute du lake depuis moins de 2 minutes."},
+    {"id": "validity.event_types", "kind": "validity", "threshold": 0, "unit": "count",
+     "description": "Aucun type d'événement hors de la liste du contrat d'événement."}
+  ],
+  "consumers": ["paniers abandonnés (sessions de 30 min)", "admin : taux d'abandon", "SQL interactif (lakehouse-sql)"],
+  "versioning": {"policy": "semver", "breaking_change_notice_days": 30}
+}

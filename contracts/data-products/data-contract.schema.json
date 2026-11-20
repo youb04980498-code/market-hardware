@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Market Hardware data contract",
+  "description": "Agreement between the owner of a data product and its consumers (step 13, ADR 0022).",
+  "type": "object",
+  "required": ["id", "version", "title", "owner", "description", "interfaces", "guarantees", "consumers", "versioning"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z]+(\\.[a-z_]+)+$"},
+    "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
+    "title": {"type": "string", "minLength": 3},
+    "owner": {
+      "type": "object",
+      "required": ["domain", "system"],
+      "additionalProperties": false,
+      "properties": {"domain": {"type": "string"}, "system": {"type": "string"}}
+    },
+    "description": {"type": "string", "minLength": 10},
+    "interfaces": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["kind", "fields"],
+        "properties": {
+          "kind": {"enum": ["graphql", "openapi", "event-schema", "lake-table"]},
+          "path": {"type": "string"},
+          "type": {"type": "string"},
+          "schema": {"type": "string"},
+          "table": {"type": "string"},
+          "location": {"type": "string"},
+          "fields": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["name", "type"],
+              "additionalProperties": false,
+              "properties": {"name": {"type": "string"}, "type": {"type": "string"}, "meaning": {"type": "string"}}
+            }
+          }
+        },
+        "allOf": [
+          {"if": {"properties": {"kind": {"const": "graphql"}}}, "then": {"required": ["path", "type"]}},
+          {"if": {"properties": {"kind": {"const": "openapi"}}}, "then": {"required": ["path", "schema"]}},
+          {"if": {"properties": {"kind": {"const": "event-schema"}}}, "then": {"required": ["path"]}},
+          {"if": {"properties": {"kind": {"const": "lake-table"}}}, "then": {"required": ["table", "location"]}}
+        ]
+      }
+    },
+    "guarantees": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "description", "threshold", "unit"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z_]+\\.[a-z_]+$"},
+          "kind": {"enum": ["freshness", "completeness", "consistency", "validity", "privacy", "uniqueness"]},
+          "description": {"type": "string"},
+          "threshold": {"type": "number"},
+          "unit": {"enum": ["seconds", "percent", "count", "boolean"]}
+        }
+      }
+    },
+    "consumers": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "versioning": {
+      "type": "object",
+      "required": ["policy", "breaking_change_notice_days"],
+      "additionalProperties": false,
+      "properties": {
+        "policy": {"const": "semver"},
+        "breaking_change_notice_days": {"type": "integer", "minimum": 30}
+      }
+    }
+  }
+}

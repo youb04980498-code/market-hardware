@@ -1,0 +1,125 @@
+{
+  "measured_at": "2026-11-20T08:10:23.484373+00:00",
+  "products": {
+    "analytics.release": {
+      "version": "1.0.0",
+      "guarantees": [
+        {
+          "guarantee": "freshness.release_age",
+          "threshold": 86400,
+          "unit": "seconds",
+          "measured": 58841.5,
+          "status": "PASS"
+        },
+        {
+          "guarantee": "consistency.reconciliation",
+          "threshold": 1,
+          "unit": "boolean",
+          "measured": true,
+          "status": "PASS"
+        },
+        {
+          "guarantee": "completeness.classified_revenue",
+          "threshold": 95,
+          "unit": "percent",
+          "measured": 5.91,
+          "status": "FAIL"
+        }
+      ],
+      "context": {
+        "release_id": "0f22fdbaaa84ea1020529be72ee8b0d06ac77ca024b577428557936f20b8e86b",
+        "snapshot_at": "2026-11-19T15:49:41.921605+00:00"
+      }
+    },
+    "catalog.products": {
+      "version": "1.0.0",
+      "guarantees": [
+        {
+          "guarantee": "freshness.publication_lag",
+          "threshold": 120,
+          "unit": "seconds",
+          "measured": 0,
+          "status": "PASS"
+        },
+        {
+          "guarantee": "completeness.price",
+          "threshold": 100,
+          "unit": "percent",
+          "measured": 100.0,
+          "status": "PASS"
+        },
+        {
+          "guarantee": "completeness.image",
+          "threshold": 99,
+          "unit": "percent",
+          "measured": 100.0,
+          "status": "PASS"
+        },
+        {
+          "guarantee": "consistency.approved_only",
+          "threshold": 0,
+          "unit": "count",
+          "measured": 0,
+          "status": "PASS"
+        }
+      ],
+      "context": {
+        "approved_in_pim": 1996,
+        "published": 1996,
+        "active": 1916,
+        "waiting_for_publication": 0
+      }
+    },
+    "clickstream.events": {
+      "version": "1.0.0",
+      "guarantees": [
+        {
+          "guarantee": "freshness.raw_lag",
+          "threshold": 120,
+          "unit": "seconds",
+          "measured": 3.1,
+          "status": "PASS"
+        },
+        {
+          "guarantee": "validity.event_types",
+          "threshold": 0,
+          "unit": "count",
+          "measured": 0,
+          "status": "PASS"
+        }
+      ],
+      "context": {}
+    },
+    "orders.curated": {
+      "version": "1.0.0",
+      "guarantees": [
+        {
+          "guarantee": "consistency.served_totals",
+          "threshold": 0,
+          "unit": "count",
+          "measured": 0,
+          "status": "PASS"
+        },
+        {
+          "guarantee": "uniqueness.order_id",
+          "threshold": 0,
+          "unit": "count",
+          "measured": 0,
+          "status": "PASS"
+        },
+        {
+          "guarantee": "privacy.pseudonymised",
+          "threshold": 0,
+          "unit": "count",
+          "measured": 0,
+          "status": "PASS"
+        }
+      ],
+      "context": {
+        "release_id": "0f22fdbaaa84ea1020529be72ee8b0d06ac77ca024b577428557936f20b8e86b",
+        "lake_orders": 205336,
+        "served_orders": 205336
+      }
+    }
+  }
+}

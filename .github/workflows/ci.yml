@@ -20,6 +20,8 @@ jobs:
       - run: python -m ruff check services workers libs data/pipelines/lakehouse/market_lakehouse tests data/seeds/phase2.py data/seeds/volume.py data/seeds/product_visuals.py data/seeds/product_photos.py data/volume scripts/configure-operations.py scripts/configure-dam.py scripts/configure-media.py scripts/configure-lakehouse-access.py scripts/benchmark-decoupling.py scripts/benchmark-sql.py scripts/backup-platform.py scripts/check-*.py
       - run: python -m pytest tests/unit services -q
       - run: python scripts/check-contracts.py
+      # Step 13 (ADR 0022): data contracts -- shape, fields vs interfaces, versioning (live guarantees run locally).
+      - run: python scripts/check-data-contracts.py
       - run: python scripts/check-secrets.py
       - run: cp infrastructure/unopim/.env.example infrastructure/unopim/.env
       - run: docker compose --env-file .env.example --profile '*' config --quiet

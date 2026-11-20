@@ -1,0 +1,44 @@
+{
+  "id": "analytics.release",
+  "version": "1.0.0",
+  "title": "Indicateurs publiés",
+  "owner": {"domain": "Analytique", "system": "lakehouse-batch -> Delta consumption/* -> market_analytics.releases -> API analytique"},
+  "description": "Les indicateurs servis à l'admin (chiffre d'affaires, commandes, produits) : une publication immuable, réconciliée avec la source, et sa fraîcheur.",
+  "interfaces": [
+    {
+      "kind": "openapi",
+      "path": "contracts/openapi/analytics.v1.json",
+      "schema": "Overview",
+      "fields": [
+        {"name": "order_count", "type": "integer"},
+        {"name": "paid_order_count", "type": "integer"},
+        {"name": "gross_cents", "type": "integer", "meaning": "paiements capturés"},
+        {"name": "refunded_cents", "type": "integer"},
+        {"name": "net_cents", "type": "integer", "meaning": "brut - remboursé"},
+        {"name": "units_sold", "type": "integer"}
+      ]
+    },
+    {
+      "kind": "openapi",
+      "path": "contracts/openapi/analytics.v1.json",
+      "schema": "Freshness",
+      "fields": [
+        {"name": "release_id", "type": "string"},
+        {"name": "snapshot_at", "type": "string"},
+        {"name": "published_at", "type": "string"},
+        {"name": "freshness_seconds", "type": "null|number", "meaning": "âge de la publication en secondes"},
+        {"name": "stale", "type": "boolean"}
+      ]
+    }
+  ],
+  "guarantees": [
+    {"id": "freshness.release_age", "kind": "freshness", "threshold": 86400, "unit": "seconds",
+     "description": "La publication servie a été calculée il y a moins de 24 h (le job batch tourne au moins une fois par jour)."},
+    {"id": "consistency.reconciliation", "kind": "consistency", "threshold": 1, "unit": "boolean",
+     "description": "La réconciliation financière de la publication avec la source est PASS (sinon elle n'est jamais publiée)."},
+    {"id": "completeness.classified_revenue", "kind": "completeness", "threshold": 95, "unit": "percent",
+     "description": "Au moins 95 % du chiffre d'affaires net est rattaché à une catégorie connue (pas UNKNOWN)."}
+  ],
+  "consumers": ["admin : tableau de bord et analytique", "jury : rapport avant / après"],
+  "versioning": {"policy": "semver", "breaking_change_notice_days": 30}
+}

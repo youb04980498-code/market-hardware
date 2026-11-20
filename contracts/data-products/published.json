@@ -1,0 +1,61 @@
+{
+  "analytics.release": {
+    "version": "1.0.0",
+    "fields": {
+      "openapi:Overview:order_count": "integer",
+      "openapi:Overview:paid_order_count": "integer",
+      "openapi:Overview:gross_cents": "integer",
+      "openapi:Overview:refunded_cents": "integer",
+      "openapi:Overview:net_cents": "integer",
+      "openapi:Overview:units_sold": "integer",
+      "openapi:Freshness:release_id": "string",
+      "openapi:Freshness:snapshot_at": "string",
+      "openapi:Freshness:published_at": "string",
+      "openapi:Freshness:freshness_seconds": "null|number",
+      "openapi:Freshness:stale": "boolean"
+    }
+  },
+  "catalog.products": {
+    "version": "1.0.0",
+    "fields": {
+      "graphql:Product:productId": "ID!",
+      "graphql:Product:sku": "String!",
+      "graphql:Product:name": "String!",
+      "graphql:Product:brand": "String!",
+      "graphql:Product:category": "Category!",
+      "graphql:Product:priceCents": "Int!",
+      "graphql:Product:currency": "String!",
+      "graphql:Product:active": "Boolean!",
+      "graphql:Product:attributes": "JSON!",
+      "graphql:Product:publicationVersion": "Int!",
+      "graphql:Product:publishedAt": "String!",
+      "graphql:Product:images": "[ProductImage!]!"
+    }
+  },
+  "clickstream.events": {
+    "version": "1.0.0",
+    "fields": {
+      "event-schema:contracts/events/market.clickstream.v1.schema.json:event_id": "string",
+      "event-schema:contracts/events/market.clickstream.v1.schema.json:event_type": "enum",
+      "event-schema:contracts/events/market.clickstream.v1.schema.json:session_id": "string",
+      "event-schema:contracts/events/market.clickstream.v1.schema.json:user_id": "integer|null",
+      "event-schema:contracts/events/market.clickstream.v1.schema.json:occurred_at": "string",
+      "event-schema:contracts/events/market.clickstream.v1.schema.json:product_id": "integer|null",
+      "event-schema:contracts/events/market.clickstream.v1.schema.json:quantity": "integer|null",
+      "event-schema:contracts/events/market.clickstream.v1.schema.json:unit_price_cents": "integer|null"
+    }
+  },
+  "orders.curated": {
+    "version": "1.0.0",
+    "fields": {
+      "lake-table:orders:order_id": "long",
+      "lake-table:orders:customer_key": "string",
+      "lake-table:orders:status": "string",
+      "lake-table:orders:total_cents": "long",
+      "lake-table:orders:currency": "string",
+      "lake-table:orders:created_at": "string",
+      "lake-table:orders:discount_cents": "long",
+      "lake-table:orders:shipping_cents": "long"
+    }
+  }
+}

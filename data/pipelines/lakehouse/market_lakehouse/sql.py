@@ -70,6 +70,8 @@ def view_statements():
             FROM {table('curated', 'orders')} GROUP BY release_id''',
         'CREATE VIEW current_release AS SELECT release_id FROM releases ORDER BY snapshot_at DESC LIMIT 1',
     ]
+    # Raw clickstream events (append-only, no releases): one view over the whole zone.
+    statements.append(f'CREATE VIEW clickstream AS SELECT * FROM {table("raw", "clickstream")}')
     for zone, names in (('curated', CURATED), ('consumption', GOLD)):
         for name in names:
             statements.append(f'CREATE VIEW history_{name} AS SELECT * FROM {table(zone, name)}')

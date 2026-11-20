@@ -1,0 +1,40 @@
+{
+  "id": "catalog.products",
+  "version": "1.0.0",
+  "title": "Catalogue publié",
+  "owner": {"domain": "Catalogue", "system": "UnoPim (source de vérité) -> product-sync -> MongoDB market_catalog -> GraphQL"},
+  "description": "Les fiches produits approuvées dans le PIM, telles que la boutique, l'admin, le panier et l'analytique les lisent. Seules les révisions approuvées sont publiées (ADR 0002).",
+  "interfaces": [
+    {
+      "kind": "graphql",
+      "path": "contracts/graphql/catalog.graphql",
+      "type": "Product",
+      "fields": [
+        {"name": "productId", "type": "ID!", "meaning": "identifiant stable du produit"},
+        {"name": "sku", "type": "String!", "meaning": "référence article, aussi clé du dépôt photo"},
+        {"name": "name", "type": "String!"},
+        {"name": "brand", "type": "String!"},
+        {"name": "category", "type": "Category!", "meaning": "une des 8 familles du catalogue"},
+        {"name": "priceCents", "type": "Int!", "meaning": "prix TTC en centimes d'euro"},
+        {"name": "currency", "type": "String!"},
+        {"name": "active", "type": "Boolean!"},
+        {"name": "attributes", "type": "JSON!", "meaning": "caractéristiques techniques utilisées par la compatibilité"},
+        {"name": "publicationVersion", "type": "Int!", "meaning": "version approuvée, croissante"},
+        {"name": "publishedAt", "type": "String!", "meaning": "date d'approbation dans le PIM"},
+        {"name": "images", "type": "[ProductImage!]!", "meaning": "photos approuvées, servies sous /media/products/"}
+      ]
+    }
+  ],
+  "guarantees": [
+    {"id": "freshness.publication_lag", "kind": "freshness", "threshold": 120, "unit": "seconds",
+     "description": "Une révision approuvée dans le PIM est en boutique en moins de 2 minutes : aucune révision approuvée depuis plus de 120 s n'attend encore sa publication."},
+    {"id": "completeness.price", "kind": "completeness", "threshold": 100, "unit": "percent",
+     "description": "Tout produit actif publié a un prix strictement positif."},
+    {"id": "completeness.image", "kind": "completeness", "threshold": 99, "unit": "percent",
+     "description": "Au moins 99 % des produits actifs publiés ont une photo approuvée."},
+    {"id": "consistency.approved_only", "kind": "consistency", "threshold": 0, "unit": "count",
+     "description": "Aucun produit publié n'est dans un autre état que READY / APPROVED."}
+  ],
+  "consumers": ["boutique (ui/storefront)", "admin (ui/admin)", "commandes (prix et nom figés à l'achat)", "analytique (classification des ventes)"],
+  "versioning": {"policy": "semver", "breaking_change_notice_days": 30}
+}

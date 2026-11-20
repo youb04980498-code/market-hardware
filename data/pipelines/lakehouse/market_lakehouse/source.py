@@ -26,6 +26,34 @@ def customer_key(identifier):
     return hmac.new(env()['ANALYTICS_PSEUDONYM_KEY'].encode(), str(identifier).encode(), hashlib.sha256).hexdigest()
 
 
+CATALOG_PAGE_SIZE = 100   # catalogue maximum page size
+CATALOG_MAX_PAGES = 200   # 20 000 products: a guard against a catalogue that never says it is done
+
+
+def catalog_classification(post=None):
+    """Every published product's category, page by page (step 13c).
+
+    Formerly only the first page (100 products) was read: sales of every other product were
+    classified UNKNOWN (5.91 % of net revenue classified, data contract analytics.release)."""
+    c = env()
+    url = c.get('ANALYTICS_CATALOG_URL', 'http://127.0.0.1:8080/graphql')
+    post = post or (lambda body: httpx.post(url, json=body, timeout=10, trust_env=False))
+    items = []
+    for page in range(1, CATALOG_MAX_PAGES + 1):
+        response = post({'query': 'query($p:Int!,$s:Int!){products(page:$p,pageSize:$s){items{productId name '
+                                  'category publicationVersion} hasNext}}',
+                         'variables': {'p': page, 's': CATALOG_PAGE_SIZE}})
+        response.raise_for_status()
+        result = response.json()
+        if result.get('errors'):
+            raise RuntimeError('CATALOG_CLASSIFICATION_UNAVAILABLE')
+        listing = result['data']['products']
+        items.extend(listing['items'])
+        if not listing['hasNext']:
+            return items
+    raise RuntimeError('CATALOG_CLASSIFICATION_TOO_MANY_PAGES')
+
+
 def capture():
     with connect('reader') as conn:
         conn.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
@@ -37,15 +65,7 @@ def capture():
         for row in data[name]:
             row['customer_key'] = customer_key(row.pop('customer_id'))
     # Classification is a labelled current projection, not a frozen historical category.
-    c = env()
-    response = httpx.post(c.get('ANALYTICS_CATALOG_URL', 'http://127.0.0.1:8080/graphql'),
-        json={'query': '{products(pageSize:100){items{productId name category publicationVersion}}}'},
-        timeout=10, trust_env=False)
-    response.raise_for_status()
-    result = response.json()
-    if result.get('errors'):
-        raise RuntimeError('CATALOG_CLASSIFICATION_UNAVAILABLE')
-    data['classification'] = sorted(result['data']['products']['items'], key=lambda r: int(r['productId']))
+    data['classification'] = sorted(catalog_classification(), key=lambda r: int(r['productId']))
     if any(row['currency'] != 'EUR' for name in ('orders', 'payments') for row in data[name]):
         raise RuntimeError('UNSUPPORTED_SOURCE_CURRENCY')
     if any(row['quantity'] < row['reserved_quantity'] or row['reserved_quantity'] < 0 for row in data['inventory']):
