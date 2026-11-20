@@ -44,6 +44,14 @@ def publish(release_id, cutoff, document, fault=None):
             ON CONFLICT(singleton) DO UPDATE SET release_id=excluded.release_id''', (release_id,))
 
 
+def source_checks(data):
+    """The source side of the financial reconciliation, from the captured snapshot only."""
+    return {'totals': source_totals(data),
+            'inventory_quantity': sum(r['quantity'] for r in data['inventory']),
+            'inventory_reserved_quantity': sum(r['reserved_quantity'] for r in data['inventory']),
+            'registered_customers': len(data['customers'])}
+
+
 def refresh(spark, force=False, fault=None):
     began = time.monotonic()
     status('REFRESHING')
@@ -59,6 +67,11 @@ def refresh(spark, force=False, fault=None):
     from market_lakehouse.alerts import reconcile
     reconcile(data)
     cutoff = boundary['cutoff']
+    # Step 15: everything the reconciliation needs from the source is computed now, so that each source
+    # table can be released from the driver as soon as it is in the lake (the whole snapshot used to stay
+    # resident in Python for the entire Spark run: the batch peaked at its container limit).
+    expected_checks = source_checks(data)
+    warehouse_classification = {str(r['warehouse_id']): r['classification'] for r in data.get('warehouse_metadata', [])}
     parallelism = spark.sparkContext.defaultParallelism
     for name, schema in SCHEMAS.items():
         # Step 12c: one Delta row per source row, spread over several partitions, table by table
@@ -78,11 +91,14 @@ def refresh(spark, force=False, fault=None):
         append_release(spark, frame, 'staging/' + name, release_id)
         append_release(spark, frame, 'curated/' + name, release_id)
         spark.read.format('delta').load(path('curated/' + name)).where(F.col('release_id') == release_id).createOrReplaceTempView(name)
+        data[name] = None
+        del source, raw, frame
+    data.clear()
     gold = build_gold(spark)
     document = {'release_id': release_id, 'snapshot_at': cutoff.isoformat(), 'snapshot_boundary': boundary['boundary'],
         'currency': 'EUR', 'timezone': 'UTC', 'transform_version': TRANSFORM_VERSION, 'classification_basis': 'current_published_category_or_UNKNOWN',
         'revenue_basis': 'payment_creation_cohort_with_latest_known_refunds',
-        'warehouse_classification': {str(r['warehouse_id']): r['classification'] for r in data.get('warehouse_metadata', [])}, 'tables': {}}
+        'warehouse_classification': warehouse_classification, 'tables': {}}
     for name, frame in gold.items():
         materialized = frame.withColumn('release_id', F.lit(release_id))
         # The key is the complete deterministic row for an immutable release; duplicates are not transactions.
@@ -90,7 +106,7 @@ def refresh(spark, force=False, fault=None):
         merge(spark, materialized, 'consumption/' + name, ['release_id', 'row_key'])
         document['tables'][name] = rows(spark.read.format('delta').load(path('consumption/' + name))
             .where(F.col('release_id') == release_id).drop('release_id', 'row_key'))
-    expected = source_totals(data)
+    expected = expected_checks['totals']
     analytical = document['tables']['overview'][0]
     checks = [{ 'metric': key, 'source': value, 'analytical': analytical[key], 'difference': analytical[key] - value}
         for key, value in expected.items()]
@@ -99,12 +115,12 @@ def refresh(spark, force=False, fault=None):
         value = sum(p[key] for p in product)
         checks.append({'metric': 'product_' + key, 'source': expected[key], 'analytical': value, 'difference': value - expected[key]})
     for field in ('quantity', 'reserved_quantity'):
-        source = sum(r[field] for r in data['inventory'])
+        source = expected_checks['inventory_' + field]
         analytical_stock = sum(r[field] for r in document['tables']['inventory_snapshot'])
         checks.append({'metric': 'inventory_' + field, 'source': source,
             'analytical': analytical_stock, 'difference': analytical_stock - source})
-    for source_name, target_name, field in [('customers', 'customers_daily', 'registered_customers')]:
-        source = len(data[source_name])
+    for target_name, field in [('customers_daily', 'registered_customers')]:
+        source = expected_checks[field]
         value = sum(r[field] for r in document['tables'][target_name])
         checks.append({'metric': field, 'source': source, 'analytical': value, 'difference': value - source})
     document['reconciliation'] = {'status': 'PASS' if all(c['difference'] == 0 for c in checks) else 'FAIL',

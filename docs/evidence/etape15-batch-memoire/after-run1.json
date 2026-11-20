@@ -1,0 +1,837 @@
+{
+  "label": "after-run1",
+  "measured_at": "2026-11-20T12:38:04.771359+00:00",
+  "limit_mib": 4096.0,
+  "submit_args": "--driver-memory 1500m pyspark-shell",
+  "settings": {
+    "BATCH_CORES": "2"
+  },
+  "status": "COMPLETE",
+  "release_id": "66aace7f910611e93b7d2eebfb170ced8d1e464d3518cd553fbf399ca29b56a2",
+  "document_sha256": "38768eb4a8a55c3c6a9a82691f89b2bbe0d86602c6be9efbebf44c87bf3906ba",
+  "canonical_sha256": {
+    "document": "fa6f13c1974cc8cea637a866d2d44bb1b77f5c9bdc55b2d591d34af7c894a326",
+    "tables": {
+      "overview": "3a391c0336adfef2029b30a2b67f51b7ce781a93e88f37dffccb49f4efa9f5a9",
+      "revenue_daily": "4d3c9bbf4f2fc91578e67a314f47a11b5b3b60e2886418a85c5ad0b29b866ec1",
+      "revenue_monthly": "8b5fa4c5140aac68d287c4fad15ffe6c29e9e622be1ccc549ce5fba5488f0925",
+      "revenue_quarterly": "255475b0330890c1b090510bbff2ada270711da79995cc5ef02adf40cb0664b0",
+      "orders_hourly": "2934e60cc9267efd914aeb461f0760df636c4fc8536051218bea29a1b263ca7e",
+      "orders_daily": "668c003a9b9cdc6bc6697fc579848beb61514f4c2b10b2f851bb3ce5b6ef94bc",
+      "orders_monthly": "81de444aef1802408702501d49175eaea835128313024e45153cc291743a69df",
+      "orders_quarterly": "2e561c024933a813a46af9e5bcd573622e1c4b803ee0c2d1a9fa5751f197904b",
+      "product_performance": "5f1a4093b74e9f3f607d8676feff2afa07ab6b4d520664ae8ccbc252cf3e4452",
+      "inventory_snapshot": "89cdcd61c1f4e7e92b5e46c452d5b537d2394fabbc6b2716d18266d91fa6597c",
+      "customers_daily": "0ac1614ed6062236e09a267556c312223f40b732a363830970330b68d48cf08f",
+      "customer_activity": "535dd8fbba3a8eec762046ef1ba4c679f8d39db48b148dda568b01813011d52d",
+      "order_status": "066a2cf5bbde856273c9e6d071f94af1e168fdd4cdeec9754ca9c06ba988c84a",
+      "promo_performance": "a62bf2b5afaae50ff5d1590b54fbbb2ee3d453ca6ddba056aa739c58f893b181"
+    }
+  },
+  "table_rows": {
+    "overview": 1,
+    "revenue_daily": 403,
+    "revenue_monthly": 24,
+    "revenue_quarterly": 8,
+    "orders_hourly": 8584,
+    "orders_daily": 1542,
+    "orders_monthly": 88,
+    "orders_quarterly": 35,
+    "product_performance": 194734,
+    "inventory_snapshot": 3961,
+    "customers_daily": 1260,
+    "customer_activity": 182661,
+    "order_status": 7,
+    "promo_performance": 47
+  },
+  "seconds": 160.9,
+  "cgroup_peak_mib": 3658.2,
+  "peak_current_mib": 3465.4,
+  "peak_anon_mib": 2866.2,
+  "phases": {
+    "start": {
+      "seconds": 6.0,
+      "peak_current_mib": 843.6,
+      "peak_anon_mib": 266.3,
+      "peak_java_mib": 231.1,
+      "peak_driver_mib": 72.7,
+      "peak_workers_mib": 0
+    },
+    "capture": {
+      "seconds": 12.0,
+      "peak_current_mib": 1646.5,
+      "peak_anon_mib": 1064.7,
+      "peak_java_mib": 238.0,
+      "peak_driver_mib": 867.6,
+      "peak_workers_mib": 0
+    },
+    "refresh": {
+      "seconds": 8.5,
+      "peak_current_mib": 3465.4,
+      "peak_anon_mib": 2866.2,
+      "peak_java_mib": 2341.0,
+      "peak_driver_mib": 674.0,
+      "peak_workers_mib": 117.4
+    },
+    "write raw": {
+      "seconds": 20.5,
+      "peak_current_mib": 2803.4,
+      "peak_anon_mib": 2171.9,
+      "peak_java_mib": 1631.9,
+      "peak_driver_mib": 654.4,
+      "peak_workers_mib": 117.4
+    },
+    "write staging": {
+      "seconds": 25.0,
+      "peak_current_mib": 2838.8,
+      "peak_anon_mib": 2188.5,
+      "peak_java_mib": 1633.8,
+      "peak_driver_mib": 654.4,
+      "peak_workers_mib": 117.4
+    },
+    "write curated": {
+      "seconds": 17.0,
+      "peak_current_mib": 2852.8,
+      "peak_anon_mib": 2193.4,
+      "peak_java_mib": 1630.7,
+      "peak_driver_mib": 654.4,
+      "peak_workers_mib": 117.4
+    },
+    "gold": {
+      "seconds": 1.0,
+      "peak_current_mib": 2242.5,
+      "peak_anon_mib": 1606.4,
+      "peak_java_mib": 1356.6,
+      "peak_driver_mib": 211.2,
+      "peak_workers_mib": 117.4
+    },
+    "write consumption": {
+      "seconds": 48.0,
+      "peak_current_mib": 3367.9,
+      "peak_anon_mib": 2745.5,
+      "peak_java_mib": 2220.2,
+      "peak_driver_mib": 486.4,
+      "peak_workers_mib": 117.4
+    },
+    "collect gold": {
+      "seconds": 13.5,
+      "peak_current_mib": 3209.3,
+      "peak_anon_mib": 2575.4,
+      "peak_java_mib": 2050.6,
+      "peak_driver_mib": 486.4,
+      "peak_workers_mib": 117.4
+    },
+    "stop": {
+      "seconds": 3.5,
+      "peak_current_mib": 3339.8,
+      "peak_anon_mib": 2789.7,
+      "peak_java_mib": 2373.1,
+      "peak_driver_mib": 438.7,
+      "peak_workers_mib": 117.4
+    }
+  },
+  "samples": [
+    {
+      "t": 0.0,
+      "phase": "start",
+      "current_mib": 63.1,
+      "anon_mib": 55.3,
+      "java": 0.0,
+      "driver": 72.1,
+      "workers": 0.0
+    },
+    {
+      "t": 2.0,
+      "phase": "start",
+      "current_mib": 222.9,
+      "anon_mib": 198.4,
+      "java": 163.3,
+      "driver": 72.6,
+      "workers": 0.0
+    },
+    {
+      "t": 4.0,
+      "phase": "start",
+      "current_mib": 440.3,
+      "anon_mib": 262.3,
+      "java": 227.1,
+      "driver": 72.7,
+      "workers": 0.0
+    },
+    {
+      "t": 6.0,
+      "phase": "capture",
+      "current_mib": 867.5,
+      "anon_mib": 287.1,
+      "java": 237.9,
+      "driver": 89.4,
+      "workers": 0.0
+    },
+    {
+      "t": 8.2,
+      "phase": "capture",
+      "current_mib": 1312.1,
+      "anon_mib": 732.8,
+      "java": 237.9,
+      "driver": 542.7,
+      "workers": 0.0
+    },
+    {
+      "t": 10.4,
+      "phase": "capture",
+      "current_mib": 1342.7,
+      "anon_mib": 762.1,
+      "java": 237.9,
+      "driver": 564.4,
+      "workers": 0.0
+    },
+    {
+      "t": 12.5,
+      "phase": "capture",
+      "current_mib": 1348.4,
+      "anon_mib": 767.7,
+      "java": 238.0,
+      "driver": 570.0,
+      "workers": 0.0
+    },
+    {
+      "t": 14.8,
+      "phase": "capture",
+      "current_mib": 1356.2,
+      "anon_mib": 775.4,
+      "java": 238.0,
+      "driver": 577.7,
+      "workers": 0.0
+    },
+    {
+      "t": 16.9,
+      "phase": "capture",
+      "current_mib": 1363.1,
+      "anon_mib": 781.8,
+      "java": 238.0,
+      "driver": 584.7,
+      "workers": 0.0
+    },
+    {
+      "t": 20.3,
+      "phase": "refresh",
+      "current_mib": 1433.4,
+      "anon_mib": 851.5,
+      "java": 238.0,
+      "driver": 654.4,
+      "workers": 0.0
+    },
+    {
+      "t": 22.3,
+      "phase": "refresh",
+      "current_mib": 1592.6,
+      "anon_mib": 1007.0,
+      "java": 393.6,
+      "driver": 654.3,
+      "workers": 0.0
+    },
+    {
+      "t": 24.3,
+      "phase": "write raw",
+      "current_mib": 1710.8,
+      "anon_mib": 1092.0,
+      "java": 479.3,
+      "driver": 654.3,
+      "workers": 0.0
+    },
+    {
+      "t": 26.3,
+      "phase": "write raw",
+      "current_mib": 1764.4,
+      "anon_mib": 1143.3,
+      "java": 530.6,
+      "driver": 654.3,
+      "workers": 0.0
+    },
+    {
+      "t": 28.3,
+      "phase": "write raw",
+      "current_mib": 1984.3,
+      "anon_mib": 1354.9,
+      "java": 669.8,
+      "driver": 654.3,
+      "workers": 112.3
+    },
+    {
+      "t": 30.4,
+      "phase": "write raw",
+      "current_mib": 2142.0,
+      "anon_mib": 1503.6,
+      "java": 812.6,
+      "driver": 654.4,
+      "workers": 117.4
+    },
+    {
+      "t": 32.4,
+      "phase": "write raw",
+      "current_mib": 2215.7,
+      "anon_mib": 1588.5,
+      "java": 896.8,
+      "driver": 654.4,
+      "workers": 117.4
+    },
+    {
+      "t": 34.4,
+      "phase": "write staging",
+      "current_mib": 2391.3,
+      "anon_mib": 1763.9,
+      "java": 1072.3,
+      "driver": 654.4,
+      "workers": 117.4
+    },
+    {
+      "t": 36.4,
+      "phase": "write staging",
+      "current_mib": 2607.9,
+      "anon_mib": 1979.6,
+      "java": 1287.8,
+      "driver": 654.4,
+      "workers": 117.4
+    },
+    {
+      "t": 38.4,
+      "phase": "write staging",
+      "current_mib": 2631.7,
+      "anon_mib": 1982.6,
+      "java": 1290.8,
+      "driver": 654.4,
+      "workers": 117.4
+    },
+    {
+      "t": 40.4,
+      "phase": "write staging",
+      "current_mib": 2630.1,
+      "anon_mib": 1982.6,
+      "java": 1290.8,
+      "driver": 654.4,
+      "workers": 117.4
+    },
+    {
+      "t": 42.4,
+      "phase": "write staging",
+      "current_mib": 2636.5,
+      "anon_mib": 1987.7,
+      "java": 1296.8,
+      "driver": 654.4,
+      "workers": 117.4
+    },
+    {
+      "t": 44.4,
+      "phase": "write curated",
+      "current_mib": 2645.7,
+      "anon_mib": 2008.4,
+      "java": 1316.7,
+      "driver": 654.4,
+      "workers": 117.4
+    },
+    {
+      "t": 46.4,
+      "phase": "write curated",
+      "current_mib": 2664.3,
+      "anon_mib": 2014.6,
+      "java": 1322.9,
+      "driver": 654.4,
+      "workers": 117.4
+    },
+    {
+      "t": 48.4,
+      "phase": "refresh",
+      "current_mib": 2582.2,
+      "anon_mib": 1933.7,
+      "java": 1324.7,
+      "driver": 571.4,
+      "workers": 117.4
+    },
+    {
+      "t": 50.6,
+      "phase": "write raw",
+      "current_mib": 2572.0,
+      "anon_mib": 1939.4,
+      "java": 1330.0,
+      "driver": 571.4,
+      "workers": 117.4
+    },
+    {
+      "t": 52.6,
+      "phase": "write raw",
+      "current_mib": 2803.4,
+      "anon_mib": 2171.9,
+      "java": 1562.5,
+      "driver": 571.4,
+      "workers": 117.4
+    },
+    {
+      "t": 54.6,
+      "phase": "write staging",
+      "current_mib": 2815.7,
+      "anon_mib": 2178.9,
+      "java": 1569.4,
+      "driver": 571.4,
+      "workers": 117.4
+    },
+    {
+      "t": 56.6,
+      "phase": "write staging",
+      "current_mib": 2836.0,
+      "anon_mib": 2185.7,
+      "java": 1576.2,
+      "driver": 571.4,
+      "workers": 117.4
+    },
+    {
+      "t": 58.7,
+      "phase": "write staging",
+      "current_mib": 2838.8,
+      "anon_mib": 2188.5,
+      "java": 1579.0,
+      "driver": 571.4,
+      "workers": 117.4
+    },
+    {
+      "t": 60.7,
+      "phase": "write curated",
+      "current_mib": 2830.1,
+      "anon_mib": 2191.6,
+      "java": 1582.1,
+      "driver": 571.4,
+      "workers": 117.4
+    },
+    {
+      "t": 62.7,
+      "phase": "write curated",
+      "current_mib": 2844.6,
+      "anon_mib": 2193.4,
+      "java": 1584.1,
+      "driver": 571.4,
+      "workers": 117.4
+    },
+    {
+      "t": 64.7,
+      "phase": "write raw",
+      "current_mib": 2676.4,
+      "anon_mib": 2025.9,
+      "java": 1585.7,
+      "driver": 402.2,
+      "workers": 117.4
+    },
+    {
+      "t": 66.7,
+      "phase": "write curated",
+      "current_mib": 2672.0,
+      "anon_mib": 2033.2,
+      "java": 1592.9,
+      "driver": 402.2,
+      "workers": 117.4
+    },
+    {
+      "t": 68.8,
+      "phase": "write raw",
+      "current_mib": 2663.3,
+      "anon_mib": 2028.6,
+      "java": 1596.2,
+      "driver": 394.2,
+      "workers": 117.4
+    },
+    {
+      "t": 70.8,
+      "phase": "write staging",
+      "current_mib": 2674.2,
+      "anon_mib": 2032.8,
+      "java": 1600.1,
+      "driver": 394.2,
+      "workers": 117.4
+    },
+    {
+      "t": 72.8,
+      "phase": "write staging",
+      "current_mib": 2678.5,
+      "anon_mib": 2033.7,
+      "java": 1601.0,
+      "driver": 394.2,
+      "workers": 117.4
+    },
+    {
+      "t": 74.8,
+      "phase": "write staging",
+      "current_mib": 2672.9,
+      "anon_mib": 2034.4,
+      "java": 1601.7,
+      "driver": 394.2,
+      "workers": 117.4
+    },
+    {
+      "t": 76.8,
+      "phase": "write curated",
+      "current_mib": 2679.2,
+      "anon_mib": 2038.4,
+      "java": 1605.7,
+      "driver": 394.2,
+      "workers": 117.4
+    },
+    {
+      "t": 78.9,
+      "phase": "write staging",
+      "current_mib": 2510.7,
+      "anon_mib": 1871.1,
+      "java": 1607.3,
+      "driver": 225.2,
+      "workers": 117.4
+    },
+    {
+      "t": 80.9,
+      "phase": "write staging",
+      "current_mib": 2515.4,
+      "anon_mib": 1880.2,
+      "java": 1618.4,
+      "driver": 223.2,
+      "workers": 117.4
+    },
+    {
+      "t": 82.9,
+      "phase": "write raw",
+      "current_mib": 2525.9,
+      "anon_mib": 1889.6,
+      "java": 1628.1,
+      "driver": 223.2,
+      "workers": 117.4
+    },
+    {
+      "t": 84.9,
+      "phase": "write staging",
+      "current_mib": 2531.5,
+      "anon_mib": 1894.6,
+      "java": 1633.8,
+      "driver": 222.2,
+      "workers": 117.4
+    },
+    {
+      "t": 86.9,
+      "phase": "write curated",
+      "current_mib": 2350.3,
+      "anon_mib": 1713.6,
+      "java": 1453.7,
+      "driver": 221.2,
+      "workers": 117.4
+    },
+    {
+      "t": 88.9,
+      "phase": "gold",
+      "current_mib": 2240.8,
+      "anon_mib": 1604.7,
+      "java": 1354.9,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 90.9,
+      "phase": "write consumption",
+      "current_mib": 2248.8,
+      "anon_mib": 1613.1,
+      "java": 1363.2,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 92.9,
+      "phase": "write consumption",
+      "current_mib": 2251.1,
+      "anon_mib": 1614.5,
+      "java": 1364.9,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 94.9,
+      "phase": "write consumption",
+      "current_mib": 2254.0,
+      "anon_mib": 1617.2,
+      "java": 1367.4,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 96.9,
+      "phase": "write consumption",
+      "current_mib": 2255.5,
+      "anon_mib": 1619.2,
+      "java": 1369.4,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 98.9,
+      "phase": "write consumption",
+      "current_mib": 2270.9,
+      "anon_mib": 1634.2,
+      "java": 1384.3,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 100.9,
+      "phase": "write consumption",
+      "current_mib": 2275.1,
+      "anon_mib": 1636.6,
+      "java": 1386.8,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 102.9,
+      "phase": "collect gold",
+      "current_mib": 2272.9,
+      "anon_mib": 1638.7,
+      "java": 1388.7,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 105.0,
+      "phase": "write consumption",
+      "current_mib": 2277.2,
+      "anon_mib": 1641.7,
+      "java": 1392.2,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 107.0,
+      "phase": "write consumption",
+      "current_mib": 2280.9,
+      "anon_mib": 1645.5,
+      "java": 1395.5,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 109.0,
+      "phase": "write consumption",
+      "current_mib": 2283.3,
+      "anon_mib": 1646.4,
+      "java": 1397.0,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 111.0,
+      "phase": "collect gold",
+      "current_mib": 2305.3,
+      "anon_mib": 1670.9,
+      "java": 1420.9,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 113.0,
+      "phase": "write consumption",
+      "current_mib": 2310.4,
+      "anon_mib": 1673.8,
+      "java": 1423.9,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 115.0,
+      "phase": "write consumption",
+      "current_mib": 2311.6,
+      "anon_mib": 1675.3,
+      "java": 1425.3,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 117.0,
+      "phase": "write consumption",
+      "current_mib": 2313.2,
+      "anon_mib": 1677.1,
+      "java": 1427.1,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 119.0,
+      "phase": "write consumption",
+      "current_mib": 2314.9,
+      "anon_mib": 1678.4,
+      "java": 1428.6,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 121.0,
+      "phase": "write consumption",
+      "current_mib": 2317.4,
+      "anon_mib": 1680.9,
+      "java": 1430.9,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 123.0,
+      "phase": "write consumption",
+      "current_mib": 2342.3,
+      "anon_mib": 1682.4,
+      "java": 1432.7,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 125.0,
+      "phase": "write consumption",
+      "current_mib": 2457.1,
+      "anon_mib": 1797.0,
+      "java": 1547.0,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 127.0,
+      "phase": "write consumption",
+      "current_mib": 2723.5,
+      "anon_mib": 2063.3,
+      "java": 1813.3,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 129.1,
+      "phase": "write consumption",
+      "current_mib": 2736.2,
+      "anon_mib": 2063.3,
+      "java": 1813.3,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 131.1,
+      "phase": "write consumption",
+      "current_mib": 2759.2,
+      "anon_mib": 2066.1,
+      "java": 1816.2,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 133.1,
+      "phase": "collect gold",
+      "current_mib": 2778.6,
+      "anon_mib": 2080.7,
+      "java": 1830.7,
+      "driver": 211.2,
+      "workers": 117.4
+    },
+    {
+      "t": 135.2,
+      "phase": "write consumption",
+      "current_mib": 3069.1,
+      "anon_mib": 2436.6,
+      "java": 2001.9,
+      "driver": 395.9,
+      "workers": 117.4
+    },
+    {
+      "t": 137.2,
+      "phase": "collect gold",
+      "current_mib": 3064.9,
+      "anon_mib": 2431.3,
+      "java": 1997.0,
+      "driver": 395.9,
+      "workers": 117.4
+    },
+    {
+      "t": 139.2,
+      "phase": "write consumption",
+      "current_mib": 3068.2,
+      "anon_mib": 2434.0,
+      "java": 1998.6,
+      "driver": 396.7,
+      "workers": 117.4
+    },
+    {
+      "t": 141.3,
+      "phase": "write consumption",
+      "current_mib": 3081.4,
+      "anon_mib": 2434.6,
+      "java": 1999.1,
+      "driver": 396.7,
+      "workers": 117.4
+    },
+    {
+      "t": 143.3,
+      "phase": "refresh",
+      "current_mib": 3103.9,
+      "anon_mib": 2434.6,
+      "java": 1999.2,
+      "driver": 396.7,
+      "workers": 117.4
+    },
+    {
+      "t": 145.3,
+      "phase": "collect gold",
+      "current_mib": 3134.1,
+      "anon_mib": 2507.7,
+      "java": 2006.8,
+      "driver": 468.4,
+      "workers": 117.4
+    },
+    {
+      "t": 147.4,
+      "phase": "write consumption",
+      "current_mib": 3205.6,
+      "anon_mib": 2574.1,
+      "java": 2049.3,
+      "driver": 486.4,
+      "workers": 117.4
+    },
+    {
+      "t": 149.4,
+      "phase": "collect gold",
+      "current_mib": 3209.1,
+      "anon_mib": 2575.4,
+      "java": 2050.2,
+      "driver": 486.4,
+      "workers": 117.4
+    },
+    {
+      "t": 151.5,
+      "phase": "write consumption",
+      "current_mib": 3205.4,
+      "anon_mib": 2577.2,
+      "java": 2052.1,
+      "driver": 486.4,
+      "workers": 117.4
+    },
+    {
+      "t": 153.5,
+      "phase": "refresh",
+      "current_mib": 3350.9,
+      "anon_mib": 2751.4,
+      "java": 2226.2,
+      "driver": 486.4,
+      "workers": 117.4
+    },
+    {
+      "t": 156.4,
+      "phase": "stop",
+      "current_mib": 3229.4,
+      "anon_mib": 2688.0,
+      "java": 2352.1,
+      "driver": 377.8,
+      "workers": 0.0
+    },
+    {
+      "t": 158.7,
+      "phase": "stop",
+      "current_mib": 3234.9,
+      "anon_mib": 2694.0,
+      "java": 2350.8,
+      "driver": 427.5,
+      "workers": 0.0
+    }
+  ]
+}

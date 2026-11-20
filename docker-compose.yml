@@ -97,7 +97,9 @@ services:
       ALERT_PAYMENT_FAILURE_LOOKBACK_HOURS: ${ALERT_PAYMENT_FAILURE_LOOKBACK_HOURS:-24}
       BATCH_CORES: ${BATCH_CORES:-2}
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
-      PYSPARK_SUBMIT_ARGS: --driver-memory ${BATCH_DRIVER_MEMORY:-2g} pyspark-shell
+      # Step 15: 1500m leaves the measured off-heap need (BATCH_NON_HEAP_MIB) under the 4g limit; the job
+      # refuses to start otherwise (BATCH_MEMORY_BUDGET_TOO_SMALL) rather than being killed at its peak.
+      PYSPARK_SUBMIT_ARGS: --driver-memory ${BATCH_DRIVER_MEMORY:-1500m} pyspark-shell
     mem_limit: ${BATCH_MEM_LIMIT:-4g}
     cpus: 2.0
     restart: "no"
