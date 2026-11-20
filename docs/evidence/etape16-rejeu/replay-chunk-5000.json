@@ -1,0 +1,55 @@
+{
+  "status": "COMPLETE",
+  "started_at": "2026-11-20T13:50:16.074403+00:00",
+  "target_bucket": "market-replay-1795182614",
+  "chunk_size": 5000,
+  "watermarks": {
+    "market.auth.v1:0": {
+      "first": 0,
+      "end": 119
+    },
+    "market.orders.v1:0": {
+      "first": 0,
+      "end": 22623
+    },
+    "market.inventory.v1:0": {
+      "first": 0,
+      "end": 36706
+    },
+    "market.payments.v1:0": {
+      "first": 0,
+      "end": 8831
+    }
+  },
+  "records": 68279,
+  "batches": 16,
+  "replay_seconds": 301.4,
+  "records_per_second": 226.5,
+  "tables": {
+    "raw/kafka_events": {
+      "key": "transport_id",
+      "live_rows": 68279,
+      "replayed_rows": 68279,
+      "only_live": 0,
+      "only_replayed": 0,
+      "identical": true
+    },
+    "staging/invalid_events": {
+      "key": "transport_id",
+      "live_rows": 0,
+      "replayed_rows": 0,
+      "only_live": 0,
+      "only_replayed": 0,
+      "identical": true
+    },
+    "curated/events": {
+      "key": "business_identity",
+      "live_rows": 68270,
+      "replayed_rows": 68270,
+      "only_live": 0,
+      "only_replayed": 0,
+      "identical": true
+    }
+  },
+  "identical": true
+}

@@ -41,15 +41,15 @@ def serialized(function):
     return wrapped
 
 
-@serialized
-def ingest(spark, batch, batch_id):
+def to_records(rows, ingested_at=None):
+    """Kafka rows (topic, partition, offset, key, value, timestamp) -> bronze records."""
     records = []
-    for row in batch.select('topic', 'partition', 'offset', 'key', 'value', 'timestamp').collect():
+    for row in rows:
         body = bytes(row['value'] or b'')
         raw = body.decode('utf-8', errors='replace')
         record = parse_record(row['topic'], row['partition'], row['offset'],
             bytes(row['key']).decode('utf-8', errors='replace') if row['key'] else None,
-            raw, row['timestamp'].replace(tzinfo=UTC))
+            raw, row['timestamp'].replace(tzinfo=UTC), ingested_at)
         record['raw_base64'] = base64.b64encode(body).decode()
         try:
             record['payload_hash'] = hashlib.sha256(json.dumps(json.loads(raw), sort_keys=True).encode()).hexdigest()
@@ -58,8 +58,14 @@ def ingest(spark, batch, batch_id):
         if body.decode('utf-8', errors='replace').encode('utf-8') != body:
             record.update(parsing_status='INVALID', error_code='INVALID_UTF8')
         records.append(record)
-    if not records:
-        return
+    return records
+
+
+def apply_rules(spark, records):
+    """The streaming rules on one batch of records: the only writes to the stream-owned tables.
+
+    Step 16: also what market_lakehouse.replay runs over the retained Kafka log (Kappa architecture:
+    one processing code, a recomputation is a replay of the log)."""
     frame = spark.createDataFrame(records, BRONZE_SCHEMA)
     # Kafka offsets only grow: a record of this batch can only match a stored row whose offset is at
     # least the batch's smallest offset (transport_id equality implies offset equality), so Delta skips
@@ -87,6 +93,14 @@ def ingest(spark, batch, batch_id):
     (DeltaTable.forPath(spark, path('curated/events')).alias('target')
         .merge(conflicts.alias('conflict'), 'target.business_identity=conflict.business_identity')
         .whenMatchedUpdate(set={'parsing_status': "'INVALID'", 'error_code': "'CONFLICTING_EVENT_ID'"}).execute())
+
+
+@serialized
+def ingest(spark, batch, batch_id):
+    records = to_records(batch.select('topic', 'partition', 'offset', 'key', 'value', 'timestamp').collect())
+    if not records:
+        return
+    apply_rules(spark, records)
     metrics = {'last_ingestion_at': datetime.now(UTC).isoformat(), 'last_batch_id': batch_id,
                'batch_input_rows': len(records)}
     COMPACTION[0] += 1
