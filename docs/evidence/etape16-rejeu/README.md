@@ -12,7 +12,7 @@ Décision : [ADR 0023](../../ADR/0023-rejeu-kafka-kappa.md). Mesures du 20/11/20
 | `market.payments.v1` | 0 | 8 831 | 6,1 Mo | 7 jours |
 | `market.clickstream.v1` | 0 | 867 829 | 378 Mo | 7 jours |
 
-Le journal est complet aujourd'hui. Le plus vieux message date du 13/11/2026, donc il sera tronqué vers le 27/11. Il est stocké dans `/tmp/kafka-logs`, dans la couche du conteneur, et **non sur le volume `kafkadata`**, qui est vide. Voir l'ADR pour la proposition de correction.
+Le journal est complet aujourd'hui. Le plus vieux message date du 13/11/2026, donc il aurait été tronqué vers le 27/11. Il était stocké dans `/tmp/kafka-logs`, dans la couche du conteneur, et **non sur le volume `kafkadata`**, qui était vide. Les deux points sont corrigés, voir plus bas.
 
 ## Rejeu des événements métier
 
@@ -50,8 +50,28 @@ Tests unitaires : `tests/unit/test_kafka_replay.py` (9 tests), dont :
 - le bucket de production, ou une cible vide, est refusé ;
 - les lots couvrent chaque offset une seule fois, depuis 0.
 
-## Ce qui n'est pas rejouable aujourd'hui
+## Conservation du journal (appliquée le 20/11/2026)
 
-- **Les clics** : `raw/clickstream` ne garde pas l'offset, donc un rejeu ne peut pas être comparé au lake jusqu'aux mêmes offsets. Le worker lit avec `failOnDataLoss=false`, donc il ignorerait en silence un journal tronqué.
-- **Tout ce qui est plus vieux que 7 jours**, dès le 27/11, tant que la rétention n'est pas configurée.
-- **Tout le journal**, si le conteneur Kafka est recréé avant que ses données soient sur le volume.
+| Étape | Résultat |
+|---|---|
+| Arrêt propre de Kafka (14:08:22 UTC) | 0 groupe de consommateurs Kafka à préserver : chaque worker garde ses positions dans ses propres points de reprise |
+| Sauvegarde du journal | 389 fichiers, 488 Mo (tar) |
+| Copie dans le volume `kafkadata`, vide au départ | **389 fichiers identiques à la sauvegarde (MD5)** |
+| Recréation de Kafka avec `KAFKA_LOG_DIRS=/var/lib/kafka/data` | sain à 14:09:32, **environ 70 s d'arrêt** ; `log.dirs=/var/lib/kafka/data`, `/tmp/kafka-logs` absent |
+| Offsets après la migration | mêmes offsets de début (0) et de fin pour les 4 topics métier ; les clics continuent (870 875 → 871 307) |
+| Rétention (`configure-kafka-retention.py`, lancé deux fois) | métier : `retention.ms=-1`, `retention.bytes=-1` ; clics : 30 jours et 5 Gio |
+| **Preuve : `docker compose up --force-recreate kafka`**, qui aurait auparavant tout effacé | nouveau conteneur (`646073e7ca51` → `d251c29137d2`), **journal, offsets et rétention conservés** |
+| Consommateurs | `clickstream-worker` a traversé les coupures sans redémarrer ; `analytics-worker` a redémarré seul (politique `restart`), puis `RUNNING` avec un retard Kafka de **0** |
+
+Sur cette machine, ces étapes ont été faites à la main, avant d'écrire `scripts/migrate-kafka-log-dir.py`, qui enchaîne les mêmes. Le script n'a donc tourné ici qu'en cas « rien à migrer » (`Kafka already writes to the kafkadata volume.`). Sa vérification par MD5 est couverte par les tests unitaires.
+
+Tests unitaires : `tests/unit/test_kafka_retention.py` (9 tests) :
+- les topics métier sont conservés sans limite ;
+- chaque topic du streaming a une politique explicite ;
+- les clics sont bornés ;
+- une copie à laquelle il manque un segment est détectée.
+
+## Ce qui n'est pas encore rejouable
+
+- **Les clics** : `raw/clickstream` ne garde pas l'offset, donc un rejeu ne peut pas être comparé au lake jusqu'aux mêmes offsets. Le worker lit avec `failOnDataLoss=false`, donc il ignorerait en silence un journal tronqué. À décider avec Youb.
+- **Les clics de plus de 30 jours**, par choix : leur historique est dans le lake.

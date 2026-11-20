@@ -549,6 +549,9 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      # Step 16 (ADR 0023): the log on the kafkadata volume. The image default (/tmp/kafka-logs) kept it in the
+      # container layer, lost whenever the container was recreated.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
     volumes:
       - kafkadata:/var/lib/kafka/data
     restart: unless-stopped

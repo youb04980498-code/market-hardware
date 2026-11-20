@@ -6,9 +6,15 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 if ($LASTEXITCODE -ne 0) { throw 'Existing outbox publication must be enabled using start-commerce.ps1 -WithKafka.' }
 & docker compose --profile analytics config --quiet
 if ($LASTEXITCODE -ne 0) { throw 'Invalid Compose configuration.' }
+# Step 16: an existing log still in the container layer is first moved to the kafkadata volume (no-op otherwise).
+& .\.venv\Scripts\python.exe scripts/migrate-kafka-log-dir.py
+if ($LASTEXITCODE -ne 0) { throw 'Kafka log migration failed; the former container was left unchanged.' }
 # Reuse the existing broker and storage; never recreate commerce or reset volumes.
 & docker compose --profile streaming up -d --no-deps --wait --wait-timeout 180 kafka minio
 if ($LASTEXITCODE -ne 0) { throw 'Kafka or MinIO unavailable.' }
+# Step 16: explicit retention per topic, so that the log a replay needs is kept (ADR 0023).
+& .\.venv\Scripts\python.exe scripts/configure-kafka-retention.py
+if ($LASTEXITCODE -ne 0) { throw 'Kafka retention configuration failed.' }
 $storageReady = $false
 for ($attempt=0; $attempt -lt 30; $attempt++) {
     try { $null = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:9000/minio/health/ready' -TimeoutSec 3; $storageReady = $true; break }
