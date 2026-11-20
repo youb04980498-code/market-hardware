@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 from delta.tables import DeltaTable
@@ -77,3 +78,17 @@ def append_release(spark, frame, name, release_id):
     else:
         frame.write.format('delta').mode('errorifexists').save(target)
     return True
+
+
+def compact(spark, names, where=None):
+    """Delta OPTIMIZE (bin-packing) of tables this engine owns; returns the seconds it took.
+
+    Streaming appends a few small files per micro-batch; readers (the next batch, DuckDB, Spark) pay
+    to list and open each of them. Compaction rewrites them into larger files without changing a row
+    (dataChange=false); the former files stay for Delta time travel until a VACUUM."""
+    from delta.tables import DeltaTable
+    began = time.monotonic()
+    for name in names:
+        builder = DeltaTable.forPath(spark, path(name)).optimize()
+        (builder.where(where) if where else builder).executeCompaction()
+    return round(time.monotonic() - began, 2)

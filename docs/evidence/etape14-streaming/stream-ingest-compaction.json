@@ -1,0 +1,105 @@
+{
+  "measured_at": "2026-11-20T10:34:47.468642+00:00",
+  "batches": 30,
+  "batch_size": 1000,
+  "after": {
+    "seconds_per_batch": [
+      30.17,
+      15.16,
+      12.18,
+      11.66,
+      10.1,
+      10.6,
+      15.99,
+      7.77,
+      9.09,
+      10.92,
+      12.08,
+      9.64,
+      10.15,
+      12.85,
+      9.29,
+      11.5,
+      11.07,
+      10.06,
+      12.55,
+      12.66,
+      14.02,
+      11.75,
+      11.87,
+      12.94,
+      9.27,
+      16.29,
+      11.89,
+      9.42,
+      13.08,
+      11.34
+    ],
+    "files": {
+      "raw/kafka_events": 60,
+      "staging/invalid_events": 60,
+      "curated/events": 17
+    },
+    "rows": {
+      "raw/kafka_events": 30000,
+      "staging/invalid_events": 920,
+      "curated/events": 28785
+    },
+    "first_5_mean": 15.85,
+    "last_5_mean": 12.4,
+    "total": 367.4
+  },
+  "after_optimize": {
+    "seconds_per_batch": [
+      8.29,
+      8.5,
+      6.3,
+      7.41,
+      7.64,
+      9.98,
+      7.68,
+      9.68,
+      13.03,
+      7.98,
+      10.05,
+      6.56,
+      8.39,
+      7.72,
+      8.98,
+      12.03,
+      7.75,
+      9.59,
+      9.14,
+      9.58,
+      8.25,
+      7.19,
+      9.54,
+      8.0,
+      10.91,
+      8.32,
+      8.6,
+      9.46,
+      10.4,
+      13.32
+    ],
+    "files": {
+      "raw/kafka_events": 1,
+      "staging/invalid_events": 1,
+      "curated/events": 1
+    },
+    "compaction_seconds": [
+      4.95,
+      5.13,
+      3.75
+    ],
+    "rows": {
+      "raw/kafka_events": 30000,
+      "staging/invalid_events": 920,
+      "curated/events": 28785
+    },
+    "first_5_mean": 7.63,
+    "last_5_mean": 10.02,
+    "total": 270.3
+  },
+  "same_tables": true
+}

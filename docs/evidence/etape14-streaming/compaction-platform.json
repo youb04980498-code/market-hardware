@@ -1,0 +1,50 @@
+{
+    "measured_at":  "2026-11-20",
+    "note":  "One-off compaction of the platform lakehouse, streaming workers stopped (single writer per table), then restarted from their Kafka checkpoints.",
+    "raw/clickstream":  {
+                            "parquet_objects_before":  10984,
+                            "size_mb_before":  1805.2,
+                            "active_files_after":  6,
+                            "compaction_seconds":  151.66
+                        },
+    "raw/kafka_events":  {
+                             "parquet_objects_before":  178,
+                             "active_files_after":  1
+                         },
+    "staging/invalid_events":  {
+                                   "parquet_objects_before":  85,
+                                   "rows":  0,
+                                   "active_files_after":  0
+                               },
+    "curated/events":  {
+                           "parquet_objects_before":  177,
+                           "active_files_after":  1
+                       },
+    "stream_tables_compaction_seconds":  30.05,
+    "duckdb_query":  "SELECT count(*), max(event_time) FROM clickstream",
+    "duckdb_before":  {
+                          "query_s":  [
+                                          35.414,
+                                          34.112,
+                                          31.879
+                                      ],
+                          "peak_rss_mb":  [
+                                              305.2,
+                                              304.4,
+                                              304.9
+                                          ]
+                      },
+    "duckdb_after":  {
+                         "rows":  840601,
+                         "query_s":  [
+                                         0.306,
+                                         0.216,
+                                         0.248
+                                     ],
+                         "peak_rss_mb":  [
+                                             118.5,
+                                             117.5,
+                                             124
+                                         ]
+                     }
+}

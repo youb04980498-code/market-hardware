@@ -68,22 +68,41 @@ def load(name, path):
     return module
 
 
-def run(module, spark, batches, schema):
+TABLES = ('raw/kafka_events', 'staging/invalid_events', 'curated/events')
+
+
+def compact(spark, path):
+    """Delta OPTIMIZE (bin-packing) of the stream-owned tables; returns its duration."""
+    from delta.tables import DeltaTable
+    began = time.monotonic()
+    for table in TABLES:
+        DeltaTable.forPath(spark, path(table)).optimize().executeCompaction()
+    return round(time.monotonic() - began, 2)
+
+
+def file_counts(spark, path):
+    from delta.tables import DeltaTable
+    return {table: DeltaTable.forPath(spark, path(table)).detail().collect()[0]['numFiles'] for table in TABLES}
+
+
+def run(module, spark, batches, schema, path, optimize_every=0):
     module.status = lambda *a, **k: None
     module.refresh = lambda *a, **k: None
-    durations = []
+    durations, compactions = [], []
     for number, rows in batches:
         frame = spark.createDataFrame(rows, schema)
         began = time.monotonic()
         module.ingest(spark, frame, number)
         durations.append(round(time.monotonic() - began, 2))
+        if optimize_every and (number + 1) % optimize_every == 0:
+            compactions.append(compact(spark, path))
         print(f'  {module.__name__} batch {number}: {durations[-1]} s', file=sys.stderr, flush=True)
-    return durations
+    return durations, compactions
 
 
 def tables(spark, path):
     out = {}
-    for table in ('raw/kafka_events', 'staging/invalid_events', 'curated/events'):
+    for table in TABLES:
         frame = spark.read.format('delta').load(path(table)).drop('ingested_at')
         out[table] = sorted(json.dumps(r.asDict(), sort_keys=True, default=str) for r in frame.collect())
     return out
@@ -93,9 +112,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--batches', type=int, default=30)
     parser.add_argument('--size', type=int, default=1000)
+    parser.add_argument('--variants', default='before,after')
+    parser.add_argument('--optimize-every', type=int, default=10)
     args = parser.parse_args(argv)
     s3 = bucket_client()
-    names = {'before': 'market-bench-' + uuid.uuid4().hex[:10], 'after': 'market-bench-' + uuid.uuid4().hex[:10]}
+    variants = args.variants.split(',')
+    names = {label: 'market-bench-' + uuid.uuid4().hex[:10] for label in variants}
     for name in names.values():
         s3.create_bucket(Bucket=name)
     from market_lakehouse.spark import path, session
@@ -105,17 +127,21 @@ def main(argv=None):
     result = {'measured_at': datetime.now(UTC).isoformat(), 'batches': args.batches, 'batch_size': args.size}
     try:
         produced = {}
-        for label, module in (('before', load('main_before', '/bench/main_before.py')),
-                              ('after', load('main_after', '/app/data/pipelines/lakehouse/market_lakehouse/main.py'))):
+        after = '/app/data/pipelines/lakehouse/market_lakehouse/main.py'
+        modules = {'before': ('main_before', '/bench/main_before.py'), 'after': ('main_after', after),
+                   'after_optimize': ('main_after_optimize', after)}
+        for label in variants:
+            module = load(*modules[label])
             os.environ['ANALYTICS_BUCKET'] = names[label]
-            result[label] = {'seconds_per_batch': run(module, spark, batches, schema)}
+            seconds, compactions = run(module, spark, batches, schema, path,
+                                       args.optimize_every if label == 'after_optimize' else 0)
+            result[label] = {'seconds_per_batch': seconds, 'files': file_counts(spark, path)}
+            if compactions:
+                result[label]['compaction_seconds'] = compactions
             produced[label] = tables(spark, path)
             result[label]['rows'] = {table: len(rows) for table, rows in produced[label].items()}
-            if label == 'after':
-                module.status = lambda *a, **k: None
-                result[label]['metrics'] = module.stream_metrics(spark)
-        result['same_tables'] = produced['before'] == produced['after']
-        for label in ('before', 'after'):
+        result['same_tables'] = all(produced[label] == produced[variants[0]] for label in variants)
+        for label in variants:
             seconds = result[label]['seconds_per_batch']
             result[label].update(first_5_mean=round(sum(seconds[:5]) / 5, 2), last_5_mean=round(sum(seconds[-5:]) / 5, 2),
                                  total=round(sum(seconds), 1))

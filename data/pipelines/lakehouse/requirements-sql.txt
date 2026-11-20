@@ -1,2 +1,3 @@
 # Step 12d: on-demand SQL engine image (no JVM). The delta and httpfs extensions are installed at build time.
 duckdb==1.4.1
+pytz==2025.2

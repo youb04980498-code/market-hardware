@@ -56,6 +56,8 @@ services:
       ANALYTICS_REFRESH_SECONDS: ${ANALYTICS_REFRESH_SECONDS:-60}
       # Step 12b: streaming only; the snapshot refresh runs in the on-demand lakehouse-batch job.
       ANALYTICS_REFRESH_MODE: ${ANALYTICS_REFRESH_MODE:-job}
+      # Step 14: compact the stream-owned Delta tables every N non-empty micro-batches (0 disables).
+      STREAM_COMPACT_BATCHES: ${STREAM_COMPACT_BATCHES:-10}
       ANALYTICS_S3_ACCESS_KEY: lakehouse-stream
       ANALYTICS_S3_SECRET_KEY: ${LAKEHOUSE_STREAM_SECRET_KEY:-}
     mem_limit: 2500m
@@ -140,6 +142,8 @@ services:
       CART_ALERT_MIN_CENTS: ${CART_ALERT_MIN_CENTS:-50000}
       CART_SPIKE_RATE: ${CART_SPIKE_RATE:-0.85}
       CART_SPIKE_MIN_CARTS: ${CART_SPIKE_MIN_CARTS:-20}
+      # Step 14: compact today's and yesterday's raw/clickstream partitions every N micro-batches (~30 min).
+      CLICKSTREAM_COMPACT_BATCHES: ${CLICKSTREAM_COMPACT_BATCHES:-90}
     mem_limit: 1400m
     cpus: 1.0
     restart: unless-stopped

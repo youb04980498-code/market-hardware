@@ -23,7 +23,7 @@ from pathlib import Path
 from market_analytics.config import connect, env
 from market_lakehouse.alerts import upsert
 from market_lakehouse.sessions import abandonment_rate, classify
-from market_lakehouse.spark import path, session
+from market_lakehouse.spark import compact, path, session
 
 LOG = logging.getLogger('clickstream')
 HEARTBEAT = Path('/tmp/clickstream-heartbeat')
@@ -93,10 +93,21 @@ def spike(conn):
             'threshold': threshold, 'minimum_carts': minimum}, source='spark_session_window', severity='critical')
 
 
+RAW_BATCHES = [0]  # micro-batches appended since the last compaction
+
+
 def write_raw(batch, batch_id):
     from pyspark.sql import functions as F
     (batch.withColumn('day', F.to_date('event_time')).drop('kafka_timestamp')
      .write.format('delta').mode('append').partitionBy('day').save(path('raw/clickstream')))
+    # Step 14: one append every 20 s left ~11 000 small files; compact the recent partitions
+    # (today and yesterday, the only ones still receiving clicks) every CLICKSTREAM_COMPACT_BATCHES.
+    RAW_BATCHES[0] += 1
+    every = int(setting('CLICKSTREAM_COMPACT_BATCHES', '90'))
+    if every and RAW_BATCHES[0] >= every:
+        seconds = compact(batch.sparkSession, ['raw/clickstream'], where='day >= date_sub(current_date(), 1)')
+        logging.getLogger('market-clickstream').info('raw/clickstream compacted in %s s', seconds)
+        RAW_BATCHES[0] = 0
 
 
 def main():

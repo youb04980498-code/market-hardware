@@ -17,7 +17,7 @@ from pyspark.sql import functions as F
 from market_analytics.config import BATCH_LOCK, TOPICS, connect, env, writer_lock
 from market_lakehouse.events import parse_record
 from market_lakehouse.pipeline import quarterly, refresh, status
-from market_lakehouse.spark import merge, path, session
+from market_lakehouse.spark import compact, merge, path, session
 
 BRONZE_SCHEMA = '''transport_id string,topic string,partition int,offset long,kafka_key string,
     kafka_timestamp string,raw_payload string,raw_base64 string,payload_hash string,ingested_at string,
@@ -89,6 +89,11 @@ def ingest(spark, batch, batch_id):
         .whenMatchedUpdate(set={'parsing_status': "'INVALID'", 'error_code': "'CONFLICTING_EVENT_ID'"}).execute())
     metrics = {'last_ingestion_at': datetime.now(UTC).isoformat(), 'last_batch_id': batch_id,
                'batch_input_rows': len(records)}
+    COMPACTION[0] += 1
+    every = int(env().get('STREAM_COMPACT_BATCHES', '10'))
+    if every and COMPACTION[0] >= every:  # step 14: small files are what made each batch slower
+        metrics['last_compaction_seconds'] = compact(spark, STREAM_TABLES)
+        COMPACTION[0] = 0
     if time.monotonic() - LAST_METRICS[0] >= metrics_interval():
         metrics.update(stream_metrics(spark))
         LAST_METRICS[0] = time.monotonic()
@@ -98,6 +103,8 @@ def ingest(spark, batch, batch_id):
 
 
 LAST_METRICS = [float('-inf')]
+COMPACTION = [0]  # non-empty batches since the last compaction
+STREAM_TABLES = ('raw/kafka_events', 'staging/invalid_events', 'curated/events')
 
 
 def metrics_interval():
