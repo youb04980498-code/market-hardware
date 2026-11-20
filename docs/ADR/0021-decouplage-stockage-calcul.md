@@ -1,6 +1,6 @@
 # ADR 0021 : découplage du stockage et du calcul du lakehouse
 
-Statut : **12a et 12b implémentées et mesurées** ; 12d (moteur SQL interactif) à venir.
+Statut : **implémentée et mesurée** : 12a (comptes par moteur), 12b et 12c (batch à la demande, recalcul au volume), 12d (moteur SQL interactif à la demande).
 
 Complète l'[ADR 0005](0005-lakehouse-analytics.md) (lakehouse Bronze/Silver/Gold sur Delta) sans le contredire : même bucket, mêmes tables, même publication atomique dans `market_analytics`.
 
@@ -38,6 +38,13 @@ La règle « un seul écrivain par table », qu'exige `S3SingleDriverLogStore`, 
 
 Les tables de chaque publication sont ajoutées de façon idempotente (`append_release`) au lieu d'un MERGE sur tout l'historique. L'évolution de schéma de Delta (`mergeSchema`) ajoute les colonnes apparues depuis, comme les frais de port, sans réécrire les anciennes publications.
 
+**12d : un second moteur sur la même donnée.** `market_lakehouse.sql` est un moteur SQL interactif en DuckDB, dans une image sans Java (`Dockerfile.sql`, DuckDB 1.4.1, extensions `delta` et `httpfs` installées à la construction).
+- Lancement : `docker compose --profile sql run --rm lakehouse-sql "SELECT ..."` (profil `sql`, `restart: "no"`).
+- Il lit les tables Delta **en place** dans MinIO avec le compte `lakehouse-sql`, en lecture seule : aucune copie, aucun export.
+- Des vues donnent la publication courante (`overview`, `orders`…) et tout l'historique (`history_<table>`). Les publications sont immuables : comparer deux publications revient à remonter le temps.
+- Seules les instructions de lecture sont acceptées, et la configuration de la session est verrouillée (`lock_configuration`). MinIO refuse de toute façon l'écriture.
+- Rapports prêts à l'emploi : `--report top-products`, `revenue-by-month`, `black-friday`, `releases`.
+
 ## Mesures
 
 Le 19/11/2026, sur le jeu de volume (205 336 commandes, 373 872 lignes, 207 177 paiements) : [preuves](../evidence/etape12-stockage-calcul/README.md).
@@ -48,14 +55,18 @@ Le 19/11/2026, sur le jeu de volume (205 336 commandes, 373 872 lignes, 207 177 
 | Mémoire du calcul batch hors exécution | 2,5 Go réservés en permanence | **0** : le conteneur n'existe plus |
 | Mémoire pendant le recalcul | — | pic de 4,09 Go (limite : 4 Go de `BATCH_MEM_LIMIT`) |
 | Comptes MinIO | 1 compte administrateur partagé | 4 comptes, écriture limitée aux tables possédées |
+| Question SQL ad hoc sur le lake | impossible : aucun moteur ne lisait Delta hors du worker Spark | **≈ 5 s** au total (conteneur compris), requête de 0,2 à 0,5 s, **≈ 105 Mo** |
+| Mémoire des moteurs à la demande hors utilisation | — | **0** (batch comme SQL) |
 
 ## Conséquences et limites
 
 - **La fraîcheur devient un choix.** Les indicateurs ne sont plus recalculés toutes les 60 s, mais à chaque lancement du job : à heure fixe, ou à la demande avant un comité. L'API sert toujours la dernière publication, avec sa date.
 - **Le pic du batch est proche de sa limite** (4,09 Go sur 4 Go). La JVM occupe le tas qu'on lui donne ; il faudra mesurer avec `BATCH_DRIVER_MEMORY=1500m` avant de réduire.
 - **Le streaming reste coûteux.** Chaque micro-lot de `ingest` relit toute la table `raw/kafka_events` pour détecter les doublons. Son coût croît avec l'historique (28 s pour 1 000 événements à 31 000 événements stockés). Piste : ne vérifier que les identités du lot. C'est à décider avec le propriétaire du pipeline.
+- **Catégories UNKNOWN** : `source.py` ne lit que les 100 premiers produits du catalogue pour classer les ventes (`pageSize:100`). Les produits du volume, au-delà, apparaissent en `UNKNOWN` dans `product_performance`. Cette limite existait avant l'étape 12 ; la piste est de paginer la lecture du catalogue.
+- **Coût de démarrage du moteur SQL** : environ 3 s par question (chargement des extensions, lecture des journaux Delta). Pour une exploration longue, on garde une session ouverte (`docker compose --profile sql run --rm --entrypoint python lakehouse-sql`).
 - **Impacts pour le propriétaire du dépôt** :
-  - `docker-compose.yml` : nouveau service `lakehouse-batch`, mode `job`, comptes par moteur ;
-  - `market_lakehouse` : `batch.py`, `append_release`, `normalise` ;
+  - `docker-compose.yml` : nouveaux services `lakehouse-batch` et `lakehouse-sql`, mode `job`, comptes par moteur ;
+  - `market_lakehouse` : `batch.py`, `sql.py`, `append_release`, `normalise` ;
   - `market_analytics` : `access.py`, verrous et identifiants ;
   - `test_phase6` et `test_phase8` supposent un worker qui recalcule : ils se lancent avec `ANALYTICS_REFRESH_MODE=embedded`.

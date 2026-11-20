@@ -1,0 +1,103 @@
+{
+  "measured_at": "2026-11-20T07:31:14.255823+00:00",
+  "host": "Windows-11-10.0.26300-SP0",
+  "runs": 5,
+  "queries": {
+    "overview (gold, 1 row)": {
+      "statement": "SELECT * FROM overview",
+      "row_count": 1,
+      "wall_s": {
+        "median": 4.97,
+        "min": 4.28,
+        "max": 5.17
+      },
+      "setup_s": {
+        "median": 3.039,
+        "min": 2.841,
+        "max": 3.445
+      },
+      "query_s": {
+        "median": 0.379,
+        "min": 0.284,
+        "max": 0.403
+      },
+      "peak_rss_mb": {
+        "median": 105.6,
+        "min": 104.4,
+        "max": 106.7
+      }
+    },
+    "top products (gold, aggregate)": {
+      "statement": "SELECT name, sum(net_cents) n FROM product_performance GROUP BY ALL ORDER BY n DESC LIMIT 10",
+      "row_count": 10,
+      "wall_s": {
+        "median": 5.0,
+        "min": 4.58,
+        "max": 6.02
+      },
+      "setup_s": {
+        "median": 3.155,
+        "min": 2.942,
+        "max": 3.829
+      },
+      "query_s": {
+        "median": 0.457,
+        "min": 0.357,
+        "max": 0.527
+      },
+      "peak_rss_mb": {
+        "median": 108.7,
+        "min": 107.6,
+        "max": 110.4
+      }
+    },
+    "orders per day (curated, 205k rows of the current release)": {
+      "statement": "SELECT CAST(created_at AS DATE) d, count(*) FROM orders GROUP BY ALL ORDER BY d",
+      "row_count": 404,
+      "wall_s": {
+        "median": 5.41,
+        "min": 4.08,
+        "max": 5.91
+      },
+      "setup_s": {
+        "median": 3.38,
+        "min": 2.546,
+        "max": 3.857
+      },
+      "query_s": {
+        "median": 0.376,
+        "min": 0.317,
+        "max": 0.477
+      },
+      "peak_rss_mb": {
+        "median": 111.5,
+        "min": 110.6,
+        "max": 112.0
+      }
+    },
+    "all releases (curated history, 700k+ rows)": {
+      "statement": "SELECT release_id, count(*) FROM history_orders GROUP BY ALL",
+      "row_count": 25,
+      "wall_s": {
+        "median": 4.48,
+        "min": 4.2,
+        "max": 6.47
+      },
+      "setup_s": {
+        "median": 2.881,
+        "min": 2.622,
+        "max": 4.653
+      },
+      "query_s": {
+        "median": 0.192,
+        "min": 0.161,
+        "max": 0.27
+      },
+      "peak_rss_mb": {
+        "median": 101.4,
+        "min": 100.2,
+        "max": 101.5
+      }
+    }
+  }
+}
