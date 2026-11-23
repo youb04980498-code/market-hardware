@@ -1,0 +1,66 @@
+{
+  "label": "before",
+  "measured_at": "2026-11-23T07:33:50.919622+00:00",
+  "clients": 20,
+  "seconds": 60,
+  "container_limit_mib": 384,
+  "requests": 390,
+  "ok_percent": 0.0,
+  "statuses": {
+    "502": 390
+  },
+  "memory_current_max_mib": 384.0,
+  "memory_peak_mib": 16.2,
+  "restarts_before": "0",
+  "restarts_after": "4",
+  "routes": {
+    "/api/analytics/customers": {
+      "requests": 48,
+      "ok_percent": 0.0,
+      "p50_ms": 78,
+      "p95_ms": 13719
+    },
+    "/api/analytics/health": {
+      "requests": 50,
+      "ok_percent": 0.0,
+      "p50_ms": 234,
+      "p95_ms": 19641
+    },
+    "/api/analytics/inventory": {
+      "requests": 50,
+      "ok_percent": 0.0,
+      "p50_ms": 149,
+      "p95_ms": 13922
+    },
+    "/api/analytics/operations/today": {
+      "requests": 50,
+      "ok_percent": 0.0,
+      "p50_ms": 196,
+      "p95_ms": 13937
+    },
+    "/api/analytics/orders": {
+      "requests": 48,
+      "ok_percent": 0.0,
+      "p50_ms": 157,
+      "p95_ms": 19625
+    },
+    "/api/analytics/overview": {
+      "requests": 49,
+      "ok_percent": 0.0,
+      "p50_ms": 2984,
+      "p95_ms": 13937
+    },
+    "/api/analytics/products/top": {
+      "requests": 46,
+      "ok_percent": 0.0,
+      "p50_ms": 93,
+      "p95_ms": 13563
+    },
+    "/api/analytics/revenue": {
+      "requests": 49,
+      "ok_percent": 0.0,
+      "p50_ms": 125,
+      "p95_ms": 19625
+    }
+  }
+}

@@ -1,0 +1,804 @@
+{
+  "measured_at": "2026-11-23T07:42:08.876386+00:00",
+  "outage_seconds": 60,
+  "test_warehouse": 345,
+  "components": [
+    {
+      "component": "traefik",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        },
+        "outage": {
+          "shop": 0.0,
+          "catalogue_list": 0.0,
+          "product_page": 0.0,
+          "compatible_parts": 0.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "recovery": {
+          "shop": 93.3,
+          "catalogue_list": 93.3,
+          "product_page": 93.3,
+          "compatible_parts": 93.3,
+          "stock": 93.3,
+          "cart_validate": 93.3,
+          "analytics": 93.3,
+          "checkout": 66.7
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 1.5,
+      "total_disruption_seconds": 66.8,
+      "health_after": "healthy",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "shop": {
+          "ConnectError": 60
+        },
+        "catalogue_list": {
+          "ConnectError": 60
+        },
+        "product_page": {
+          "ConnectError": 60
+        },
+        "compatible_parts": {
+          "ConnectError": 60
+        },
+        "stock": {
+          "ConnectError": 60
+        },
+        "cart_validate": {
+          "ConnectError": 60
+        },
+        "analytics": {
+          "ConnectError": 60
+        },
+        "checkout": {
+          "ConnectError": 12
+        }
+      },
+      "orders": {
+        "before": {
+          "SHIPPED": 3,
+          "PAID": 1
+        },
+        "recovery": {
+          "PAID": 2
+        }
+      },
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "catalog-graphql",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 0.0,
+          "product_page": 0.0,
+          "compatible_parts": 0.0,
+          "stock": 100.0,
+          "cart_validate": 0.0,
+          "analytics": 100.0,
+          "checkout": 0.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 82.4,
+          "product_page": 82.4,
+          "compatible_parts": 82.4,
+          "stock": 100.0,
+          "cart_validate": 82.4,
+          "analytics": 100.0,
+          "checkout": 75.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 2.9,
+      "total_disruption_seconds": 70.0,
+      "health_after": "healthy",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "compatible_parts": {
+          "502": 60
+        },
+        "catalogue_list": {
+          "502": 60
+        },
+        "product_page": {
+          "502": 60
+        },
+        "cart_validate": {
+          "503": 60
+        },
+        "checkout": {
+          "503": 12
+        }
+      },
+      "orders": {
+        "before": {
+          "SHIPPED": 4
+        },
+        "recovery": {
+          "PAID": 3
+        }
+      },
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "mongo",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 25.0,
+          "product_page": 13.3,
+          "compatible_parts": 25.0,
+          "stock": 100.0,
+          "cart_validate": 86.7,
+          "analytics": 100.0,
+          "checkout": 91.7
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 0.9,
+      "total_disruption_seconds": 68.1,
+      "health_after": "healthy",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "catalogue_list": {
+          "ReadTimeout": 45
+        },
+        "product_page": {
+          "ReadTimeout": 52
+        },
+        "compatible_parts": {
+          "ReadTimeout": 45
+        },
+        "cart_validate": {
+          "ReadTimeout": 8
+        },
+        "checkout": {
+          "ReadTimeout": 1
+        }
+      },
+      "orders": {
+        "before": {
+          "SHIPPED": 4
+        },
+        "outage": {
+          "SHIPPED": 3,
+          "PAID": 8
+        },
+        "recovery": {
+          "PAID": 3
+        }
+      },
+      "unpublished_events_after": 7
+    },
+    {
+      "component": "neo4j",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 11.7,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 45.2,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 17.1,
+      "total_disruption_seconds": 85.8,
+      "health_after": "healthy",
+      "unpublished_events_before": 7,
+      "outage_errors": {
+        "compatible_parts": {
+          "200": 53
+        }
+      },
+      "orders": {
+        "before": {
+          "SHIPPED": 4
+        },
+        "outage": {
+          "SHIPPED": 6,
+          "PAID": 6
+        },
+        "recovery": {
+          "PAID": 7
+        }
+      },
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "redis",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 0.9,
+      "total_disruption_seconds": 63.5,
+      "health_after": "running",
+      "unpublished_events_before": 0,
+      "outage_errors": {},
+      "orders": {
+        "before": {
+          "SHIPPED": 4
+        },
+        "outage": {
+          "PAID": 10,
+          "SHIPPED": 2
+        },
+        "recovery": {
+          "PAID": 3
+        }
+      },
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "inventory",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 100.0,
+          "checkout": 0.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 93.1,
+          "cart_validate": 48.3,
+          "analytics": 100.0,
+          "checkout": 33.3
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 15.2,
+      "total_disruption_seconds": 78.7,
+      "health_after": "healthy",
+      "unpublished_events_before": 8,
+      "outage_errors": {
+        "checkout": {
+          "503": 12
+        },
+        "cart_validate": {
+          "503": 60
+        },
+        "stock": {
+          "ReadTimeout": 3,
+          "502": 57
+        }
+      },
+      "orders": {
+        "before": {
+          "PAID": 4
+        },
+        "recovery": {
+          "PAID": 2
+        }
+      },
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "payments",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 100.0,
+          "cart_validate": 100.0,
+          "analytics": 100.0,
+          "checkout": 100.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 63.3,
+          "cart_validate": 63.3,
+          "analytics": 65.0,
+          "checkout": 66.7
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        }
+      },
+      "recovered": false,
+      "seconds_to_steady_after_start": 286.0,
+      "total_disruption_seconds": 349.5,
+      "health_after": "healthy",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "stock": {
+          "401": 22
+        },
+        "cart_validate": {
+          "401": 22
+        },
+        "analytics": {
+          "401": 21
+        },
+        "checkout": {
+          "401": 4
+        }
+      },
+      "orders": {
+        "before": {
+          "None": 4
+        },
+        "outage": {
+          "None": 8
+        }
+      },
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "outbox-publisher",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 0.8,
+      "total_disruption_seconds": 66.4,
+      "health_after": "healthy",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "analytics": {
+          "401": 60
+        },
+        "stock": {
+          "401": 60
+        },
+        "checkout": {
+          "401": 12
+        },
+        "cart_validate": {
+          "401": 60
+        }
+      },
+      "orders": {},
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "kafka",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 1.0,
+      "total_disruption_seconds": 65.2,
+      "health_after": "healthy",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "analytics": {
+          "401": 60
+        },
+        "stock": {
+          "401": 60
+        },
+        "cart_validate": {
+          "401": 60
+        },
+        "checkout": {
+          "401": 12
+        }
+      },
+      "orders": {},
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "minio",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 1.0,
+      "total_disruption_seconds": 63.4,
+      "health_after": "running",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "stock": {
+          "401": 60
+        },
+        "analytics": {
+          "401": 60
+        },
+        "checkout": {
+          "401": 12
+        },
+        "cart_validate": {
+          "401": 60
+        }
+      },
+      "orders": {},
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "unopim",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 0.9,
+      "total_disruption_seconds": 64.8,
+      "health_after": "healthy",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "analytics": {
+          "401": 60
+        },
+        "stock": {
+          "401": 60
+        },
+        "checkout": {
+          "401": 12
+        },
+        "cart_validate": {
+          "401": 60
+        }
+      },
+      "orders": {},
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "analytics",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 0.8,
+      "total_disruption_seconds": 64.0,
+      "health_after": "healthy",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "stock": {
+          "401": 60
+        },
+        "checkout": {
+          "401": 12
+        },
+        "cart_validate": {
+          "401": 60
+        },
+        "analytics": {
+          "502": 60
+        }
+      },
+      "orders": {},
+      "unpublished_events_after": 0
+    },
+    {
+      "component": "analytics-worker",
+      "outage_seconds": 60,
+      "success_percent": {
+        "before": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "outage": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        },
+        "recovery": {
+          "shop": 100.0,
+          "catalogue_list": 100.0,
+          "product_page": 100.0,
+          "compatible_parts": 100.0,
+          "stock": 0.0,
+          "cart_validate": 0.0,
+          "analytics": 0.0,
+          "checkout": 0.0
+        }
+      },
+      "recovered": true,
+      "seconds_to_steady_after_start": 0.8,
+      "total_disruption_seconds": 65.9,
+      "health_after": "healthy",
+      "unpublished_events_before": 0,
+      "outage_errors": {
+        "analytics": {
+          "401": 60
+        },
+        "stock": {
+          "401": 60
+        },
+        "cart_validate": {
+          "401": 60
+        },
+        "checkout": {
+          "401": 12
+        }
+      },
+      "orders": {},
+      "unpublished_events_after": 0
+    }
+  ]
+}

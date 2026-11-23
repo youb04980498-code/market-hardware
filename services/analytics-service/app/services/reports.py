@@ -2,7 +2,8 @@
 from datetime import date
 
 from market_analytics.model import quarter_bounds
-from market_analytics.serving import current, report_for_period, rollup, selected
+from market_analytics.serving import cached_report, current, rollup, selected
+from market_analytics.serving import health as release_health
 
 from ..core.config import low_stock_threshold
 from ..exceptions.errors import fail, not_ready
@@ -16,26 +17,35 @@ def load():
         not_ready()
 
 
+def health():
+    try:
+        return release_health()
+    except LookupError:
+        not_ready()
+
+
 def overview(doc, period):
-    report = report_for_period(doc, period.start, period.end)
+    report = cached_report(doc, period.start, period.end)
     return {k: v for k, v in report.items() if not isinstance(v, list)}
 
 
 def revenue(doc, period, granularity):
-    daily = selected(doc, 'revenue_daily', period.start, period.end)
-    for row in daily:
+    daily = []
+    for row in selected(doc, 'revenue_daily', period.start, period.end):
         day = date.fromisoformat(row['date'])
-        row['period'] = row['date'] if granularity == 'day' else row['date'][:7] if granularity == 'month' else f'{day.year}-Q{(day.month-1)//3+1}'
+        # A copy: the release document is shared by every request (step 17) and never modified.
+        daily.append({**row, 'period': row['date'] if granularity == 'day' else row['date'][:7] if granularity == 'month'
+                      else f'{day.year}-Q{(day.month-1)//3+1}'})
     return sorted(rollup(daily, ['period'], ['gross_cents', 'refunded_cents', 'net_cents']), key=lambda r: r['period'])
 
 
 def orders(doc, period):
-    report = report_for_period(doc, period.start, period.end)
+    report = cached_report(doc, period.start, period.end)
     return {'daily': report['orders_daily'], 'statuses': report['orders_by_status']}
 
 
 def products(doc, period, category, page, page_size):
-    report = report_for_period(doc, period.start, period.end)
+    report = cached_report(doc, period.start, period.end)
     data = [r for r in report['products'] if not category or r['category'] == category]
     return {'items': data[(page-1)*page_size:page*page_size], 'total': len(data), 'page': page,
         'page_size': page_size, 'categories': report['categories']}
@@ -59,7 +69,7 @@ def inventory(doc, warehouse_id, threshold, low_stock_only, include_test, page, 
 
 
 def customers(doc, period):
-    report = report_for_period(doc, period.start, period.end)
+    report = cached_report(doc, period.start, period.end)
     return {k: report[k] for k in ('registered_customers', 'purchasing_customers', 'repeat_customers', 'customers_daily')}
 
 
@@ -78,8 +88,11 @@ def quarter(year, quarter_number):
 def today(doc):
     from datetime import UTC, datetime, timedelta
     start = datetime.now(UTC).date()
-    report = report_for_period(doc, start.isoformat(), (start + timedelta(days=1)).isoformat())
+    report = cached_report(doc, start.isoformat(), (start + timedelta(days=1)).isoformat())
+    # Step 17: read once per request. env() re-reads .env from disk; called for each of the ~4 000 stock rows,
+    # it made this route take 0.25 s alone and over 20 s under concurrent staff traffic.
+    limit = low_stock_threshold()
     return {'data': {k: report[k] for k in ('order_count', 'gross_cents', 'net_cents', 'aov_cents')},
         'hourly': [r for r in doc['tables'].get('orders_hourly', []) if r['date'] == start.isoformat()],
-        'low_stock_count': sum(r['available'] <= low_stock_threshold()
+        'low_stock_count': sum(r['available'] <= limit
             for r in doc['tables']['inventory_snapshot'] if operational(doc, r, False))}

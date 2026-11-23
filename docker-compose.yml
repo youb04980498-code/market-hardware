@@ -196,7 +196,9 @@ services:
       ANALYTICS_LOW_STOCK_THRESHOLD: ${ANALYTICS_LOW_STOCK_THRESHOLD:-5}
       # Step 8: storefront clickstream ingestion, published to Kafka (empty servers = events dropped).
       KAFKA_BOOTSTRAP_SERVERS: ${CLICKSTREAM_KAFKA_SERVERS-kafka:19092}
-    mem_limit: 384m
+    # Step 17: the parsed release document (about 200 MiB at volume, 400 MiB at the parsing peak) did not fit
+    # in 384m: the API was killed in a loop. Measured peak, 20 concurrent staff clients: 765 MiB (etape17-spof).
+    mem_limit: ${ANALYTICS_API_MEM_LIMIT:-1g}
     cpus: 0.5
     restart: unless-stopped
     healthcheck:
@@ -564,6 +566,13 @@ services:
       - redisdata:/data
     command: ["redis-server", "--appendonly", "yes"]
     restart: unless-stopped
+    # Step 17 (ADR 0024): a single instance with dependents; health makes `--wait` and monitoring see it.
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
   minio:
     image: market-hardware/minio:RELEASE.2025-09-07T16-13-09Z
@@ -581,6 +590,13 @@ services:
     volumes:
       - miniodata:/data
     restart: unless-stopped
+    # Step 17 (ADR 0024): the lakehouse and product media store; liveness endpoint of the S3 API.
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9000/minio/health/live']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
   prometheus:
     image: prom/prometheus:v3.5.0

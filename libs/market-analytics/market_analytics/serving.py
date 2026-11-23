@@ -1,26 +1,92 @@
 """Bounded filtering and rollup over already materialized Gold records, not Spark/transactional SQL."""
+import threading
 from collections import defaultdict
 from datetime import UTC, datetime
 
 from market_analytics.config import connect, env
 
+# Step 17: the release document is parsed once per release and shared by every request of the process.
+# At volume it weighs about 200 MiB once parsed (60 MB of JSON, about 400 MiB at the parsing peak): parsed
+# on every request, health checks included, it kept the API above its memory limit, killed in a loop.
+# Readers never modify it (reports work on copies).
+_CACHE = {'release_id': None, 'document': None}
+_LOCK = threading.Lock()
+# A report over a period is a pure function of the immutable release: computed once per (release, period).
+# At volume one all-time report scans about 380 000 rows in Python (3 to 6 s); concurrent staff requests
+# queued behind each other until they timed out.
+_REPORTS = {}
+_REPORT_LOCK = threading.Lock()
+REPORT_CACHE_SIZE = 32
 
-def current():
+
+def status():
+    """The current release pointer and the pipeline state, without the document (cheap)."""
     with connect('api') as conn:
-        release = conn.execute('''SELECT r.document,r.published_at FROM current_release c JOIN releases r USING(release_id)''').fetchone()
+        release = conn.execute('SELECT c.release_id,r.published_at FROM current_release c '
+                               'JOIN releases r USING(release_id)').fetchone()
         pipeline = conn.execute('SELECT * FROM pipeline_status WHERE singleton').fetchone()
-    if not release:
-        raise LookupError('ANALYTICS_NOT_READY')
-    doc = release['document']
+    return release, pipeline
+
+
+def freshness(pipeline):
     success = pipeline['last_success_at'] if pipeline else None
     age = (datetime.now(UTC) - success).total_seconds() if success else None
+    stale = (age is None or age > int(env().get('ANALYTICS_STALE_SECONDS', '180')) or bool(pipeline['error_code'])
+             or pipeline['state'] not in ('RUNNING', 'REFRESHING'))
+    return success, age, stale
+
+
+def document(release_id, fetch=None):
+    """The parsed document of this release, parsed at most once while it stays current."""
+    with _LOCK:
+        if _CACHE['release_id'] != release_id:
+            _CACHE.update(release_id=None, document=None)  # free the former release before parsing the next one
+            with _REPORT_LOCK:
+                _REPORTS.clear()
+            parsed = (fetch or fetch_document)(release_id)
+            if parsed is None:
+                raise LookupError('ANALYTICS_NOT_READY')
+            _CACHE.update(release_id=release_id, document=parsed)
+        return _CACHE['document']
+
+
+def fetch_document(release_id):
+    with connect('api') as conn:
+        row = conn.execute('SELECT document FROM releases WHERE release_id=%s', (release_id,)).fetchone()
+    return row['document'] if row else None
+
+
+def current():
+    release, pipeline = status()
+    if not release:
+        raise LookupError('ANALYTICS_NOT_READY')
+    doc = document(release['release_id'])
+    success, age, stale = freshness(pipeline)
     return doc, {'release_id': doc['release_id'], 'snapshot_at': doc['snapshot_at'],
         'last_refresh_at': success, 'published_at': release['published_at'], 'freshness_seconds': age,
-        'stale': age is None or age > int(env().get('ANALYTICS_STALE_SECONDS', '180')) or bool(pipeline['error_code'])
-            or pipeline['state'] not in ('RUNNING', 'REFRESHING'),
+        'stale': stale,
         'pipeline_state': pipeline['state'] if pipeline else 'UNKNOWN', 'error_code': pipeline['error_code'] if pipeline else None,
         'currency': 'EUR', 'timezone': 'UTC', 'revenue_basis': doc['revenue_basis'],
         'classification_basis': doc['classification_basis']}
+
+
+def cached_report(doc, start=None, end=None):
+    """report_for_period, computed once per (release, period) and shared read-only by every request."""
+    key = (doc['release_id'], start, end)
+    with _REPORT_LOCK:  # concurrent first requests for one period compute it once
+        if key not in _REPORTS:
+            if len(_REPORTS) >= REPORT_CACHE_SIZE:
+                _REPORTS.pop(next(iter(_REPORTS)))  # the oldest period
+            _REPORTS[key] = report_for_period(doc, start, end)
+        return _REPORTS[key]
+
+
+def health():
+    """Liveness and freshness from the release pointer only: never parses the document."""
+    release, pipeline = status()
+    if not release:
+        raise LookupError('ANALYTICS_NOT_READY')
+    return {'release_id': release['release_id'], 'stale': freshness(pipeline)[2]}
 
 
 def in_period(date, start=None, end=None):

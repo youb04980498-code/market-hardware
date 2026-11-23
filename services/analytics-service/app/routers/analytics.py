@@ -24,7 +24,7 @@ PERIOD = Depends(Period)
 @router.get('/health')
 @router.get('/api/analytics/health')
 def health():
-    _, meta = load()
+    meta = reports.health()  # step 17: the release pointer only, never the document
     return {'status': 'degraded' if meta['stale'] else 'ok', 'service': 'analytics', 'release_id': meta['release_id']}
 
 
