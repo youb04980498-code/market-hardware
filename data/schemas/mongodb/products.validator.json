@@ -218,6 +218,14 @@
           "READY"
         ]
       },
+      "bestseller": {
+        "bsonType": "bool"
+      },
+      "sales_rank": {
+        "bsonType": "long",
+        "minimum": 1,
+        "maximum": 10
+      },
       "images": {
         "bsonType": "array",
         "maxItems": 8,

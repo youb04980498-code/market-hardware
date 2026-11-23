@@ -29,6 +29,11 @@ export default function Catalog({ home = false }: { home?: boolean }) {
     pageSize: home ? 4 : 12,
     minPriceCents: params.get("min") ? Number(params.get("min")) * 100 : null,
     maxPriceCents: params.get("max") ? Number(params.get("max")) * 100 : null,
+    // The home page shows the best sellers; the catalogue keeps its order unless asked otherwise.
+    sort:
+      home || params.get("sort") === "bestsellers"
+        ? "BESTSELLERS"
+        : "CATALOGUE",
   };
   const result = useResource(() => products(query), JSON.stringify(query));
   const brandList = useResource(brands, "brands");
@@ -132,7 +137,7 @@ export default function Catalog({ home = false }: { home?: boolean }) {
               <p className="eyebrow">CATALOGUE EN DIRECT</p>
               <h2>
                 {home
-                  ? "À découvrir, pièce par pièce"
+                  ? "Les plus vendus, pièce par pièce"
                   : "Les composants pour votre prochain PC"}
               </h2>
             </div>
@@ -189,6 +194,16 @@ export default function Catalog({ home = false }: { home?: boolean }) {
                   </select>
                 </label>
                 <label>
+                  Trier par
+                  <select
+                    value={params.get("sort") ?? ""}
+                    onChange={(e) => filter("sort", e.target.value)}
+                  >
+                    <option value="">Ordre du catalogue</option>
+                    <option value="bestsellers">Les plus vendus</option>
+                  </select>
+                </label>
+                <label>
                   Prix maximum (€)
                   <input
                     type="number"
@@ -202,8 +217,9 @@ export default function Catalog({ home = false }: { home?: boolean }) {
           </form>
           <p className="small muted filter-note">
             <SlidersHorizontal size={14} />
-            Ordre de publication du catalogue. Aucun tri serveur par prix
-            disponible.
+            {query.sort === "BESTSELLERS"
+              ? "Meilleures ventes de chaque catégorie sur 30 jours, puis le reste du catalogue."
+              : "Ordre de publication du catalogue. Aucun tri serveur par prix disponible."}
           </p>
           <State {...result} empty={result.data?.items.length === 0} />
           <div className={home ? "product-grid featured-grid" : "product-grid"}>

@@ -14,6 +14,9 @@ export interface Product {
   publishedAt: string;
   validationStatus: string;
   sourceSystem: string;
+  /** Step 18: top 10 of its category over 30 days, written back by the reverse ETL through the PIM. */
+  bestseller?: boolean;
+  salesRank?: number | null;
 }
 export interface ProductImage {
   url: string;

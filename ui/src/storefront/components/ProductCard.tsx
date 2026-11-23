@@ -95,6 +95,14 @@ export default function ProductCard({ product }: { product: Product }) {
         />
       </Link>
       <div className="product-info">
+        {product.bestseller && (
+          <span className="pill bestseller-badge">
+            Meilleure vente
+            {product.salesRank
+              ? ` · n°${product.salesRank} ${labels[product.category] ?? ""}`
+              : ""}
+          </span>
+        )}
         <p className="eyebrow">
           {product.brand} <span>· {labels[product.category]}</span>
         </p>

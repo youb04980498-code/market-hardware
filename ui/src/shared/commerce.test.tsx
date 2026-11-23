@@ -47,6 +47,21 @@ describe("Catalogue and cart", () => {
     expect(() => numericProductId("9007199254740993")).toThrow();
     expect(() => numericProductId("invalid")).toThrow();
   });
+  it("shows the best-seller badge only on a ranked best seller (step 18)", () => {
+    render(
+      <MemoryRouter>
+        <ProductCard product={{ ...p, bestseller: true, salesRank: 2 }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Meilleure vente · n°2/)).toBeVisible();
+    cleanup();
+    render(
+      <MemoryRouter>
+        <ProductCard product={{ ...p, bestseller: false, salesRank: null }} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText(/Meilleure vente/)).toBeNull();
+  });
   it("renders actual product fields and a non-deceptive generic illustration", () => {
     render(
       <MemoryRouter>

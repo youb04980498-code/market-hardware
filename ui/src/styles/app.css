@@ -511,6 +511,12 @@ small {
   white-space: normal;
   max-width: 100%;
 }
+.bestseller-badge {
+  align-self: flex-start;
+  margin-bottom: 6px;
+  border-color: var(--green);
+  color: var(--green);
+}
 .filters {
   display: flex;
   align-items: end;

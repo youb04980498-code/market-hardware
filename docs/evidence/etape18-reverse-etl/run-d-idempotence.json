@@ -1,0 +1,23 @@
+{
+  "status": "COMPLETE",
+  "started_at": "2026-11-23T09:50:09.062494+00:00",
+  "dry_run": false,
+  "window_days": 30,
+  "top": 10,
+  "release": {
+    "release_id": "aeea35eeb6a097c3a9207d092cab6836d1f6cf0613248566e24d17732cf799a0",
+    "snapshot_at": "2026-11-23 09:30:44.817421+00:00",
+    "reconciliation": "PASS",
+    "age_hours": 0.32
+  },
+  "best_sellers": 80,
+  "ranked_at_s": 4.8,
+  "pim_products": 1996,
+  "changes": 0,
+  "skipped": [],
+  "promoted": 0,
+  "demoted": 0,
+  "planned": [],
+  "written": 0,
+  "seconds": 17.4
+}

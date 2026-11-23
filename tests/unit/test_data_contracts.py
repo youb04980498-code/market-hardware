@@ -58,7 +58,8 @@ def test_versions_never_go_backwards_and_additions_bump_the_minor():
     added = contract()
     added['interfaces'][0]['fields'].append({'name': 'description', 'type': 'String!'})
     assert check_compatibility(added, published) == ['catalog.products: fields added, bump the minor version']
-    added['version'] = '1.1.0'
+    major, minor, _ = (int(part) for part in added['version'].split('.'))
+    added['version'] = f'{major}.{minor + 1}.0'          # the next minor of whatever is published
     assert check_compatibility(added, published) == []
 
 

@@ -42,6 +42,8 @@ type Product {
   validationStatus: String!
   technicalValidationVersion: String!
   images: [ProductImage!]!
+  bestseller: Boolean!
+  salesRank: Int
 }
 
 type ProductImage {
@@ -59,8 +61,13 @@ type ProductPage {
   hasNext: Boolean!
 }
 
+enum ProductSort {
+  CATALOGUE
+  BESTSELLERS
+}
+
 type Query {
-  products(category: Category = null, brand: String = null, minPriceCents: Int = null, maxPriceCents: Int = null, search: String = null, page: Int! = 1, pageSize: Int! = 20, includeInactive: Boolean! = false): ProductPage!
+  products(category: Category = null, brand: String = null, minPriceCents: Int = null, maxPriceCents: Int = null, search: String = null, page: Int! = 1, pageSize: Int! = 20, includeInactive: Boolean! = false, sort: ProductSort! = CATALOGUE): ProductPage!
   product(id: ID = null, productId: ID = null, includeInactive: Boolean! = false): Product
   productBySku(sku: String!, includeInactive: Boolean! = false): Product
   categories: [Category!]!

@@ -1,6 +1,6 @@
 {
   "id": "catalog.products",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "title": "Catalogue publié",
   "owner": {"domain": "Catalogue", "system": "UnoPim (source de vérité) -> product-sync -> MongoDB market_catalog -> GraphQL"},
   "description": "Les fiches produits approuvées dans le PIM, telles que la boutique, l'admin, le panier et l'analytique les lisent. Seules les révisions approuvées sont publiées (ADR 0002).",
@@ -21,7 +21,9 @@
         {"name": "attributes", "type": "JSON!", "meaning": "caractéristiques techniques utilisées par la compatibilité"},
         {"name": "publicationVersion", "type": "Int!", "meaning": "version approuvée, croissante"},
         {"name": "publishedAt", "type": "String!", "meaning": "date d'approbation dans le PIM"},
-        {"name": "images", "type": "[ProductImage!]!", "meaning": "photos approuvées, servies sous /media/products/"}
+        {"name": "images", "type": "[ProductImage!]!", "meaning": "photos approuvées, servies sous /media/products/"},
+        {"name": "bestseller", "type": "Boolean!", "meaning": "dans les 10 meilleures ventes de sa catégorie sur les 30 jours avant la dernière publication analytique (reverse ETL, étape 18)"},
+        {"name": "salesRank", "type": "Int", "meaning": "rang de 1 à 10 dans sa catégorie, seulement pour une meilleure vente"}
       ]
     }
   ],

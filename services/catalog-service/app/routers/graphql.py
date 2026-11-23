@@ -16,6 +16,7 @@ from ..schemas.graphql import (
     CompatibilityCandidate,
     Product,
     ProductPage,
+    ProductSort,
     identifier,
 )
 from ..services.compatibility import compatible_products
@@ -39,8 +40,8 @@ class Query:
     async def products(self, info: strawberry.Info, category: Category | None = None, brand: str | None = None,
                  min_price_cents: int | None = None, max_price_cents: int | None = None,
                  search: str | None = None, page: int = 1, page_size: int = 20,
-                 include_inactive: bool = False) -> ProductPage:
-        return await run_in_threadpool(read, info, Catalogue.listing, category, brand, min_price_cents, max_price_cents, search, page, page_size, include_inactive)
+                 include_inactive: bool = False, sort: ProductSort = ProductSort.CATALOGUE) -> ProductPage:
+        return await run_in_threadpool(read, info, Catalogue.listing, category, brand, min_price_cents, max_price_cents, search, page, page_size, include_inactive, sort)
 
     @strawberry.field
     async def product(self, info: strawberry.Info, id: strawberry.ID | None = None,

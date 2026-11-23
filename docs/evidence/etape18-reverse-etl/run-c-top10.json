@@ -1,0 +1,65 @@
+{
+  "status": "COMPLETE",
+  "started_at": "2026-11-23T09:49:13.808645+00:00",
+  "dry_run": false,
+  "window_days": 30,
+  "top": 10,
+  "release": {
+    "release_id": "aeea35eeb6a097c3a9207d092cab6836d1f6cf0613248566e24d17732cf799a0",
+    "snapshot_at": "2026-11-23 09:30:44.817421+00:00",
+    "reconciliation": "PASS",
+    "age_hours": 0.31
+  },
+  "best_sellers": 80,
+  "ranked_at_s": 5.0,
+  "pim_products": 1996,
+  "changes": 8,
+  "skipped": [],
+  "promoted": 8,
+  "demoted": 0,
+  "planned": [
+    {
+      "sku": "MH-SSD-1027",
+      "mh_bestseller": "true",
+      "mh_sales_rank": "10"
+    },
+    {
+      "sku": "MHV-CPU-100008",
+      "mh_bestseller": "true",
+      "mh_sales_rank": "10"
+    },
+    {
+      "sku": "MHV-MB-100233",
+      "mh_bestseller": "true",
+      "mh_sales_rank": "10"
+    },
+    {
+      "sku": "MHV-RAM-100556",
+      "mh_bestseller": "true",
+      "mh_sales_rank": "10"
+    },
+    {
+      "sku": "MHV-GPU-100915",
+      "mh_bestseller": "true",
+      "mh_sales_rank": "10"
+    },
+    {
+      "sku": "MHV-PSU-101346",
+      "mh_bestseller": "true",
+      "mh_sales_rank": "10"
+    },
+    {
+      "sku": "MHV-CASE-101835",
+      "mh_bestseller": "true",
+      "mh_sales_rank": "10"
+    },
+    {
+      "sku": "MHV-COOL-101953",
+      "mh_bestseller": "true",
+      "mh_sales_rank": "10"
+    }
+  ],
+  "written": 8,
+  "seconds": 22.0,
+  "published_in_shop_s": 31.5
+}

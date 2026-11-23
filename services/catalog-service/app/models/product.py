@@ -34,3 +34,5 @@ class ProductDocument(TypedDict, total=False):
     technical_validation_version: str
     sync_state: str
     images: list[ProductImageDocument]
+    bestseller: bool        # step 18: written back by the reverse ETL through the PIM
+    sales_rank: int         # 1..10 within its category, only on best sellers

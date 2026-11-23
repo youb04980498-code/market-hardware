@@ -103,6 +103,29 @@ services:
     mem_limit: ${BATCH_MEM_LIMIT:-4g}
     cpus: 2.0
     restart: "no"
+  # Step 18 (ADR 0025): reverse ETL -- best sellers from the lakehouse back to the PIM (then product-sync -> shop).
+  #   docker compose --profile reverse-etl run --rm reverse-etl [--dry-run] [--wait-seconds 180]
+  reverse-etl:
+    image: market-hardware/reverse-etl:local
+    build:
+      context: .
+      dockerfile: workers/reverse-etl/Dockerfile
+    profiles: [reverse-etl]
+    environment:
+      UNOPIM_URL: http://unopim
+      UNOPIM_CLIENT_ID: ${UNOPIM_CLIENT_ID}
+      UNOPIM_CLIENT_SECRET: ${UNOPIM_CLIENT_SECRET}
+      UNOPIM_USERNAME: ${UNOPIM_USERNAME}
+      UNOPIM_PASSWORD: ${UNOPIM_PASSWORD}
+      ANALYTICS_S3_ENDPOINT: http://minio:9000
+      ANALYTICS_S3_ACCESS_KEY: lakehouse-sql
+      ANALYTICS_S3_SECRET_KEY: ${LAKEHOUSE_SQL_SECRET_KEY:-}
+      CATALOG_REDIS_URL: ${CATALOG_REDIS_URL-redis://redis:6379/0}
+      CATALOG_GRAPHQL_URL: http://catalog-graphql:8080/graphql
+      REVERSE_ETL_MAX_AGE_HOURS: ${REVERSE_ETL_MAX_AGE_HOURS:-24}
+    mem_limit: 768m
+    cpus: 1.0
+    restart: "no"
   # Step 12d (ADR 0021): on-demand interactive SQL over the same Delta tables, DuckDB, read-only account.
   #   docker compose --profile sql run --rm lakehouse-sql "SELECT * FROM overview"
   lakehouse-sql:

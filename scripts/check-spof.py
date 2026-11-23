@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # Run once and exit by design: no restart policy expected.
-ON_DEMAND = {'lakehouse-batch', 'lakehouse-sql', 'jaeger-storage-init'}
+ON_DEMAND = {'lakehouse-batch', 'lakehouse-sql', 'jaeger-storage-init', 'reverse-etl'}
 RESTARTING = {'always', 'unless-stopped', 'on-failure'}
 
 

@@ -19,10 +19,10 @@ export function numericProductId(id: string): number {
   return value;
 }
 const fields =
-  "productId sku name description brand category priceCents currency active attributes images{url alt width height} publicationVersion publishedAt validationStatus sourceSystem";
+  "productId sku name description brand category priceCents currency active attributes images{url alt width height} publicationVersion publishedAt validationStatus sourceSystem bestseller salesRank";
 export const products = (variables: Record<string, unknown> = {}) =>
   graphql<{ products: ProductPage }>(
-    `query($search:String,$category:Category,$brand:String,$page:Int!,$pageSize:Int!,$minPriceCents:Int,$maxPriceCents:Int){products(search:$search,category:$category,brand:$brand,page:$page,pageSize:$pageSize,minPriceCents:$minPriceCents,maxPriceCents:$maxPriceCents){items{${fields}}total page pageSize hasNext}}`,
+    `query($search:String,$category:Category,$brand:String,$page:Int!,$pageSize:Int!,$minPriceCents:Int,$maxPriceCents:Int,$sort:ProductSort!=CATALOGUE){products(search:$search,category:$category,brand:$brand,page:$page,pageSize:$pageSize,minPriceCents:$minPriceCents,maxPriceCents:$maxPriceCents,sort:$sort){items{${fields}}total page pageSize hasNext}}`,
     { page: 1, pageSize: 12, ...variables },
   ).then((r) => r.products);
 export const product = (id: string) =>

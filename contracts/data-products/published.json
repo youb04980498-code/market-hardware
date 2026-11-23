@@ -16,7 +16,7 @@
     }
   },
   "catalog.products": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "fields": {
       "graphql:Product:productId": "ID!",
       "graphql:Product:sku": "String!",
@@ -29,7 +29,9 @@
       "graphql:Product:attributes": "JSON!",
       "graphql:Product:publicationVersion": "Int!",
       "graphql:Product:publishedAt": "String!",
-      "graphql:Product:images": "[ProductImage!]!"
+      "graphql:Product:images": "[ProductImage!]!",
+      "graphql:Product:bestseller": "Boolean!",
+      "graphql:Product:salesRank": "Int"
     }
   },
   "clickstream.events": {

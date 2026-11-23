@@ -50,6 +50,15 @@ class Product:
     validation_status: str
     technical_validation_version: str
     images: list[ProductImage]
+    # Step 18: best sellers computed by the analytics platform, written back to the PIM by the reverse ETL.
+    bestseller: bool
+    sales_rank: int | None
+
+
+@strawberry.enum
+class ProductSort(Enum):
+    CATALOGUE = 'catalogue'
+    BESTSELLERS = 'bestsellers'
 
 
 @strawberry.type
@@ -88,4 +97,5 @@ def product_type(document: ProductDocument):
         category=Category(document['category']), description=document.get('description', ''),
         source_version=str(document['source_version']), published_at=document['published_at'].isoformat(),
         images=[ProductImage(url=image['url'], alt=image['alt'], width=image.get('width'), height=image.get('height'))
-                for image in document.get('images', []) if image.get('url')], **fields)
+                for image in document.get('images', []) if image.get('url')],
+        bestseller=bool(document.get('bestseller', False)), sales_rank=document.get('sales_rank'), **fields)

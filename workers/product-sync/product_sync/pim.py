@@ -18,6 +18,8 @@ COMMON = ['product_id', 'name', 'description', 'brand', 'category', 'price_cents
 JSON_ATTRIBUTES = {'sockets', 'motherboard_forms', 'power_connectors', 'gpu_connectors'}
 # Step 11: DAM asset IDs and the SHA-256 of each file, bound to the approval in the same order.
 IMAGE_ASSETS, IMAGE_DIGESTS = 'mh_images', 'mh_image_sha256'
+# Step 18: best sellers computed in the lakehouse and written back by the reverse ETL (workers/reverse-etl).
+BESTSELLER, SALES_RANK = 'mh_bestseller', 'mh_sales_rank'
 
 
 class PimError(RuntimeError):
@@ -97,6 +99,11 @@ def to_document(product):
     document.update(sku=product['sku'], active=bool(product['status']), attributes=attributes,
                     source_system='UnoPim', validation_status='APPROVED')
     document['description'] = document.get('description') or ''
+    if common.get(BESTSELLER) not in (None, ''):
+        # Only on products the reverse ETL has written: every other product keeps its document and digest.
+        document['bestseller'] = common[BESTSELLER] in (True, 1, '1', 'true')
+        if document['bestseller'] and common.get(SALES_RANK) not in (None, ''):
+            document['sales_rank'] = int(common[SALES_RANK])
     images = image_entries(common)
     if images:
         # Only an approved digest makes an image part of the content: linking alone publishes nothing.
