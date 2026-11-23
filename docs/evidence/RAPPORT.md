@@ -111,3 +111,73 @@ Ces étapes ajoutent des règles ; la preuve est qu'elles tiennent sous charge, 
 | 5, logistique ([ADR 0014](../ADR/0014-logistique-jusqu-a-la-livraison.md), [détail](etape5-logistique/README.md)) | machine à états du colis en base | une transition illégale par test, refusée ; 2 950 646 lignes d'historique importées |
 | 8, clics ([ADR 0017](../ADR/0017-clics-et-paniers-abandonnes.md), [détail](etape8-clics/README.md)) | réception des événements de navigation | 966 événements/s, 0 perdu ; paniers abandonnés détectés par Spark |
 | 9, retours ([ADR 0018](../ADR/0018-partitionnement-et-retours.md)) | 15 tests négatifs, parcours réel | jamais plus que livré, jamais remboursé deux fois |
+
+## Plateforme de données (étapes 12 à 18, notions du cours)
+
+### Étape 12 : stockage et calcul séparés ([ADR 0021](../ADR/0021-decouplage-stockage-calcul.md), [détail](etape12-stockage-calcul/README.md))
+
+Le recalcul analytique tourne dans un conteneur à la demande, qui démarre, publie et disparaît : **236,6 s** au volume complet, 0 Mo hors exécution, au lieu de 2,5 Go réservés en permanence. Un second moteur (DuckDB) lit les mêmes tables Delta sans copie, avec un compte en lecture seule : **5 s** par question, dont 0,38 s de requête et 106 Mo de mémoire.
+
+### Étape 13 : contrats de données ([ADR 0022](../ADR/0022-contrats-de-donnees.md), [détail](etape13-contrats/README.md))
+
+Quatre produits de données ont un propriétaire, des garanties mesurées en direct et une politique de version vérifiée par la CI. La première mesure a révélé que le pipeline ne classait que 100 produits sur 1 916.
+
+![Chiffre d'affaires classé par catégorie (contrat de données)](rapport/etape13-classement.svg)
+
+### Étape 14 : goulot du streaming ([détail](etape14-streaming/README.md))
+
+Les règles s'appliquent aux seules identités du lot, et chaque worker compacte ses propres tables. Les tables produites sont identiques, ligne à ligne.
+
+![Streaming : 30 micro-lots de 1 000 événements](rapport/etape14-streaming.svg)
+
+![Question DuckDB sur les clics après compactage](rapport/etape14-clics.svg)
+
+### Étape 15 : marge mémoire du batch ([détail](etape15-batch-memoire/README.md))
+
+Instantané source libéré au fur et à mesure, tas Spark ajusté à la mesure, budget vérifié au démarrage. La publication est identique.
+
+![Recalcul analytique complet : mémoire au pic](rapport/etape15-memoire.svg)
+
+### Étape 16 : rejeu Kafka, architecture Kappa ([ADR 0023](../ADR/0023-rejeu-kafka-kappa.md), [détail](etape16-rejeu/README.md))
+
+| Lots | Événements relus depuis l'offset 0 | Durée | Débit | Tables identiques au lake |
+|---|---|---|---|---|
+| 5 000 offsets | 68 279 | 301,4 s | 226 /s | oui |
+| 20 000 offsets | 68 279 | 192,5 s | 355 /s | oui |
+
+Le journal Kafka n'était pas sur le volume persistant, et il était gardé 7 jours. Il a été migré sans perte (389 fichiers vérifiés par MD5), avec une conservation illimitée des événements métier.
+
+### Étape 17 : points uniques de défaillance ([ADR 0024](../ADR/0024-points-uniques-de-defaillance.md), [détail](etape17-spof/README.md))
+
+Chaque composant a été arrêté 60 s, avec la sonde des parcours réels. Aucune commande n'a été perdue sur 226.
+
+| Composant arrêté | Catalogue pendant la panne | Compatibilités | Commande | Reprise |
+|---|---|---|---|---|
+| `traefik` | 0 % | 0 % | 0 % | 1,5 s |
+| `catalog-graphql` | 0 % | 0 % | 0 % | 2,9 s |
+| `mongo` | 25 % | 25 % | 92 % | 0,9 s |
+| `neo4j` | 100 % | 12 % | 100 % | 17,1 s |
+| `redis` | 100 % | 100 % | 100 % | 0,9 s |
+| `inventory` | 100 % | 100 % | 0 % | 15,2 s |
+| `payments` | 100 % | 100 % | 100 % | 0,9 s |
+| `outbox-publisher` | 100 % | 100 % | 100 % | 0,9 s |
+| `kafka` | 100 % | 100 % | 100 % | 0,9 s |
+| `minio` | 100 % | 100 % | 100 % | 0,9 s |
+| `unopim` | 100 % | 100 % | 100 % | 0,9 s |
+| `analytics` | 100 % | 100 % | 100 % | 9,2 s |
+| `analytics-worker` | 100 % | 100 % | 100 % | 0,9 s |
+
+La mesure de référence a révélé l'API analytique tuée en boucle par manque de mémoire. Le document est maintenant chargé une fois par publication :
+
+![API analytique, 20 clients pendant 60 s](rapport/etape17-api.svg)
+
+### Étape 18 : reverse ETL des meilleures ventes ([ADR 0025](../ADR/0025-reverse-etl-meilleures-ventes.md), [détail](etape18-reverse-etl/README.md))
+
+Les 10 meilleures ventes de chaque catégorie sont calculées dans le lake, écrites dans le PIM comme révisions approuvées, puis publiées par product-sync jusqu'à la boutique (badge, tri, accueil).
+
+| Passage | Écritures | Durée du job | Délai du lake à la boutique |
+|---|---|---|---|
+| top 10 | 0 | 16,7 s | — |
+| top 9 | 8 | 22,5 s | 31,7 s |
+| top 10 | 8 | 22 s | 31,5 s |
+| top 10 | 0 | 17,4 s | — |

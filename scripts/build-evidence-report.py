@@ -1,6 +1,6 @@
 """Before/after report for the jury (step 10), rebuilt from the measurements already committed in docs/evidence/.
 
-Reads only the JSON files of steps 2 to 9 (nothing is measured again, so the report is reproducible) and writes:
+Reads only the JSON files of steps 2 to 18 (nothing is measured again, so the report is reproducible) and writes:
   docs/evidence/rapport/*.svg   one before/after bar chart per measured optimisation (light and dark themes)
   docs/evidence/RAPPORT.md      problem, before, after, key execution plan and decision record for each step
 
@@ -238,8 +238,110 @@ Ces étapes ajoutent des règles ; la preuve est qu'elles tiennent sous charge, 
 """
 
 
+def median(values):
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2]
+
+
+def guarantee(report, product, name):
+    return next(g for g in report['products'][product]['guarantees'] if g['guarantee'] == name)
+
+
+def data_platform():
+    """Steps 12 to 18: the data platform (course notions), from their committed measurements."""
+    first, sql = load('etape12-stockage-calcul/decoupling-first-run.json'), load('etape12-stockage-calcul/sql-benchmark.json')
+    overview = sql['queries']['overview (gold, 1 row)']
+    before13, after13 = load('etape13-contrats/live-before.json'), load('etape13-contrats/live-after.json')
+    classified = bar_chart('etape13-classement', 'Chiffre d\'affaires classé par catégorie (contrat de données)', 'pour cent',
+                           [('Publication servie', guarantee(before13, 'analytics.release', 'completeness.classified_revenue')['measured'],
+                             guarantee(after13, 'analytics.release', 'completeness.classified_revenue')['measured'])])
+    inc, opt = load('etape14-streaming/stream-ingest-incremental.json'), load('etape14-streaming/stream-ingest-compaction.json')
+    platform = load('etape14-streaming/compaction-platform.json')
+    stream = bar_chart('etape14-streaming', 'Streaming : 30 micro-lots de 1 000 événements', 'secondes au total',
+                       [('Règles par lot', inc['before']['total'], inc['after']['total']),
+                        ('Compactage (lots 2 à 30)', sum(opt['after']['seconds_per_batch'][1:]),
+                         sum(opt['after_optimize']['seconds_per_batch'][1:]) + sum(opt['after_optimize']['compaction_seconds']))],
+                       better='lower')
+    clicks = bar_chart('etape14-clics', 'Question DuckDB sur les clics après compactage', 'secondes (médiane de 3)',
+                       [(f"{n(platform['duckdb_after']['rows'])} clics", median(platform['duckdb_before']['query_s']),
+                         median(platform['duckdb_after']['query_s']))], digits=2, better='lower')
+    mem_b, mem_a = load('etape15-batch-memoire/before-run1.json'), load('etape15-batch-memoire/after-run1.json')
+    memory = bar_chart('etape15-memoire', 'Recalcul analytique complet : mémoire au pic', 'Mio (limite : 4 096)',
+                       [('Non récupérable (anon)', mem_b['peak_anon_mib'], mem_a['peak_anon_mib']),
+                        ('Cgroup, cache compris', mem_b['cgroup_peak_mib'], mem_a['cgroup_peak_mib'])], digits=0, better='lower')
+    replays = [load('etape16-rejeu/replay-chunk-5000.json'), load('etape16-rejeu/replay-chunk-20000.json')]
+    api_b, api_a = load('etape17-spof/analytics-api-before.json'), load('etape17-spof/analytics-api-after-warm.json')
+    api = bar_chart('etape17-api', 'API analytique, 20 clients pendant 60 s', 'requêtes réussies',
+                    [('Réussies', api_b['statuses'].get('200', 0), api_a['statuses'].get('200', 0))], digits=0)
+    drills = {c['component']: c for c in load('etape17-spof/drill-run1.json')['components'][:6]}
+    drills.update({c['component']: c for c in load('etape17-spof/drill-run2.json')['components']})
+    drill_rows = '\n'.join(
+        f"| `{name}` | {fr(c['success_percent']['outage'].get('catalogue_list', 0), 0)} % | "
+        f"{fr(c['success_percent']['outage'].get('compatible_parts', 0), 0)} % | "
+        f"{fr(c['success_percent']['outage'].get('checkout', 0), 0)} % | {fr(c['seconds_to_steady_after_start'])} s |"
+        for name, c in drills.items())
+    etl = [load(f'etape18-reverse-etl/run-{x}.json') for x in ('a-idempotence', 'b-top9', 'c-top10', 'd-idempotence')]
+    etl_rows = '\n'.join(f"| top {r['top']} | {r['changes']} | {fr(r['seconds'])} s | "
+                         f"{fr(r['published_in_shop_s']) + ' s' if r.get('published_in_shop_s') else '—'} |" for r in etl)
+    return f"""## Plateforme de données (étapes 12 à 18, notions du cours)
+
+### Étape 12 : stockage et calcul séparés ([ADR 0021](../ADR/0021-decouplage-stockage-calcul.md), [détail](etape12-stockage-calcul/README.md))
+
+Le recalcul analytique tourne dans un conteneur à la demande, qui démarre, publie et disparaît : **{fr(first['batch_run']['wall_seconds'])} s** au volume complet, 0 Mo hors exécution, au lieu de 2,5 Go réservés en permanence. Un second moteur (DuckDB) lit les mêmes tables Delta sans copie, avec un compte en lecture seule : **{fr(overview['wall_s']['median'])} s** par question, dont {fr(overview['query_s']['median'], 2)} s de requête et {fr(overview['peak_rss_mb']['median'], 0)} Mo de mémoire.
+
+### Étape 13 : contrats de données ([ADR 0022](../ADR/0022-contrats-de-donnees.md), [détail](etape13-contrats/README.md))
+
+Quatre produits de données ont un propriétaire, des garanties mesurées en direct et une politique de version vérifiée par la CI. La première mesure a révélé que le pipeline ne classait que 100 produits sur 1 916.
+
+{classified}
+
+### Étape 14 : goulot du streaming ([détail](etape14-streaming/README.md))
+
+Les règles s'appliquent aux seules identités du lot, et chaque worker compacte ses propres tables. Les tables produites sont identiques, ligne à ligne.
+
+{stream}
+
+{clicks}
+
+### Étape 15 : marge mémoire du batch ([détail](etape15-batch-memoire/README.md))
+
+Instantané source libéré au fur et à mesure, tas Spark ajusté à la mesure, budget vérifié au démarrage. La publication est identique.
+
+{memory}
+
+### Étape 16 : rejeu Kafka, architecture Kappa ([ADR 0023](../ADR/0023-rejeu-kafka-kappa.md), [détail](etape16-rejeu/README.md))
+
+| Lots | Événements relus depuis l'offset 0 | Durée | Débit | Tables identiques au lake |
+|---|---|---|---|---|
+""" + '\n'.join(f"| {n(r['chunk_size'])} offsets | {n(r['records'])} | {fr(r['replay_seconds'])} s | {fr(r['records_per_second'], 0)} /s | "
+                f"{'oui' if r['identical'] else 'non'} |" for r in replays) + f"""
+
+Le journal Kafka n'était pas sur le volume persistant, et il était gardé 7 jours. Il a été migré sans perte (389 fichiers vérifiés par MD5), avec une conservation illimitée des événements métier.
+
+### Étape 17 : points uniques de défaillance ([ADR 0024](../ADR/0024-points-uniques-de-defaillance.md), [détail](etape17-spof/README.md))
+
+Chaque composant a été arrêté 60 s, avec la sonde des parcours réels. Aucune commande n'a été perdue sur 226.
+
+| Composant arrêté | Catalogue pendant la panne | Compatibilités | Commande | Reprise |
+|---|---|---|---|---|
+{drill_rows}
+
+La mesure de référence a révélé l'API analytique tuée en boucle par manque de mémoire. Le document est maintenant chargé une fois par publication :
+
+{api}
+
+### Étape 18 : reverse ETL des meilleures ventes ([ADR 0025](../ADR/0025-reverse-etl-meilleures-ventes.md), [détail](etape18-reverse-etl/README.md))
+
+Les 10 meilleures ventes de chaque catégorie sont calculées dans le lake, écrites dans le PIM comme révisions approuvées, puis publiées par product-sync jusqu'à la boutique (badge, tri, accueil).
+
+| Passage | Écritures | Durée du job | Délai du lake à la boutique |
+|---|---|---|---|
+{etl_rows}
+"""
+
+
 def main():
-    sections = [step2(), step4(), step5b(), step6(), step7(), step9(), correctness()]
+    sections = [step2(), step4(), step5b(), step6(), step7(), step9(), correctness(), data_platform()]
     head = """# Rapport avant/après : Black Friday et logistique
 
 Généré par `python scripts/build-evidence-report.py` à partir des mesures enregistrées dans `docs/evidence/` ; ne pas modifier à la main.

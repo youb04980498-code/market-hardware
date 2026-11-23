@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 224" width="720" height="224" role="img" aria-labelledby="t">
+<title id="t">Streaming : 30 micro-lots de 1 000 événements (secondes au total)  : Avant / Après</title>
+<style>.s{fill:#fcfcfb}.p{fill:#0b0b0b}.m{fill:#52514e}.g{stroke:#d9d8d3}.b{fill:#eb6834}.a{fill:#2a78d6}text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}@media (prefers-color-scheme:dark){.s{fill:#1a1a19}.p{fill:#f0efec}.m{fill:#c3c2b7}.g{stroke:#383835}.b{fill:#d95926}.a{fill:#3987e5}}</style>
+<rect class="s" width="720" height="224" rx="8"/>
+<text class="p" x="20" y="30" font-size="16" font-weight="600">Streaming : 30 micro-lots de 1 000 événements</text>
+<text class="m" x="20" y="50" font-size="12">secondes au total · plus bas = mieux</text>
+<rect class="b" x="390" y="40" width="12" height="12" rx="2"/><text class="m" x="408" y="50" font-size="12">Avant</text>
+<rect class="a" x="550" y="40" width="12" height="12" rx="2"/><text class="m" x="568" y="50" font-size="12">Après</text>
+<line class="g" x1="230" x2="230" y1="70" y2="202" stroke-width="1"/>
+<text class="p" x="218" y="99" font-size="13" text-anchor="end">Règles par lot</text>
+<path class="b" d="M230,78 h376.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-376.0 z"><title>Règles par lot, Avant : 460,4 secondes au total</title></path>
+<text class="m" x="616.0" y="91" font-size="12">460,4</text>
+<path class="a" d="M230,98 h246.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-246.0 z"><title>Règles par lot, Après : 302,9 secondes au total</title></path>
+<text class="m" x="486.0" y="111" font-size="12">302,9</text>
+<text class="p" x="218" y="157" font-size="13" text-anchor="end">Compactage (lots 2 à 30)</text>
+<path class="b" d="M230,136 h274.3 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-274.3 z"><title>Compactage (lots 2 à 30), Avant : 337,2 secondes au total</title></path>
+<text class="m" x="514.3" y="149" font-size="12">337,2</text>
+<path class="a" d="M230,156 h223.6 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-223.6 z"><title>Compactage (lots 2 à 30), Après : 275,8 secondes au total</title></path>
+<text class="m" x="463.6" y="169" font-size="12">275,8</text>
+</svg>

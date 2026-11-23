@@ -1,6 +1,6 @@
-# Guide de soutenance : Black Friday et logistique
+# Guide de soutenance : Black Friday, logistique et plateforme de données
 
-Environ 15 minutes de démonstration, sur la plateforme locale déjà démarrée. Les identifiants de développement sont dans `.env` : ne jamais les afficher à l'écran. Les chiffres à citer sont dans [RAPPORT.md](RAPPORT.md), et la couverture du sujet dans [matrice-conformite.md](matrice-conformite.md).
+Environ 15 minutes de démonstration pour le volet commerce et logistique, puis 8 minutes pour le volet données, sur la plateforme locale déjà démarrée. Les identifiants de développement sont dans `.env` : ne jamais les afficher à l'écran. Les chiffres à citer sont dans [RAPPORT.md](RAPPORT.md), et la couverture du sujet dans [matrice-conformite.md](matrice-conformite.md).
 
 ## La veille
 
@@ -33,6 +33,43 @@ Ensuite :
 | 9 | — | Terminal | `python scripts/black-friday-mode.py off` |
 
 Pour une question sur les pannes (circuit breaker, arrêt de Spark ou de Kafka, reprise sur checkpoint), les démonstrations de la phase 8 restent valables : [phase8-jury-demo.md](../archive/phase8-jury-demo.md).
+
+## Volet données : étapes 12 à 18 (environ 8 minutes)
+
+Les chiffres et les graphiques sont dans la section « Plateforme de données » de [RAPPORT.md](RAPPORT.md).
+
+**La veille**, en plus de ce qui précède. Le reverse ETL refuse une publication de plus de 24 h, il faut donc une publication du jour :
+
+```powershell
+docker compose --profile batch run --rm lakehouse-batch                    # nouvelle publication, environ 3 min 30
+docker compose --profile reverse-etl run --rm reverse-etl --wait-seconds 300  # meilleures ventes à jour dans la boutique
+.\scripts\demo-data.ps1 -Auto                                              # répétition, environ 45 s, sans rien écrire
+.\.venv\Scripts\python.exe -m pytest tests/integration/test_demo_data.py -q
+```
+
+Ouvrir aussi l'accueil de la boutique et `/shop?sort=bestsellers` : les badges « Meilleure vente ».
+
+| # | Durée | À l'écran | Commande, ou ce qu'il faut dire |
+|---|---|---|---|
+| 1 | 1 min | Terminal | `.\scripts\demo-data.ps1`, partie 1 : le nombre de clics dans le lake augmente entre deux questions, 20 s d'écart. Kafka, puis Spark Streaming, puis Delta sur MinIO. Le compactage a fait passer la question de 34 s à 0,25 s. |
+| 2 | 1 min | Terminal | Partie 2 : aucun moteur de calcul ne tourne entre deux usages ; DuckDB répond sur les mêmes tables, sans copie, avec un compte en lecture seule. |
+| 3 | 1 min | Terminal, puis le graphique de l'étape 13 | Partie 3 : les contrats sont vérifiés par la CI ; 12 garanties sur 12. Raconter les 5,91 % de chiffre d'affaires classé que le contrat a révélés. |
+| 4 | 1 min | Terminal | Partie 4 : le journal Kafka est complet, depuis l'offset 0 ; un rejeu vers le lake de production est refusé. Le rejeu complet (68 279 événements, tables identiques) dure 3 à 5 min : montrer son rapport, pas le lancer. |
+| 5 | 2 min | Terminal, puis le tableau de l'étape 17 | Partie 5 : les règles statiques passent. Avec `-WithOutage`, Kafka est arrêté 20 s, 3 commandes passent quand même, puis sont payées : l'outbox absorbe la panne. **À ne lancer qu'en le décidant à l'avance** : c'est le seul moment où la démo arrête un service. |
+| 6 | 2 min | Terminal, puis la boutique | Partie 6 : le plan du reverse ETL, sans écriture, puis les n°1 à 3 en CPU. Ouvrir l'accueil : les meilleures ventes, avec leur badge. Du lake à la boutique : environ 32 s. |
+
+**À dire honnêtement** :
+- les meilleures ventes portent sur les 30 jours qui précèdent la publication analytique, pas sur l'instant ;
+- PostgreSQL et Auth n'ont pas été arrêtés pendant les mesures de pannes ;
+- l'API analytique tombait en boucle depuis le 19/11, jusqu'à l'étape 17 qui l'a révélé et corrigé.
+
+**Plan B** :
+
+| Incident | Réaction |
+|---|---|
+| Partie 6 : `RELEASE_TOO_OLD` | La publication date de plus de 24 h : le refus est le comportement attendu, le montrer comme tel. Les badges déjà publiés restent en boutique. |
+| Partie 1 : erreur DuckDB | `docker compose --profile sql build lakehouse-sql`, puis relancer. |
+| `SHOP_NOT_READY` | Redéployer d'abord les lecteurs : `docker compose --profile catalog --profile commerce --profile frontend up -d --build product-sync catalog-graphql frontend`. |
 
 ## Ce que la démo simule, à dire honnêtement
 
