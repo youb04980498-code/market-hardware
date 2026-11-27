@@ -11,6 +11,14 @@ def product_by_warehouse(conn, product_id):
             FROM inventory.stock s JOIN inventory.warehouses w USING(warehouse_id) WHERE product_id=%s ORDER BY warehouse_id''', (product_id,)).fetchall()
 
 
+def available_in_operational_warehouses(conn, product_ids):
+    """Sellable units per product and OPERATIONAL warehouse (step 22: PC builder candidates, one query)."""
+    return conn.execute('''SELECT s.product_id, s.warehouse_id, w.name, w.city, s.quantity-s.reserved_quantity AS available
+            FROM inventory.stock s JOIN inventory.warehouses w USING(warehouse_id)
+            WHERE s.product_id = ANY(%s) AND w.classification='OPERATIONAL' AND s.quantity-s.reserved_quantity > 0
+            ORDER BY s.product_id, s.warehouse_id''', (list(product_ids),)).fetchall()
+
+
 def ensure_row(conn, product_id, warehouse_id):
     conn.execute('''INSERT INTO inventory.stock(product_id,warehouse_id,quantity) VALUES(%s,%s,0)
             ON CONFLICT(product_id,warehouse_id) DO NOTHING''', (product_id, warehouse_id))

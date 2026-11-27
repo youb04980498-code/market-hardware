@@ -335,6 +335,24 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
+  # Step 22 (ADR 0028): PC Build Solver behind /api/ai. Reads Catalog GraphQL, Inventory and Neo4j (READ access
+  # mode); owns no database and never reserves stock.
+  ai-assistant:
+    image: market-hardware/ai-assistant:local
+    build:
+      context: .
+      dockerfile: services/ai-assistant/Dockerfile
+    command: ["uvicorn", "ai_service.main:app", "--host", "0.0.0.0", "--port", "8080"]
+    <<: *commerce
+    environment:
+      <<: *commerce-env
+      CATALOG_GRAPHQL_URL: http://catalog-graphql:8080/graphql
+      NEO4J_HTTP_URL: http://neo4j:7474
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+      BUILDER_CATALOG_CACHE_SECONDS: ${BUILDER_CATALOG_CACHE_SECONDS:-30}
+    depends_on:
+      auth:
+        condition: service_healthy
   # Step 21 (ADR 0027): invoice.ready -> confirmation e-mail with the invoice PDF, sent to Mailpit (relays nothing).
   notification-worker:
     image: market-hardware/notification-worker:local

@@ -32,6 +32,12 @@ class Adjustment(BaseModel):
     reason: str = Field(min_length=1, max_length=200)
 
 
+class StockLookup(BaseModel):
+    """Step 22: products whose operational stock the PC builder needs (at most the whole catalogue)."""
+    model_config = ConfigDict(extra='forbid')
+    product_ids: list[int] = Field(min_length=1, max_length=5000)
+
+
 class AvailabilityRequest(BaseModel):
     model_config = ConfigDict(extra='forbid')
     items: list[Line] = Field(min_length=1, max_length=50)

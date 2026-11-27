@@ -18,6 +18,7 @@ packages = [
     "orders_service", "orders_service.clients", "orders_service.core", "orders_service.exceptions", "orders_service.models", "orders_service.repositories", "orders_service.routers", "orders_service.schemas", "orders_service.security", "orders_service.services",
     "stock_service", "stock_service.clients", "stock_service.core", "stock_service.exceptions", "stock_service.models", "stock_service.repositories", "stock_service.routers", "stock_service.schemas", "stock_service.security", "stock_service.services",
     "payment_service", "payment_service.clients", "payment_service.core", "payment_service.exceptions", "payment_service.models", "payment_service.repositories", "payment_service.routers", "payment_service.schemas", "payment_service.security", "payment_service.services",
+    "ai_service", "ai_service.clients", "ai_service.core", "ai_service.exceptions", "ai_service.models", "ai_service.repositories", "ai_service.routers", "ai_service.schemas", "ai_service.security", "ai_service.services",
     "product_sync",
     "outbox_publisher",
     "checkout_saga",
@@ -36,6 +37,7 @@ auth_service = "services/auth-service/app"
 orders_service = "services/orders-service/app"
 stock_service = "services/stock-service/app"
 payment_service = "services/payment-service/app"
+ai_service = "services/ai-assistant/app"
 product_sync = "workers/product-sync/product_sync"
 outbox_publisher = "workers/outbox-publisher/outbox_publisher"
 checkout_saga = "workers/checkout-saga/checkout_saga"
@@ -44,7 +46,7 @@ invoice_worker = "workers/invoice/invoice_worker"
 notification_worker = "workers/notifications/notification_worker"
 
 [tool.ruff.lint.isort]
-known-first-party = ["market_common", "market_analytics", "catalog_service", "analytics_service", "market_lakehouse", "auth_service", "orders_service", "stock_service", "payment_service", "product_sync", "outbox_publisher", "checkout_saga", "log_retention", "invoice_worker", "notification_worker"]
+known-first-party = ["market_common", "market_analytics", "catalog_service", "analytics_service", "market_lakehouse", "auth_service", "orders_service", "stock_service", "payment_service", "ai_service", "product_sync", "outbox_publisher", "checkout_saga", "log_retention", "invoice_worker", "notification_worker"]
 
 [tool.ruff.lint.per-file-ignores]
 "services/analytics-service/app/schemas/analytics.py" = ["UP046"]

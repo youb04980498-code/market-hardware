@@ -22,4 +22,5 @@ def current_user(request: Request, credentials: HTTPAuthorizationCredentials | N
 
 
 USER = Depends(current_user)
-TRUSTED = [Depends(internal('auth', ('orders', 'inventory', 'payments')))]
+# 'ai' (step 22, ADR 0028): the PC builder API validates its callers' tokens like the other services.
+TRUSTED = [Depends(internal('auth', ('orders', 'inventory', 'payments', 'ai')))]

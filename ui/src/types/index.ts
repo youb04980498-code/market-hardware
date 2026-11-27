@@ -135,3 +135,54 @@ export interface Payment {
   status: string;
   refunds?: { refund_id: string; status: string; amount_cents: number }[];
 }
+// Step 22: PC Build Solver (POST /api/ai/builds).
+export interface BuildItem {
+  category: string;
+  product_id: number;
+  sku: string;
+  name: string;
+  brand: string;
+  quantity: number;
+  unit_price_cents: number;
+  line_total_cents: number;
+  justification: string;
+}
+export interface CompatibilityCheck {
+  rule: string;
+  products: number[];
+  status: "VALIDATED" | "UNKNOWN" | "FAILED";
+  evidence: string;
+}
+export interface BuildAlternative {
+  label: string;
+  total_cents: number;
+  warehouse_id: number;
+  performance_score: number;
+  cpu: string;
+  gpu: string | null;
+}
+export interface PcBuild {
+  build_id: string;
+  status: "BUILD" | "no_feasible_build";
+  usage: string;
+  budget_cents: number;
+  total_cents: number | null;
+  remaining_cents: number | null;
+  warehouse_id: number | null;
+  warehouse: string | null;
+  performance_score: number | null;
+  fully_validated: boolean;
+  items: BuildItem[];
+  compatibility_checks: CompatibilityCheck[];
+  price_checked_at: string;
+  stock_checked_at: string;
+  warnings: string[];
+  alternatives: BuildAlternative[];
+  adjustments: string[];
+}
+export interface BuildRequest {
+  budget_cents: number;
+  usage: "gaming" | "creation" | "office";
+  requirements: { min_ram_gb?: number; min_storage_gb?: number };
+  preferences: { cpu_brand?: "AMD" | "Intel" };
+}

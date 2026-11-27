@@ -9,6 +9,8 @@ import type {
   Stock,
   WarehouseStock,
   Payment,
+  BuildRequest,
+  PcBuild,
 } from "../types";
 export function numericProductId(id: string): number {
   const value = Number(id);
@@ -89,3 +91,9 @@ export const labels: Record<string, string> = {
   COOLER: "Refroidissement",
   PERIPHERAL: "Périphériques",
 };
+export const composeBuild = (body: BuildRequest) =>
+  request<PcBuild>("/api/ai/builds", {
+    method: "POST",
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60000),
+  });

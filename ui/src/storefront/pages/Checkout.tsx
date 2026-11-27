@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { freeShippingHint, shippingLabel } from "../../shared/shipping";
 import { track } from "../../shared/clickstream";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useCart } from "../cart";
 import { useAuth } from "../../auth/session";
 import {
@@ -24,7 +24,13 @@ export default function Checkout() {
   const { items, clear } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [wid, setWid] = useState("1");
+  // Step 22: the PC builder sends its single warehouse (?warehouse=ID); the customer can still change it.
+  const [params] = useSearchParams();
+  const [wid, setWid] = useState(
+    /^\d+$/.test(params.get("warehouse") ?? "")
+      ? params.get("warehouse")!
+      : "1",
+  );
   const [promo, setPromo] = useState("");
   const [validated, setValidated] = useState<ValidatedCart>();
   const [validatedBody, setValidatedBody] = useState("");

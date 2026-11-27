@@ -14,6 +14,14 @@ def check(items):
                        'sufficient': available[(item.product_id, item.warehouse_id)] >= item.quantity} for item in items]}
 
 
+def operational_stock(product_ids):
+    """Step 22: stock of many products in the OPERATIONAL warehouses, read once from PostgreSQL (the reference)."""
+    with transaction() as conn:
+        rows = stock.available_in_operational_warehouses(conn, sorted(set(product_ids)))
+        checked_at = conn.execute('SELECT now() AS at').fetchone()['at']
+    return {'checked_at': checked_at, 'items': rows}
+
+
 def product(product_id):
     if product_id < 1:
         fail(422, 'INVALID_PRODUCT', 'Product ID must be positive')

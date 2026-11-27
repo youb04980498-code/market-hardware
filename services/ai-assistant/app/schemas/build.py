@@ -1,0 +1,75 @@
+"""Contract of POST /api/ai/builds (cahier des charges V3 §6.5). Money in integer cents, times in UTC."""
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class Requirements(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    min_ram_gb: int | None = Field(default=None, ge=4, le=256, strict=True)
+    min_storage_gb: int | None = Field(default=None, ge=64, le=16000, strict=True)
+    warehouse_id: int | None = Field(default=None, gt=0, strict=True)
+
+
+class Preferences(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    cpu_brand: Literal['AMD', 'Intel'] | None = None
+    include_gpu: bool | None = None
+
+
+class BuildRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    budget_cents: int = Field(ge=10_000, le=2_000_000, strict=True)
+    usage: Literal['gaming', 'creation', 'office'] = 'gaming'
+    requirements: Requirements = Field(default_factory=Requirements)
+    preferences: Preferences = Field(default_factory=Preferences)
+
+
+class BuildItem(BaseModel):
+    category: str
+    product_id: int
+    sku: str
+    name: str
+    brand: str
+    quantity: int
+    unit_price_cents: int
+    line_total_cents: int
+    justification: str
+
+
+class CompatibilityCheck(BaseModel):
+    rule: str
+    products: list[int]
+    status: Literal['VALIDATED', 'UNKNOWN', 'FAILED']
+    evidence: str
+
+
+class Alternative(BaseModel):
+    label: str
+    total_cents: int
+    warehouse_id: int
+    performance_score: int
+    cpu: str
+    gpu: str | None
+
+
+class BuildResponse(BaseModel):
+    build_id: str
+    status: Literal['BUILD', 'no_feasible_build']
+    usage: str
+    budget_cents: int
+    total_cents: int | None
+    remaining_cents: int | None
+    warehouse_id: int | None
+    warehouse: str | None
+    performance_score: int | None
+    fully_validated: bool
+    items: list[BuildItem]
+    compatibility_checks: list[CompatibilityCheck]
+    price_checked_at: datetime
+    stock_checked_at: datetime
+    warnings: list[str]
+    alternatives: list[Alternative]
+    adjustments: list[str]
+    solver: dict

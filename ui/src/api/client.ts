@@ -115,6 +115,11 @@ const messages: Record<string, string> = {
   PROMO_CODE_EXISTS: "Ce code existe déjà.",
   INVALID_PROMO_PERIOD: "La date de fin doit suivre la date de début.",
   INVALID_PROMO_VALUE: "Un pourcentage ne peut pas dépasser 100.",
+  GRAPH_UNAVAILABLE:
+    "Le graphe de compatibilité est momentanément indisponible. Réessayez.",
+  INVENTORY_UNAVAILABLE: "Le stock est momentanément indisponible. Réessayez.",
+  CATALOG_UNAVAILABLE:
+    "Le catalogue est momentanément indisponible. Réessayez.",
   INVOICE_NOT_READY: "La facture est en cours de génération.",
   INVOICE_DOCUMENT_MISSING:
     "Aucun document n'est stocké pour cette facture (commande historique).",

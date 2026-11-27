@@ -1,0 +1,266 @@
+{
+  "measured_at": "2026-11-27T10:23:56+00:00",
+  "requests": 12,
+  "builds": 10,
+  "no_feasible_build": 2,
+  "never_over_budget": true,
+  "reproducible": true,
+  "first_call_s": {
+    "median": 0.643,
+    "max": 1.169
+  },
+  "second_call_s": {
+    "median": 0.649,
+    "max": 0.723
+  },
+  "grid": [
+    {
+      "usage": "gaming",
+      "budget_cents": 30000,
+      "status": "no_feasible_build",
+      "total_cents": null,
+      "remaining_cents": null,
+      "within_budget": true,
+      "warehouse_id": null,
+      "performance_score": null,
+      "parts": 0,
+      "validated_checks": 0,
+      "unknown_checks": [],
+      "minimum_budget_cents": 37992,
+      "same_build_twice": true,
+      "first_call_s": 1.169,
+      "second_call_s": 0.45,
+      "feasible_plans": 2095,
+      "edges_used": 19319
+    },
+    {
+      "usage": "gaming",
+      "budget_cents": 50000,
+      "status": "BUILD",
+      "total_cents": 48374,
+      "remaining_cents": 1626,
+      "within_budget": true,
+      "warehouse_id": 101,
+      "performance_score": 619,
+      "parts": 8,
+      "validated_checks": 10,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.382,
+      "second_call_s": 0.547,
+      "feasible_plans": 2095,
+      "edges_used": 19319
+    },
+    {
+      "usage": "gaming",
+      "budget_cents": 80000,
+      "status": "BUILD",
+      "total_cents": 79374,
+      "remaining_cents": 626,
+      "within_budget": true,
+      "warehouse_id": 101,
+      "performance_score": 788,
+      "parts": 8,
+      "validated_checks": 10,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.6,
+      "second_call_s": 0.609,
+      "feasible_plans": 2095,
+      "edges_used": 19319
+    },
+    {
+      "usage": "gaming",
+      "budget_cents": 120000,
+      "status": "BUILD",
+      "total_cents": 117800,
+      "remaining_cents": 2200,
+      "within_budget": true,
+      "warehouse_id": 1,
+      "performance_score": 910,
+      "parts": 8,
+      "validated_checks": 10,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.796,
+      "second_call_s": 0.665,
+      "feasible_plans": 2095,
+      "edges_used": 19319
+    },
+    {
+      "usage": "gaming",
+      "budget_cents": 200000,
+      "status": "BUILD",
+      "total_cents": 134200,
+      "remaining_cents": 65800,
+      "within_budget": true,
+      "warehouse_id": 1,
+      "performance_score": 949,
+      "parts": 8,
+      "validated_checks": 10,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.654,
+      "second_call_s": 0.622,
+      "feasible_plans": 2095,
+      "edges_used": 19319
+    },
+    {
+      "usage": "gaming",
+      "budget_cents": 300000,
+      "status": "BUILD",
+      "total_cents": 291083,
+      "remaining_cents": 8917,
+      "within_budget": true,
+      "warehouse_id": 104,
+      "performance_score": 970,
+      "parts": 8,
+      "validated_checks": 10,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.675,
+      "second_call_s": 0.665,
+      "feasible_plans": 2095,
+      "edges_used": 19319
+    },
+    {
+      "usage": "creation",
+      "budget_cents": 60000,
+      "status": "BUILD",
+      "total_cents": 58574,
+      "remaining_cents": 1426,
+      "within_budget": true,
+      "warehouse_id": 101,
+      "performance_score": 598,
+      "parts": 8,
+      "validated_checks": 10,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.622,
+      "second_call_s": 0.636,
+      "feasible_plans": 2095,
+      "edges_used": 18931
+    },
+    {
+      "usage": "creation",
+      "budget_cents": 120000,
+      "status": "BUILD",
+      "total_cents": 114192,
+      "remaining_cents": 5808,
+      "within_budget": true,
+      "warehouse_id": 104,
+      "performance_score": 802,
+      "parts": 8,
+      "validated_checks": 10,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.632,
+      "second_call_s": 0.671,
+      "feasible_plans": 2095,
+      "edges_used": 18931
+    },
+    {
+      "usage": "creation",
+      "budget_cents": 250000,
+      "status": "BUILD",
+      "total_cents": 248083,
+      "remaining_cents": 1917,
+      "within_budget": true,
+      "warehouse_id": 103,
+      "performance_score": 880,
+      "parts": 8,
+      "validated_checks": 10,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.672,
+      "second_call_s": 0.698,
+      "feasible_plans": 2095,
+      "edges_used": 18931
+    },
+    {
+      "usage": "office",
+      "budget_cents": 30000,
+      "status": "no_feasible_build",
+      "total_cents": null,
+      "remaining_cents": null,
+      "within_budget": true,
+      "warehouse_id": null,
+      "performance_score": null,
+      "parts": 0,
+      "validated_checks": 0,
+      "unknown_checks": [],
+      "minimum_budget_cents": 34683,
+      "same_build_twice": true,
+      "first_call_s": 0.627,
+      "second_call_s": 0.636,
+      "feasible_plans": 1627,
+      "edges_used": 19527
+    },
+    {
+      "usage": "office",
+      "budget_cents": 50000,
+      "status": "BUILD",
+      "total_cents": 48566,
+      "remaining_cents": 1434,
+      "within_budget": true,
+      "warehouse_id": 104,
+      "performance_score": 740,
+      "parts": 7,
+      "validated_checks": 8,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.63,
+      "second_call_s": 0.723,
+      "feasible_plans": 1627,
+      "edges_used": 19527
+    },
+    {
+      "usage": "office",
+      "budget_cents": 80000,
+      "status": "BUILD",
+      "total_cents": 70275,
+      "remaining_cents": 9725,
+      "within_budget": true,
+      "warehouse_id": 104,
+      "performance_score": 970,
+      "parts": 7,
+      "validated_checks": 8,
+      "unknown_checks": [
+        "BIOS_VERSION"
+      ],
+      "minimum_budget_cents": null,
+      "same_build_twice": true,
+      "first_call_s": 0.705,
+      "second_call_s": 0.662,
+      "feasible_plans": 1627,
+      "edges_used": 19527
+    }
+  ]
+}

@@ -10,6 +10,12 @@ http:
       priority: 1
       entryPoints: [web]
       service: frontend
+    # Step 22 (ADR 0028): PC Build Solver.
+    ai:
+      rule: PathPrefix(`/api/ai`)
+      entryPoints: [web]
+      service: ai
+      middlewares: [catalog-limit, gateway-rate]
     payments:
       rule: PathPrefix(`/api/payments`)
       entryPoints: [web]
@@ -60,6 +66,10 @@ http:
       loadBalancer:
         servers:
           - url: http://frontend:8080
+    ai:
+      loadBalancer:
+        servers:
+          - url: http://ai-assistant:8080
     payments:
       loadBalancer:
         servers:

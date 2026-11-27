@@ -1,0 +1,547 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Market Hardware Ai",
+    "version": "4.0.0"
+  },
+  "paths": {
+    "/api/ai/builds": {
+      "post": {
+        "summary": "Create Build",
+        "description": "A complete, compatible PC within budget from one warehouse, with its evidence; or no_feasible_build.",
+        "operationId": "create_build_api_ai_builds_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/ai/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_ai_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Alternative": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "warehouse_id": {
+            "type": "integer",
+            "title": "Warehouse Id"
+          },
+          "performance_score": {
+            "type": "integer",
+            "title": "Performance Score"
+          },
+          "cpu": {
+            "type": "string",
+            "title": "Cpu"
+          },
+          "gpu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "total_cents",
+          "warehouse_id",
+          "performance_score",
+          "cpu",
+          "gpu"
+        ],
+        "title": "Alternative"
+      },
+      "BuildItem": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brand": {
+            "type": "string",
+            "title": "Brand"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_price_cents": {
+            "type": "integer",
+            "title": "Unit Price Cents"
+          },
+          "line_total_cents": {
+            "type": "integer",
+            "title": "Line Total Cents"
+          },
+          "justification": {
+            "type": "string",
+            "title": "Justification"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "product_id",
+          "sku",
+          "name",
+          "brand",
+          "quantity",
+          "unit_price_cents",
+          "line_total_cents",
+          "justification"
+        ],
+        "title": "BuildItem"
+      },
+      "BuildRequest": {
+        "properties": {
+          "budget_cents": {
+            "type": "integer",
+            "maximum": 2000000.0,
+            "minimum": 10000.0,
+            "title": "Budget Cents"
+          },
+          "usage": {
+            "type": "string",
+            "enum": [
+              "gaming",
+              "creation",
+              "office"
+            ],
+            "title": "Usage",
+            "default": "gaming"
+          },
+          "requirements": {
+            "$ref": "#/components/schemas/Requirements"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/Preferences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "budget_cents"
+        ],
+        "title": "BuildRequest"
+      },
+      "BuildResponse": {
+        "properties": {
+          "build_id": {
+            "type": "string",
+            "title": "Build Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "BUILD",
+              "no_feasible_build"
+            ],
+            "title": "Status"
+          },
+          "usage": {
+            "type": "string",
+            "title": "Usage"
+          },
+          "budget_cents": {
+            "type": "integer",
+            "title": "Budget Cents"
+          },
+          "total_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Cents"
+          },
+          "remaining_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Cents"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "warehouse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse"
+          },
+          "performance_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performance Score"
+          },
+          "fully_validated": {
+            "type": "boolean",
+            "title": "Fully Validated"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BuildItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "compatibility_checks": {
+            "items": {
+              "$ref": "#/components/schemas/CompatibilityCheck"
+            },
+            "type": "array",
+            "title": "Compatibility Checks"
+          },
+          "price_checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Price Checked At"
+          },
+          "stock_checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Stock Checked At"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/Alternative"
+            },
+            "type": "array",
+            "title": "Alternatives"
+          },
+          "adjustments": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Adjustments"
+          },
+          "solver": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Solver"
+          }
+        },
+        "type": "object",
+        "required": [
+          "build_id",
+          "status",
+          "usage",
+          "budget_cents",
+          "total_cents",
+          "remaining_cents",
+          "warehouse_id",
+          "warehouse",
+          "performance_score",
+          "fully_validated",
+          "items",
+          "compatibility_checks",
+          "price_checked_at",
+          "stock_checked_at",
+          "warnings",
+          "alternatives",
+          "adjustments",
+          "solver"
+        ],
+        "title": "BuildResponse"
+      },
+      "CompatibilityCheck": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "title": "Rule"
+          },
+          "products": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "VALIDATED",
+              "UNKNOWN",
+              "FAILED"
+            ],
+            "title": "Status"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "products",
+          "status",
+          "evidence"
+        ],
+        "title": "CompatibilityCheck"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Preferences": {
+        "properties": {
+          "cpu_brand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "AMD",
+                  "Intel"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpu Brand"
+          },
+          "include_gpu": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Include Gpu"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Preferences"
+      },
+      "Requirements": {
+        "properties": {
+          "min_ram_gb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 256.0,
+                "minimum": 4.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Ram Gb"
+          },
+          "min_storage_gb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 16000.0,
+                "minimum": 64.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Storage Gb"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Requirements"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

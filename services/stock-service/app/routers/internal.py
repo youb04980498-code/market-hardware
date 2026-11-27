@@ -2,8 +2,8 @@
 from fastapi import APIRouter
 
 from ..exceptions.errors import unknown_operation
-from ..schemas.stock import AvailabilityRequest, Reserve
-from ..security.dependencies import TRUSTED
+from ..schemas.stock import AvailabilityRequest, Reserve, StockLookup
+from ..security.dependencies import BUILDER, TRUSTED
 from ..services import availability, reservations, shipments
 
 router = APIRouter()
@@ -12,6 +12,12 @@ router = APIRouter()
 @router.post('/internal/availability', dependencies=TRUSTED)
 def internal_availability(body: AvailabilityRequest):
     return availability.check(body.items)
+
+
+@router.post('/internal/stock/operational', dependencies=BUILDER)
+def internal_operational_stock(body: StockLookup):
+    """Step 22 (ADR 0028): sellable units per product and operational warehouse, for the PC builder."""
+    return availability.operational_stock(body.product_ids)
 
 
 @router.post('/internal/reservations', dependencies=TRUSTED)
