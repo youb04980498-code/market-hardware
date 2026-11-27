@@ -8,6 +8,11 @@ def order_context(order_id):
     return remote(SERVICE, 'orders', 'GET', f'/internal/orders/{order_id}')
 
 
+def order_contact(order_id):
+    """Name and e-mail of the order's customer (step 21), read from Orders, never from its tables."""
+    return remote(SERVICE, 'orders', 'GET', f'/internal/orders/{order_id}/contact')
+
+
 def customer_order(order_id, bearer):
     """Reads the order as the calling customer, so Orders enforces ownership."""
     return remote(SERVICE, 'orders', 'GET', f'/api/orders/{order_id}', bearer=bearer)

@@ -62,4 +62,12 @@ describe("order invoice", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+
+  it("says when the invoice was e-mailed", async () => {
+    answer(200, { ...issued, emailed_at: "2026-11-27T10:30:05Z" });
+    render(<OrderInvoice orderId="501" paid />);
+    expect(
+      await screen.findByText(/Envoyée par e-mail le/),
+    ).toBeInTheDocument();
+  });
 });

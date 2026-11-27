@@ -22,6 +22,12 @@ def mark_refunded(conn, order_id):
     conn.execute("UPDATE orders.orders SET status='REFUNDED' WHERE order_id=%s AND status IN ('PAID','SHIPPED','DELIVERED','STOCK_RESERVED')", (order_id,))
 
 
+def contact(conn, order_id):
+    """The customer's name and e-mail for one order (step 21: confirmation e-mail sent by Payments)."""
+    return conn.execute('''SELECT c.first_name, c.last_name, c.email FROM orders.orders o
+                JOIN orders.customers c USING(customer_id) WHERE o.order_id=%s''', (order_id,)).fetchone()
+
+
 def upsert_customer(conn, user):
     return conn.execute('''INSERT INTO orders.customers(auth_user_id,first_name,last_name,email)
                 VALUES(%s,%s,%s,%s) ON CONFLICT(auth_user_id) DO UPDATE SET auth_user_id=excluded.auth_user_id RETURNING customer_id''',

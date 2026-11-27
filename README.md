@@ -2,7 +2,7 @@
 
 A local e-commerce and data platform for computer hardware. Docker runs the application and stores; GitHub holds source, contracts and synthetic seed data.
 
-Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, Orders, Inventory and simulated Payments; durable checkout Sagas/outboxes; Kafka, Spark/Delta analytics; monitoring, alerts and isolated recovery tooling. Automatic invoice PDFs (step 20, [ADR 0026](docs/ADR/0026-factures-pdf-automatiques.md)). **AI/PC Builder and confirmation-email workers remain unfinished.** Local payments are simulated and the gateway uses loopback HTTP.
+Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, Orders, Inventory and simulated Payments; durable checkout Sagas/outboxes; Kafka, Spark/Delta analytics; monitoring, alerts and isolated recovery tooling. Automatic invoice PDFs and confirmation e-mails to Mailpit (steps 20-21, [ADR 0026](docs/ADR/0026-factures-pdf-automatiques.md), [ADR 0027](docs/ADR/0027-e-mails-de-confirmation.md)). **AI/PC Builder remains unfinished.** Local payments are simulated and the gateway uses loopback HTTP.
 
 ## Read this first
 
@@ -57,7 +57,7 @@ This assumes completed provisioning and enabled Kafka publication. Never replace
 | Neo4j | [Browser](http://localhost:7474), Bolt `127.0.0.1:7687` | `neo4j`, `NEO4J_PASSWORD` |
 | MinIO | [Console](http://localhost:9001), S3 `127.0.0.1:9000` | `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` |
 | PostgreSQL / MongoDB | `127.0.0.1:5432` / `127.0.0.1:27017` | Root `.env`; applications use restricted accounts |
-| Mailpit | [Mailpit](http://localhost:8025) | Captured local PIM mail; commerce email worker unfinished |
+| Mailpit | [Mailpit](http://localhost:8025) | Captured local mail (PIM and order confirmations with the invoice PDF); relays nothing |
 
 Commerce provisioning creates separate admin/customer/second-customer accounts, retaining existing passwords. Historical disabled seed accounts cannot log in. `UNOPIM_*` credentials belong to product-sync, not a human admin. A fresh clone contains no `.local/LOCAL-ACCESS.md` or another machine's private credential notes.
 

@@ -91,7 +91,7 @@ def public_invoice(row):
     ready = row['status'] == 'ISSUED'
     return {'invoice_id': row['invoice_id'], 'invoice_number': row['invoice_number'], 'order_id': row['order_id'],
             'payment_id': row['payment_id'], 'status': row['status'], 'issued_at': row['issued_at'],
-            'total_cents': row['total_cents'],
+            'total_cents': row['total_cents'], 'emailed_at': row.get('emailed_at'),
             'download_path': f'/api/payments/invoices/{row["invoice_id"]}/pdf' if ready else None}
 
 

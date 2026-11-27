@@ -335,6 +335,45 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
+  # Step 21 (ADR 0027): invoice.ready -> confirmation e-mail with the invoice PDF, sent to Mailpit (relays nothing).
+  notification-worker:
+    image: market-hardware/notification-worker:local
+    build:
+      context: .
+      dockerfile: workers/notifications/Dockerfile
+    command: ["python", "-m", "notification_worker.main"]
+    <<: *commerce
+    environment:
+      <<: *commerce-env
+      PG_PAYMENTS_PASSWORD: ${PG_PAYMENTS_PASSWORD}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-0}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      NOTIFICATION_START_OFFSET: ${NOTIFICATION_START_OFFSET:-latest}
+      INVOICE_S3_ENDPOINT: http://minio:9000
+      INVOICE_STORE_ACCESS_KEY: ${INVOICE_STORE_ACCESS_KEY:-}
+      INVOICE_STORE_SECRET_KEY: ${INVOICE_STORE_SECRET_KEY:-}
+      SMTP_HOST: unopim-mailpit
+      SMTP_PORT: "1025"
+      MAIL_FROM: ${MAIL_FROM:-Market Hardware <commandes@market-hardware.example>}
+      SHOP_PUBLIC_URL: ${SHOP_PUBLIC_URL:-http://localhost:8080}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from market_common.common import connection;
+          from datetime import datetime,UTC;
+          c=connection('payments');
+          s=c.execute("SELECT checked_at FROM monitoring.worker_status WHERE worker_name='notification'").fetchone();
+          assert s and (datetime.now(UTC)-s['checked_at']).total_seconds()<90
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
   orders:
     image: market-hardware/orders:local
     build:

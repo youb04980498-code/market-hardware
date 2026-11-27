@@ -16,6 +16,16 @@ def invoice_settings():
             'access_key': config.get('INVOICE_STORE_ACCESS_KEY'), 'secret_key': config.get('INVOICE_STORE_SECRET_KEY')}
 
 
+def mail_settings():
+    """SMTP server of the confirmation e-mails (step 21). Locally Mailpit, which keeps every message and relays
+    nothing: no e-mail leaves the machine."""
+    config = env()
+    return {'host': config.get('SMTP_HOST', '127.0.0.1'), 'port': int(config.get('SMTP_PORT', '1025')),
+            'sender': config.get('MAIL_FROM', 'Market Hardware <commandes@market-hardware.example>'),
+            'timeout': float(config.get('SMTP_TIMEOUT_SECONDS', '10')),
+            'shop_url': config.get('SHOP_PUBLIC_URL', 'http://localhost:8080')}
+
+
 def decline_above_cents():
     """Simulated issuer limit (PAYMENT_DECLINE_ABOVE_CENTS); 0, unset or invalid disables it."""
     try:

@@ -1,0 +1,43 @@
+{
+  "measured_at": "2026-11-27T09:26:55+00:00",
+  "warehouse_id": 365,
+  "smtp_server": "Mailpit (captures, relays nothing)",
+  "steady": {
+    "orders": 20,
+    "one_delivery_each": true,
+    "first_attempt_each": true,
+    "payment_to_email_sent": {
+      "n": 20,
+      "min_s": 3.436,
+      "median_s": 4.822,
+      "p95_s": 5.889,
+      "max_s": 6.176
+    },
+    "invoice_ready_to_email_sent": {
+      "n": 20,
+      "min_s": 1.451,
+      "median_s": 2.634,
+      "p95_s": 3.245,
+      "max_s": 3.492
+    },
+    "one_message_each": true,
+    "pdf_attached_each": true
+  },
+  "smtp_outage": {
+    "orders_paid_during_outage": 5,
+    "outage_seconds": 60.3,
+    "sent_during_outage": 0,
+    "failed_attempts_recorded": 5,
+    "seconds_to_send_all_after_resume": 2.3,
+    "one_delivery_each": true,
+    "attempts_after_recovery": [
+      1,
+      1,
+      2,
+      3,
+      3
+    ],
+    "one_message_each": true,
+    "pdf_attached_each": true
+  }
+}

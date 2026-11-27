@@ -45,6 +45,7 @@ Business code lives with its owner; `main.py` is the implementation, not a root-
 | checkout-saga | `workers/checkout-saga` / `checkout_saga.main` | `checkout-saga` |
 | log-retention | `workers/log-retention` / `log_retention.main` | `log-retention` |
 | invoice-worker | `workers/invoice` / `invoice_worker.main` (Payments-owned, reuses `payment_service`) | `invoice-worker` |
+| notification-worker | `workers/notifications` / `notification_worker.main` (Payments-owned, SMTP to Mailpit) | `notification-worker` |
 | analytics | `services/analytics-service` / `analytics_service.main:app` | `analytics` |
 | analytics-worker | `data/pipelines/lakehouse` / `market_lakehouse.main` | `analytics-worker` |
 

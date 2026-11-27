@@ -21,12 +21,16 @@ def by_payment(conn, payment_id):
 
 
 def by_id(conn, invoice_id):
-    return conn.execute('''SELECT i.*, p.owner_user_id FROM payments.invoices i
+    return conn.execute('''SELECT i.*, p.owner_user_id,
+        (SELECT d.sent_at FROM payments.notification_deliveries d WHERE d.invoice_id=i.invoice_id AND d.status='SENT') AS emailed_at
+        FROM payments.invoices i
         JOIN payments.payments p USING(payment_id) WHERE i.invoice_id=%s''', (invoice_id,)).fetchone()
 
 
 def latest_for_order(conn, order_id):
-    return conn.execute('''SELECT i.*, p.owner_user_id FROM payments.invoices i
+    return conn.execute('''SELECT i.*, p.owner_user_id,
+        (SELECT d.sent_at FROM payments.notification_deliveries d WHERE d.invoice_id=i.invoice_id AND d.status='SENT') AS emailed_at
+        FROM payments.invoices i
         JOIN payments.payments p USING(payment_id) WHERE i.order_id=%s
         ORDER BY (i.status='ISSUED') DESC, i.invoice_id DESC LIMIT 1''', (order_id,)).fetchone()
 

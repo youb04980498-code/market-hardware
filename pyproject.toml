@@ -23,6 +23,7 @@ packages = [
     "checkout_saga",
     "log_retention",
     "invoice_worker",
+    "notification_worker",
 ]
 
 [tool.setuptools.package-dir]
@@ -40,9 +41,10 @@ outbox_publisher = "workers/outbox-publisher/outbox_publisher"
 checkout_saga = "workers/checkout-saga/checkout_saga"
 log_retention = "workers/log-retention/log_retention"
 invoice_worker = "workers/invoice/invoice_worker"
+notification_worker = "workers/notifications/notification_worker"
 
 [tool.ruff.lint.isort]
-known-first-party = ["market_common", "market_analytics", "catalog_service", "analytics_service", "market_lakehouse", "auth_service", "orders_service", "stock_service", "payment_service", "product_sync", "outbox_publisher", "checkout_saga", "log_retention", "invoice_worker"]
+known-first-party = ["market_common", "market_analytics", "catalog_service", "analytics_service", "market_lakehouse", "auth_service", "orders_service", "stock_service", "payment_service", "product_sync", "outbox_publisher", "checkout_saga", "log_retention", "invoice_worker", "notification_worker"]
 
 [tool.ruff.lint.per-file-ignores]
 "services/analytics-service/app/schemas/analytics.py" = ["UP046"]

@@ -126,6 +126,7 @@ export interface Invoice {
   issued_at: string;
   total_cents: number;
   download_path: string | null;
+  emailed_at?: string | null;
 }
 export interface Payment {
   payment_id: number;

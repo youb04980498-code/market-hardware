@@ -7,6 +7,14 @@ from ..security.dependencies import roles
 PUBLIC_SAGA_FIELDS = ['step', 'payment_id', 'attempts', 'failure_code', 'next_attempt_at']
 
 
+def read_contact(order_id):
+    with transaction() as conn:
+        contact = orders.contact(conn, order_id)
+    if contact is None:
+        order_not_found()
+    return contact
+
+
 def read_order(order_id, user=None, internal_view=False):
     with transaction() as conn:
         order = orders.by_id(conn, order_id)

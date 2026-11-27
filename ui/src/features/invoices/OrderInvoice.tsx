@@ -51,6 +51,12 @@ export function OrderInvoice({
         {money(invoice.total_cents)}
         {invoice.status === "VOID" && " · annulée"}
       </p>
+      <p className="small muted">
+        {invoice.emailed_at
+          ? "Envoyée par e-mail le " +
+            new Date(invoice.emailed_at).toLocaleString("fr-FR")
+          : "Envoi par e-mail en cours…"}
+      </p>
       {invoice.download_path && (
         <button
           type="button"
