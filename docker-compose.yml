@@ -350,9 +350,31 @@ services:
       NEO4J_HTTP_URL: http://neo4j:7474
       NEO4J_PASSWORD: ${NEO4J_PASSWORD}
       BUILDER_CATALOG_CACHE_SECONDS: ${BUILDER_CATALOG_CACHE_SECONDS:-30}
+      # Step 22b (ADR 0029): optional local LLM. Without it, /api/ai/chat answers with the rule-based parser.
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+      OLLAMA_TIMEOUT_SECONDS: ${OLLAMA_TIMEOUT_SECONDS:-90}
     depends_on:
       auth:
         condition: service_healthy
+  # Step 22b (ADR 0029): local LLM (Qwen) for the PC assistant. CPU only; optional profile `ai`.
+  # It interprets requests and explains solver results; it never chooses parts, prices or compatibility.
+  ollama:
+    image: ollama/ollama:0.9.6@sha256:f478761c18fea69b1624e095bce0f8aab06825d09ccabcd0f88828db0df185ce
+    profiles: [ai]
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - ollamadata:/root/.ollama
+    mem_limit: ${OLLAMA_MEM_LIMIT:-4g}
+    healthcheck:
+      test: [CMD, ollama, list]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
   # Step 21 (ADR 0027): invoice.ready -> confirmation e-mail with the invoice PDF, sent to Mailpit (relays nothing).
   notification-worker:
     image: market-hardware/notification-worker:local
@@ -817,6 +839,8 @@ services:
     restart: unless-stopped
 
 volumes:
+  ollamadata:
+    name: market-hardware_ollamadata
   neo4jdata:
     name: market-hardware_neo4jdata
   pgdata:

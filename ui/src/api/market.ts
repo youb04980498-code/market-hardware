@@ -11,6 +11,8 @@ import type {
   Payment,
   BuildRequest,
   PcBuild,
+  ChatConstraints,
+  ChatReply,
 } from "../types";
 export function numericProductId(id: string): number {
   const value = Number(id);
@@ -96,4 +98,14 @@ export const composeBuild = (body: BuildRequest) =>
     method: "POST",
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(60000),
+  });
+export const askAssistant = (
+  message: string,
+  context: ChatConstraints | null,
+) =>
+  request<ChatReply>("/api/ai/chat", {
+    method: "POST",
+    body: JSON.stringify({ message, context }),
+    // A local LLM on the CPU: extraction and explanation can take tens of seconds.
+    signal: AbortSignal.timeout(180000),
   });

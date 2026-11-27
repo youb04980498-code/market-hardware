@@ -1,13 +1,13 @@
-"""Public /api/ai endpoints (step 22a: the PC Build Solver; the conversational assistant comes in 22b)."""
+"""Public /api/ai endpoints: the PC Build Solver (step 22a) and the conversational assistant (step 22b)."""
 from fastapi import APIRouter
 
 from market_common.common import fail, remote
 
 from ..core.config import SERVICE
 from ..repositories import graph
-from ..schemas.build import BuildRequest, BuildResponse
+from ..schemas.build import BuildRequest, BuildResponse, ChatRequest, ChatResponse
 from ..security.dependencies import USER
-from ..services import builds
+from ..services import assistant, builds
 
 router = APIRouter()
 
@@ -16,6 +16,12 @@ router = APIRouter()
 def create_build(body: BuildRequest, user=USER):
     """A complete, compatible PC within budget from one warehouse, with its evidence; or no_feasible_build."""
     return builds.build(body)
+
+
+@router.post('/api/ai/chat', response_model=ChatResponse)
+def chat(body: ChatRequest, user=USER):
+    """Natural-language request: the LLM extracts the constraints and explains; the solver chooses the parts."""
+    return assistant.chat(body)
 
 
 @router.get('/health')

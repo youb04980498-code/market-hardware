@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { BuildResult } from "./Builder";
+import { Assistant, BuildResult } from "./Builder";
 import type { PcBuild } from "../../types";
 
 const build: PcBuild = {
@@ -101,5 +101,82 @@ describe("PC builder result", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/379,92 €/)).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("PC assistant", () => {
+  const constraints = {
+    budget_euros: 1200,
+    usage: "gaming" as const,
+    min_ram_gb: 32,
+    min_storage_gb: null,
+    cpu_brand: null,
+  };
+  const reply = {
+    status: "BUILD" as const,
+    reply:
+      "Le Ryzen et la Radeon sont faits pour le jeu.\n\nVoici une configuration à 1 178,00 €.",
+    constraints,
+    constraints_source: "llm" as const,
+    explanation_source: "llm" as const,
+    model: "qwen2.5:1.5b",
+    llm_seconds: { extract: 5, explain: 9 },
+    build,
+  };
+
+  it("shows the answer, says who read the request and passes the build on", async () => {
+    const ask = vi.fn().mockResolvedValue(reply);
+    const onReply = vi.fn();
+    render(<Assistant onReply={onReply} ask={ask} />);
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Un PC pour jouer à 1 200 € avec 32 Go" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Demander" }));
+    expect(await screen.findByText(/faits pour le jeu/)).toBeInTheDocument();
+    expect(screen.getByText(/1 178,00 €/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Demande lue par qwen2.5:1.5b/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/chiffres calculés par le solveur/),
+    ).toBeInTheDocument();
+    expect(ask).toHaveBeenCalledWith(
+      "Un PC pour jouer à 1 200 € avec 32 Go",
+      null,
+    );
+    expect(onReply).toHaveBeenCalledWith(reply);
+  });
+
+  it("sends the previous constraints with a follow-up, until a new request", async () => {
+    const ask = vi.fn().mockResolvedValue(reply);
+    render(<Assistant onReply={vi.fn()} ask={ask} />);
+    const box = screen.getByRole("textbox");
+    fireEvent.change(box, { target: { value: "PC jeu 1200 €" } });
+    fireEvent.click(screen.getByRole("button", { name: "Demander" }));
+    await screen.findByText(/faits pour le jeu/);
+    fireEvent.change(box, { target: { value: "et avec 64 Go ?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Demander" }));
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    expect(ask).toHaveBeenLastCalledWith("et avec 64 Go ?", constraints);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Nouvelle demande" }),
+    );
+    expect(screen.queryByText(/faits pour le jeu/)).not.toBeInTheDocument();
+  });
+
+  it("says when the rules read the request instead of the AI", async () => {
+    const ask = vi.fn().mockResolvedValue({
+      ...reply,
+      constraints_source: "rules",
+      explanation_source: "template",
+    });
+    render(<Assistant onReply={vi.fn()} ask={ask} />);
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "PC 800 €" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Demander" }));
+    expect(
+      await screen.findByText(/assistant IA indisponible/),
+    ).toBeInTheDocument();
   });
 });

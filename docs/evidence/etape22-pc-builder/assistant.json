@@ -1,0 +1,408 @@
+{
+  "measured_at": "2026-11-27T11:13:25+00:00",
+  "model": "qwen2.5:1.5b (CPU)",
+  "with_llm": {
+    "requests": 7,
+    "constraints_ok": 7,
+    "never_over_budget": true,
+    "statuses": {
+      "no_feasible_build": 1,
+      "needs_information": 1,
+      "BUILD": 5
+    },
+    "explained_by_llm": 5,
+    "seconds": {
+      "median": 18.7,
+      "max": 23.0
+    },
+    "cases": [
+      {
+        "message": "Compose un PC gaming complet, compatible, disponible et à moins de 1 200 €, pour jouer en 1440p, avec 32 Go de RAM",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 1200,
+          "usage": "gaming",
+          "min_ram_gb": 32
+        },
+        "understood": {
+          "budget_euros": 1200,
+          "usage": "gaming",
+          "min_ram_gb": 32
+        },
+        "constraints_source": "llm",
+        "explanation_source": "llm",
+        "total_cents": 117200,
+        "budget_cents": 120000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 12.28,
+          "explain": 8.99
+        },
+        "seconds": 22.6,
+        "reply": "Ce matériel convient parfaitement pour un jeu vidéo. Le processeur Ryzen 5 7600 offre une performance élevée, tandis que la carte graphique Radeon RX 7800 XT assure des performances de pointe. Avec 32 Go de mémoire Vengeance DDR5, vous disposerez d'un stockage et d'une vitesse de mise à jour optimales pour vos jeux vidéo.\n\nVoici une configuration à 1 172,00 €, qui laisse 28,00 € sur votre budget. Elle associe le processeur Ryzen 5 7600 et la carte graphique Radeon RX 7800 XT, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Paris Nord (Paris). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "Je veux un ordi pour faire du montage vidéo, budget 2000 euros, processeur AMD et 2 To de stockage",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 2000,
+          "usage": "creation",
+          "min_storage_gb": 2000,
+          "cpu_brand": "AMD"
+        },
+        "understood": {
+          "budget_euros": 2000,
+          "usage": "creation",
+          "min_storage_gb": 2000,
+          "cpu_brand": "AMD"
+        },
+        "constraints_source": "llm",
+        "explanation_source": "llm",
+        "total_cents": 148200,
+        "budget_cents": 200000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 6.82,
+          "explain": 8.83
+        },
+        "seconds": 16.7,
+        "reply": "Ce matériel convient parfaitement à vos besoins en créations vidéo et 3D, avec un processeur de qualité élevé pour une performance optimale et une carte graphique forte pour des rendus visuels exceptionnels. La mémoire RAM rapide complémente également votre expérience.\n\nVoici une configuration à 1 482,00 €, qui laisse 518,00 € sur votre budget. Elle associe le processeur Ryzen 7 7800X3D et la carte graphique Radeon RX 7800 XT, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Paris Nord (Paris). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "PC pour jouer à 800€",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 800,
+          "usage": "gaming"
+        },
+        "understood": {
+          "budget_euros": 800,
+          "usage": "gaming"
+        },
+        "constraints_source": "llm",
+        "explanation_source": "llm",
+        "total_cents": 79374,
+        "budget_cents": 80000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 7.85,
+          "explain": 10.45
+        },
+        "seconds": 19.9,
+        "reply": "Ce matériel convient parfaitement pour jouer à des jeux vidéo. Le processeur AMD Ryzen 9 5950X offre un score élevé de performance, tandis que la carte graphique ASUS TUF Gaming Radeon RX 9060 XT assure une bonne qualité de jeu avec un score aussi élevé. La mémoire DDR4 Corsair Vengeance LPX 16GB est également idéale pour les jeux vidéo en offrant une vitesse élevée.\n\nVoici une configuration à 793,74 €, qui laisse 6,26 € sur votre budget. Elle associe le processeur AMD Ryzen 9 5950X et la carte graphique ASUS TUF Gaming Radeon RX 9060 XT, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Lille Lesquin (Lille). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "Un PC de bureautique pour 500 euros avec un processeur Intel",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 500,
+          "usage": "office",
+          "cpu_brand": "Intel"
+        },
+        "understood": {
+          "budget_euros": 500,
+          "usage": "office",
+          "cpu_brand": "Intel"
+        },
+        "constraints_source": "llm",
+        "explanation_source": "llm",
+        "total_cents": 48566,
+        "budget_cents": 50000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 6.16,
+          "explain": 11.23
+        },
+        "seconds": 18.7,
+        "reply": "Ce matériel convient parfaitement pour les tâches bureautiques. Le processeur Intel Core Ultra 5 225 offre une performance solide, tandis que la carte graphique intégrée assure un bon rendu des applications sans nécessiter d'outils supplémentaires. La mémoire Crucial DDR5-4800 satisfera également vos besoins en stockage et performances.\n\nVoici une configuration à 485,66 €, qui laisse 14,34 € sur votre budget. Elle associe le processeur Intel Core Ultra 5 225 (Tray) avec la puce graphique intégrée, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Strasbourg Entzheim (Strasbourg). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "Une config pour streamer et faire de la 3D, 1 500 €, 64 Go de RAM",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 1500,
+          "usage": "creation",
+          "min_ram_gb": 64
+        },
+        "understood": {
+          "budget_euros": 1500,
+          "usage": "creation",
+          "min_ram_gb": 64
+        },
+        "constraints_source": "llm",
+        "explanation_source": "llm",
+        "total_cents": 149200,
+        "budget_cents": 150000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 9.53,
+          "explain": 11.71
+        },
+        "seconds": 23.0,
+        "reply": "Ce matériel convient parfaitement pour vos besoins en création vidéo et 3D. Le processeur Ryzen 7 7800X3D avec un score de 97/100 offre une performance élevée, tandis que la carte graphique Radeon RX 7800 XT avec 94/100 est idéale pour les tâches créatives. Les 64GB de RAM Ripjaws enfin complètent l'ensemble pour des performances optimales.\n\nVoici une configuration à 1 492,00 €, qui laisse 8,00 € sur votre budget. Elle associe le processeur Ryzen 7 7800X3D et la carte graphique Radeon RX 7800 XT, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Paris Nord (Paris). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "un petit pc de bureau pas cher pour mes parents",
+        "http": 200,
+        "status": "needs_information",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": null,
+          "usage": "office"
+        },
+        "understood": {
+          "budget_euros": null,
+          "usage": "office"
+        },
+        "constraints_source": "llm",
+        "explanation_source": null,
+        "total_cents": null,
+        "budget_cents": null,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 6.62,
+          "explain": 0.0
+        },
+        "seconds": 7.0,
+        "reply": "Quel est votre budget, en euros ? Précisez aussi l'usage (jeu, création ou bureautique) si vous le souhaitez."
+      },
+      {
+        "message": "PC gamer 300 euros",
+        "http": 200,
+        "status": "no_feasible_build",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 300,
+          "usage": "gaming"
+        },
+        "understood": {
+          "budget_euros": 300,
+          "usage": "gaming"
+        },
+        "constraints_source": "llm",
+        "explanation_source": "template",
+        "total_cents": null,
+        "budget_cents": 30000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 3.03,
+          "explain": 0.0
+        },
+        "seconds": 4.3,
+        "reply": "Aucune configuration complète, compatible et en stock ne tient dans ce budget. Budget minimum pour cet usage et ces exigences : 379,92 € (entrepôt 104)."
+      }
+    ]
+  },
+  "llm_down": {
+    "requests": 7,
+    "constraints_ok": 7,
+    "never_over_budget": true,
+    "statuses": {
+      "no_feasible_build": 1,
+      "needs_information": 1,
+      "BUILD": 5
+    },
+    "explained_by_llm": 0,
+    "seconds": {
+      "median": 0.8,
+      "max": 5.1
+    },
+    "cases": [
+      {
+        "message": "Compose un PC gaming complet, compatible, disponible et à moins de 1 200 €, pour jouer en 1440p, avec 32 Go de RAM",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 1200,
+          "usage": "gaming",
+          "min_ram_gb": 32
+        },
+        "understood": {
+          "budget_euros": 1200,
+          "usage": "gaming",
+          "min_ram_gb": 32
+        },
+        "constraints_source": "rules",
+        "explanation_source": "template",
+        "total_cents": 117200,
+        "budget_cents": 120000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 0.0,
+          "explain": 0.0
+        },
+        "seconds": 5.1,
+        "reply": "Voici une configuration à 1 172,00 €, qui laisse 28,00 € sur votre budget. Elle associe le processeur Ryzen 5 7600 et la carte graphique Radeon RX 7800 XT, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Paris Nord (Paris). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "Je veux un ordi pour faire du montage vidéo, budget 2000 euros, processeur AMD et 2 To de stockage",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 2000,
+          "usage": "creation",
+          "min_storage_gb": 2000,
+          "cpu_brand": "AMD"
+        },
+        "understood": {
+          "budget_euros": 2000,
+          "usage": "creation",
+          "min_storage_gb": 2000,
+          "cpu_brand": "AMD"
+        },
+        "constraints_source": "rules",
+        "explanation_source": "template",
+        "total_cents": 148200,
+        "budget_cents": 200000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 0.0,
+          "explain": 0.0
+        },
+        "seconds": 1.0,
+        "reply": "Voici une configuration à 1 482,00 €, qui laisse 518,00 € sur votre budget. Elle associe le processeur Ryzen 7 7800X3D et la carte graphique Radeon RX 7800 XT, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Paris Nord (Paris). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "PC pour jouer à 800€",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 800,
+          "usage": "gaming"
+        },
+        "understood": {
+          "budget_euros": 800,
+          "usage": "gaming"
+        },
+        "constraints_source": "rules",
+        "explanation_source": "template",
+        "total_cents": 79374,
+        "budget_cents": 80000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 0.0,
+          "explain": 0.0
+        },
+        "seconds": 0.8,
+        "reply": "Voici une configuration à 793,74 €, qui laisse 6,26 € sur votre budget. Elle associe le processeur AMD Ryzen 9 5950X et la carte graphique ASUS TUF Gaming Radeon RX 9060 XT, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Lille Lesquin (Lille). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "Un PC de bureautique pour 500 euros avec un processeur Intel",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 500,
+          "usage": "office",
+          "cpu_brand": "Intel"
+        },
+        "understood": {
+          "budget_euros": 500,
+          "usage": "office",
+          "cpu_brand": "Intel"
+        },
+        "constraints_source": "rules",
+        "explanation_source": "template",
+        "total_cents": 48566,
+        "budget_cents": 50000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 0.0,
+          "explain": 0.0
+        },
+        "seconds": 0.6,
+        "reply": "Voici une configuration à 485,66 €, qui laisse 14,34 € sur votre budget. Elle associe le processeur Intel Core Ultra 5 225 (Tray) avec la puce graphique intégrée, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Strasbourg Entzheim (Strasbourg). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "Une config pour streamer et faire de la 3D, 1 500 €, 64 Go de RAM",
+        "http": 200,
+        "status": "BUILD",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 1500,
+          "usage": "creation",
+          "min_ram_gb": 64
+        },
+        "understood": {
+          "budget_euros": 1500,
+          "usage": "creation",
+          "min_ram_gb": 64
+        },
+        "constraints_source": "rules",
+        "explanation_source": "template",
+        "total_cents": 149200,
+        "budget_cents": 150000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 0.0,
+          "explain": 0.0
+        },
+        "seconds": 0.6,
+        "reply": "Voici une configuration à 1 492,00 €, qui laisse 8,00 € sur votre budget. Elle associe le processeur Ryzen 7 7800X3D et la carte graphique Radeon RX 7800 XT, qui donnent le meilleur score possible pour cet usage dans le budget. Toutes les pièces partent de l'entrepôt Paris Nord (Paris). Chaque compatibilité est prouvée par le graphe, sauf la version du BIOS, que les fiches ne précisent pas : la configuration n'est donc pas déclarée entièrement validée."
+      },
+      {
+        "message": "un petit pc de bureau pas cher pour mes parents",
+        "http": 200,
+        "status": "needs_information",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": null,
+          "usage": "office"
+        },
+        "understood": {
+          "budget_euros": null,
+          "usage": "office"
+        },
+        "constraints_source": "rules",
+        "explanation_source": null,
+        "total_cents": null,
+        "budget_cents": null,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 0.0,
+          "explain": 0.0
+        },
+        "seconds": 0.4,
+        "reply": "Quel est votre budget, en euros ? Précisez aussi l'usage (jeu, création ou bureautique) si vous le souhaitez."
+      },
+      {
+        "message": "PC gamer 300 euros",
+        "http": 200,
+        "status": "no_feasible_build",
+        "constraints_ok": true,
+        "expected": {
+          "budget_euros": 300,
+          "usage": "gaming"
+        },
+        "understood": {
+          "budget_euros": 300,
+          "usage": "gaming"
+        },
+        "constraints_source": "rules",
+        "explanation_source": "template",
+        "total_cents": null,
+        "budget_cents": 30000,
+        "within_budget": true,
+        "llm_seconds": {
+          "extract": 0.0,
+          "explain": 0.0
+        },
+        "seconds": 0.8,
+        "reply": "Aucune configuration complète, compatible et en stock ne tient dans ce budget. Budget minimum pour cet usage et ces exigences : 379,92 € (entrepôt 104)."
+      }
+    ]
+  }
+}

@@ -1896,3 +1896,37 @@ select {
 .builder-checks li.check-FAILED {
   border-left-color: var(--error);
 }
+/* Step 22b: assistant. */
+.builder-assistant {
+  text-align: left;
+  display: grid;
+  gap: 10px;
+  margin-top: 32px;
+}
+.assistant-turn {
+  padding: 10px 14px;
+  border-radius: 8px;
+  max-width: 85%;
+}
+.assistant-turn p {
+  margin: 0 0 6px;
+}
+.assistant-turn.client {
+  background: var(--accent);
+  justify-self: end;
+}
+.assistant-turn.assistant {
+  background: var(--surface);
+}
+.assistant-form {
+  display: grid;
+  gap: 8px;
+}
+.assistant-form textarea {
+  width: 100%;
+  font: inherit;
+}
+.assistant-actions {
+  display: flex;
+  gap: 10px;
+}

@@ -55,3 +55,31 @@ Le jeu à 2 000 € laisse 658 € : aucun meilleur score n'existe avant 2 910 �
   - chaque nouvel essai dans les 5 minutes retombe sur le verrou.
 - **Remise en état vérifiée** : `product-sync` relancé, prix de `MH-CPU-1001` identique dans UnoPim et la boutique (189,00 €, version 82), synchronisation de nouveau sans erreur, service `healthy`. Les tentatives refusées ont ajouté 37 718 lignes au journal technique `sync_errors` (rien n'a été supprimé).
 - **Correction proposée à Youb**, non faite ici car c'est son worker : intercepter SIGTERM dans `product-sync` pour libérer le verrou entre deux produits avant de s'arrêter.
+
+# Étape 22b : assistant IA (Ollama et Qwen)
+
+[ADR 0029](../../ADR/0029-assistant-ia-qwen.md). Le modèle `qwen2.5:1.5b` tourne sur le processeur, dans le profil `ai`.
+
+```powershell
+docker compose --profile ai up -d ollama
+docker compose exec ollama ollama pull qwen2.5:1.5b
+python scripts/benchmark-pc-assistant.py --with-llm-down --out docs/evidence/etape22-pc-builder/assistant.json
+```
+
+| Passage | Demandes comprises | Résultats | Jamais au-dessus du budget | Temps médian (max) |
+|---|---|---|---|---|
+| Avec Qwen | 7 / 7 | 5 configurations, 1 question (pas de budget), 1 refus (300 €) | oui | 18,7 s (23,0 s) |
+| Ollama arrêté (règles) | 7 / 7 | identiques | oui | 0,8 s (5,1 s au premier appel) |
+
+Les chiffres de chaque réponse (total, reste, pièces) viennent du résultat du solveur. Qwen n'ajoute que 2 ou 3 phrases sur le choix du processeur et de la carte graphique : 5 explications sur 5 ont passé le contrôle « aucun prix, aucun nombre d'images par seconde ».
+
+**Ce que la première mesure a fait corriger** :
+- Qwen seul a mal lu « streamer et faire de la 3D », compris comme bureautique : les règles sûres priment maintenant ;
+- ses explications citaient des montants réels dans des phrases fausses, en 30 à 40 s : il ne reçoit plus aucun montant ;
+- un test a montré qu'il pouvait inventer une marque de processeur : elle est ancrée dans le message.
+
+| Fichier | Ce qu'il prouve |
+|---|---|
+| `services/ai-assistant/tests/test_assistant.py` (22) | Ancrage des nombres et de la marque, règles prioritaires, repli sur les règles, question sans budget, relance, contexte falsifié, explication avec prix rejetée, aucun montant envoyé au LLM, disjoncteur |
+| `tests/integration/test_pc_assistant_api.py` (6) | Avec le vrai Qwen : configuration et chiffres du solveur, question sans budget, relance, refus expliqué, contexte falsifié, 401 et 422 |
+| `ui/src/storefront/pages/builder.test.tsx` (+3) | Réponse affichée avec sa source, relance avec le contexte, mention du repli |

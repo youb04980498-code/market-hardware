@@ -186,3 +186,21 @@ export interface BuildRequest {
   requirements: { min_ram_gb?: number; min_storage_gb?: number };
   preferences: { cpu_brand?: "AMD" | "Intel" };
 }
+// Step 22b: conversational assistant (POST /api/ai/chat).
+export interface ChatConstraints {
+  budget_euros: number | null;
+  usage: "gaming" | "creation" | "office" | null;
+  min_ram_gb: number | null;
+  min_storage_gb: number | null;
+  cpu_brand: "AMD" | "Intel" | null;
+}
+export interface ChatReply {
+  status: "BUILD" | "no_feasible_build" | "needs_information";
+  reply: string;
+  constraints: ChatConstraints;
+  constraints_source: "llm" | "rules";
+  explanation_source: "llm" | "template" | null;
+  model: string;
+  llm_seconds: { extract: number; explain: number };
+  build: PcBuild | null;
+}

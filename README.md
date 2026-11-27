@@ -2,7 +2,7 @@
 
 A local e-commerce and data platform for computer hardware. Docker runs the application and stores; GitHub holds source, contracts and synthetic seed data.
 
-Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, Orders, Inventory and simulated Payments; durable checkout Sagas/outboxes; Kafka, Spark/Delta analytics; monitoring, alerts and isolated recovery tooling. Automatic invoice PDFs and confirmation e-mails to Mailpit (steps 20-21, [ADR 0026](docs/ADR/0026-factures-pdf-automatiques.md), [ADR 0027](docs/ADR/0027-e-mails-de-confirmation.md)). PC Build Solver and storefront configurator (step 22a, [ADR 0028](docs/ADR/0028-pc-builder-solveur.md)). **The conversational AI assistant (Ollama/Qwen) remains unfinished.** Local payments are simulated and the gateway uses loopback HTTP.
+Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, Orders, Inventory and simulated Payments; durable checkout Sagas/outboxes; Kafka, Spark/Delta analytics; monitoring, alerts and isolated recovery tooling. Automatic invoice PDFs and confirmation e-mails to Mailpit (steps 20-21, [ADR 0026](docs/ADR/0026-factures-pdf-automatiques.md), [ADR 0027](docs/ADR/0027-e-mails-de-confirmation.md)). PC Build Solver, storefront configurator and its local AI assistant (steps 22a-22b, [ADR 0028](docs/ADR/0028-pc-builder-solveur.md), [ADR 0029](docs/ADR/0029-assistant-ia-qwen.md); Ollama/Qwen in the optional `ai` profile, rule fallback without it). Local payments are simulated and the gateway uses loopback HTTP.
 
 ## Read this first
 

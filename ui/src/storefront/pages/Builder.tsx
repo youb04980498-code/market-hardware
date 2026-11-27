@@ -1,10 +1,16 @@
 import { Cpu } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { composeBuild } from "../../api/market";
+import { askAssistant, composeBuild } from "../../api/market";
 import { useAuth } from "../../auth/session";
 import { money } from "../../shared/utils";
-import type { BuildRequest, PcBuild, Product } from "../../types";
+import type {
+  BuildRequest,
+  ChatConstraints,
+  ChatReply,
+  PcBuild,
+  Product,
+} from "../../types";
 import { useCart } from "../cart";
 
 const CATEGORY: Record<string, string> = {
@@ -45,6 +51,17 @@ export default function Builder() {
   const [build, setBuild] = useState<PcBuild>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  function showAssistantResult(reply: ChatReply) {
+    // The form mirrors what the assistant understood, so the customer can adjust it by hand.
+    const c = reply.constraints;
+    if (c.budget_euros) setBudget(String(c.budget_euros));
+    if (c.usage) setUsage(c.usage);
+    setRam(c.min_ram_gb ? String(c.min_ram_gb) : "");
+    setStorage(c.min_storage_gb ? String(c.min_storage_gb) : "");
+    setBrand(c.cpu_brand ?? "");
+    setBuild(reply.build ?? undefined);
+  }
 
   async function compose(event: React.FormEvent) {
     event.preventDefault();
@@ -101,6 +118,9 @@ export default function Builder() {
           composer une configuration.
         </p>
       ) : (
+        <Assistant onReply={showAssistantResult} />
+      )}
+      {user && (
         <form className="builder-controls panel" onSubmit={compose}>
           <label>
             Budget (€)
@@ -285,6 +305,111 @@ export function BuildResult({
           configuration {build.build_id}
         </p>
       </div>
+    </section>
+  );
+}
+
+interface Turn {
+  role: "client" | "assistant";
+  text: string;
+  note?: string;
+}
+
+/** Step 22b (ADR 0029): Qwen reads the request and explains; the solver alone chooses the parts. */
+export function Assistant({
+  onReply,
+  ask = askAssistant,
+}: {
+  onReply: (reply: ChatReply) => void;
+  ask?: typeof askAssistant;
+}) {
+  const [message, setMessage] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [context, setContext] = useState<ChatConstraints | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function send(event: React.FormEvent) {
+    event.preventDefault();
+    const text = message.trim();
+    if (!text) return;
+    setBusy(true);
+    setError("");
+    setTurns((t) => [...t, { role: "client", text }]);
+    try {
+      const reply = await ask(text, context);
+      setContext(reply.constraints);
+      setTurns((t) => [
+        ...t,
+        {
+          role: "assistant",
+          text: reply.reply,
+          note:
+            (reply.constraints_source === "llm"
+              ? `Demande lue par ${reply.model}`
+              : "Demande lue par les règles (assistant IA indisponible)") +
+            (reply.explanation_source === "llm"
+              ? " · explication rédigée par l'IA, chiffres calculés par le solveur"
+              : ""),
+        },
+      ]);
+      setMessage("");
+      onReply(reply);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Service indisponible");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="panel builder-assistant">
+      <h2>Décrivez votre PC</h2>
+      {turns.map((turn, index) => (
+        <div key={index} className={"assistant-turn " + turn.role}>
+          {turn.text.split("\n\n").map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+          {turn.note && <span className="small muted">{turn.note}</span>}
+        </div>
+      ))}
+      {busy && (
+        <p aria-live="polite" className="small muted">
+          L'assistant réfléchit… (modèle local sur le processeur, jusqu'à une
+          minute)
+        </p>
+      )}
+      <form onSubmit={send} className="assistant-form">
+        <label htmlFor="assistant-message" className="small muted">
+          Par exemple : « Un PC pour jouer en 1440p à moins de 1 200 €, avec 32
+          Go de RAM »
+        </label>
+        <textarea
+          id="assistant-message"
+          rows={2}
+          maxLength={1000}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+        <div className="assistant-actions">
+          <button className="button primary" disabled={busy || !message.trim()}>
+            Demander
+          </button>
+          {context && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                setContext(null);
+                setTurns([]);
+              }}
+            >
+              Nouvelle demande
+            </button>
+          )}
+        </div>
+      </form>
+      {error && <p role="alert">{error}</p>}
     </section>
   );
 }

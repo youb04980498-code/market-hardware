@@ -73,3 +73,21 @@ class BuildResponse(BaseModel):
     alternatives: list[Alternative]
     adjustments: list[str]
     solver: dict
+
+
+class ChatRequest(BaseModel):
+    """POST /api/ai/chat (step 22b). `context` carries the constraints of the previous turn."""
+    model_config = ConfigDict(extra='forbid')
+    message: str = Field(min_length=1, max_length=1000)
+    context: dict | None = None
+
+
+class ChatResponse(BaseModel):
+    status: Literal['BUILD', 'no_feasible_build', 'needs_information']
+    reply: str
+    constraints: dict
+    constraints_source: Literal['llm', 'rules']
+    explanation_source: Literal['llm', 'template'] | None
+    model: str
+    llm_seconds: dict
+    build: BuildResponse | None
