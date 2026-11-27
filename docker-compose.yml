@@ -291,11 +291,50 @@ services:
       <<: *commerce-env
       PG_PAYMENTS_PASSWORD: ${PG_PAYMENTS_PASSWORD}
       PAYMENT_DECLINE_ABOVE_CENTS: ${PAYMENT_DECLINE_ABOVE_CENTS:-0}
+      # Step 20: invoice PDFs are read from the private bucket after the ownership check.
+      INVOICE_S3_ENDPOINT: http://minio:9000
+      INVOICE_STORE_ACCESS_KEY: ${INVOICE_STORE_ACCESS_KEY:-}
+      INVOICE_STORE_SECRET_KEY: ${INVOICE_STORE_SECRET_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
       auth:
         condition: service_healthy
+  # Step 20 (ADR 0026): payment.succeeded -> invoice PDF in MinIO -> invoice.ready. Payments-owned worker.
+  invoice-worker:
+    image: market-hardware/invoice-worker:local
+    build:
+      context: .
+      dockerfile: workers/invoice/Dockerfile
+    command: ["python", "-m", "invoice_worker.main"]
+    <<: *commerce
+    environment:
+      <<: *commerce-env
+      PG_PAYMENTS_PASSWORD: ${PG_PAYMENTS_PASSWORD}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-0}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      INVOICE_START_OFFSET: ${INVOICE_START_OFFSET:-latest}
+      INVOICE_S3_ENDPOINT: http://minio:9000
+      INVOICE_STORE_ACCESS_KEY: ${INVOICE_STORE_ACCESS_KEY:-}
+      INVOICE_STORE_SECRET_KEY: ${INVOICE_STORE_SECRET_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from market_common.common import connection;
+          from datetime import datetime,UTC;
+          c=connection('payments');
+          s=c.execute("SELECT checked_at FROM monitoring.worker_status WHERE worker_name='invoice'").fetchone();
+          assert s and (datetime.now(UTC)-s['checked_at']).total_seconds()<90
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
   orders:
     image: market-hardware/orders:local
     build:

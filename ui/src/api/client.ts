@@ -115,7 +115,42 @@ const messages: Record<string, string> = {
   PROMO_CODE_EXISTS: "Ce code existe déjà.",
   INVALID_PROMO_PERIOD: "La date de fin doit suivre la date de début.",
   INVALID_PROMO_VALUE: "Un pourcentage ne peut pas dépasser 100.",
+  INVOICE_NOT_READY: "La facture est en cours de génération.",
+  INVOICE_DOCUMENT_MISSING:
+    "Aucun document n'est stocké pour cette facture (commande historique).",
+  INVOICE_STORE_UNAVAILABLE:
+    "Le stockage des factures est momentanément indisponible. Réessayez.",
 };
+/** Authenticated binary download (step 20: invoice PDF). The file is saved under `filename`. */
+export async function downloadFile(path: string, filename: string) {
+  let response: Response;
+  try {
+    response = await fetch(base + path, {
+      credentials: "include",
+      headers: tokens ? { Authorization: "Bearer " + tokens.access_token } : {},
+      signal: AbortSignal.timeout(20000),
+    });
+  } catch {
+    throw new ApiError(0, "NETWORK", "Connexion interrompue. Réessayez.");
+  }
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    const code = payload.error?.code ?? "REQUEST_FAILED";
+    throw new ApiError(
+      response.status,
+      code,
+      messages[code] ?? "Téléchargement indisponible. Réessayez.",
+    );
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
 export async function request<T>(
   path: string,
   options: RequestInit = {},

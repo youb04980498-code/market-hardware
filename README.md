@@ -2,7 +2,7 @@
 
 A local e-commerce and data platform for computer hardware. Docker runs the application and stores; GitHub holds source, contracts and synthetic seed data.
 
-Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, Orders, Inventory and simulated Payments; durable checkout Sagas/outboxes; Kafka, Spark/Delta analytics; monitoring, alerts and isolated recovery tooling. **AI/PC Builder, automatic invoice PDFs and confirmation-email workers remain unfinished.** Local payments are simulated and the gateway uses loopback HTTP.
+Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, Orders, Inventory and simulated Payments; durable checkout Sagas/outboxes; Kafka, Spark/Delta analytics; monitoring, alerts and isolated recovery tooling. Automatic invoice PDFs (step 20, [ADR 0026](docs/ADR/0026-factures-pdf-automatiques.md)). **AI/PC Builder and confirmation-email workers remain unfinished.** Local payments are simulated and the gateway uses loopback HTTP.
 
 ## Read this first
 

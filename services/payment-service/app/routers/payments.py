@@ -3,10 +3,25 @@ from fastapi import APIRouter, Header, Request, Response
 
 from ..schemas.payment import Pay, Refund, public_payment
 from ..security.dependencies import USER, require_staff
-from ..services import charges, refunds
+from ..services import charges, invoicing, refunds
 
 router = APIRouter()
 REQUEST_KEY = Header(min_length=8, max_length=128)
+PDF = {200: {'content': {'application/pdf': {}}, 'description': 'Invoice document'}}
+
+
+@router.get('/api/payments/orders/{order_id}/invoice')
+def order_invoice(order_id: int, user=USER):
+    """The order's invoice for its customer (owner of the payment) or the staff; generated after payment."""
+    return invoicing.for_order(order_id, user)
+
+
+@router.get('/api/payments/invoices/{invoice_id}/pdf', response_class=Response, responses=PDF)
+def invoice_pdf(invoice_id: int, user=USER):
+    row, data = invoicing.document(invoice_id, user)
+    return Response(data, media_type='application/pdf', headers={
+        'Content-Disposition': f'attachment; filename="{row["invoice_number"]}.pdf"',
+        'Cache-Control': 'private, no-store'})
 
 
 @router.post('/api/payments')

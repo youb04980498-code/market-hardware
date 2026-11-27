@@ -117,6 +117,16 @@ export interface ValidatedCart {
     sufficient: boolean;
   }[];
 }
+export interface Invoice {
+  invoice_id: number;
+  invoice_number: string;
+  order_id: number;
+  payment_id: number;
+  status: "PENDING" | "ISSUED" | "VOID";
+  issued_at: string;
+  total_cents: number;
+  download_path: string | null;
+}
 export interface Payment {
   payment_id: number;
   order_id: number;

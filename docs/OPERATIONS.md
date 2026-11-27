@@ -70,4 +70,4 @@ Start with `docker compose ps -a` and `docker compose logs --tail 100 <service>`
 
 ## Evidence and open work
 
-[Archived reports](archive/README.md) retain implementation details and dated verification. The [V3 specification](MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md) remains the acceptance authority. The full empty-machine bootstrap, AI/PC Builder, generated invoice PDFs and confirmation-email workers must not be claimed complete.
+[Archived reports](archive/README.md) retain implementation details and dated verification. The [V3 specification](MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md) remains the acceptance authority. The full empty-machine bootstrap, AI/PC Builder and confirmation-email workers must not be claimed complete; invoice PDFs are implemented (step 20, `tests/integration/test_invoices_api.py`).

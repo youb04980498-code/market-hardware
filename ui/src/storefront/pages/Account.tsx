@@ -10,6 +10,7 @@ import { orderMessage } from "../../shared/orderStatus";
 import { useState } from "react";
 import { OrderTracking } from "../../features/logistics/OrderTracking";
 import { OrderReturns } from "../../features/logistics/OrderReturns";
+import { OrderInvoice } from "../../features/invoices/OrderInvoice";
 export function OrderList({ admin = false }: { admin?: boolean }) {
   const [page, setPage] = useState(1);
   const data = useResource(
@@ -175,7 +176,13 @@ export function OrderDetail() {
                 o.status,
               )}
             />
-            <p className="small muted">Facturation : intégration ultérieure.</p>
+            <h3>Facture</h3>
+            <OrderInvoice
+              orderId={id}
+              paid={["PAID", "SHIPPED", "DELIVERED", "REFUNDED"].includes(
+                o.status,
+              )}
+            />
           </section>
           <section className="panel">
             <h2>Retours</h2>

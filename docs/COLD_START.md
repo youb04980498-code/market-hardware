@@ -45,6 +45,7 @@ Both environment files are ignored by Git. Keep secure local copies with backups
 | Four `PG_<SCHEMA>_PASSWORD` values | Phase 2 migration runner | Before commerce |
 | `MONGO_CATALOG_READ_*`, `MONGO_CATALOG_SYNC_*`, `UNOPIM_*` | `configure-catalog.py` | Before catalogue workers |
 | `CATALOG_MEDIA_ACCESS_KEY`, `CATALOG_MEDIA_SECRET_KEY` | `configure-media.py` | Before product-sync publishes images |
+| `INVOICE_STORE_ACCESS_KEY`, `INVOICE_STORE_SECRET_KEY` | `configure-invoices.py` | Before invoice-worker (step 20, private invoice PDF bucket) |
 | JWT/internal keys, outbox password, `DEV_*` credentials | `configure-commerce.py` | Before commerce APIs |
 | `KAFKA_ENABLED=1` | `start-commerce.ps1 -WithKafka` | Before streaming |
 | Three analytics PostgreSQL passwords, pseudonym key | `configure-analytics.py` | Before analytics |

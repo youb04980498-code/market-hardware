@@ -44,6 +44,7 @@ Business code lives with its owner; `main.py` is the implementation, not a root-
 | outbox-publisher | `workers/outbox-publisher` / `outbox_publisher.main` | `outbox-publisher` |
 | checkout-saga | `workers/checkout-saga` / `checkout_saga.main` | `checkout-saga` |
 | log-retention | `workers/log-retention` / `log_retention.main` | `log-retention` |
+| invoice-worker | `workers/invoice` / `invoice_worker.main` (Payments-owned, reuses `payment_service`) | `invoice-worker` |
 | analytics | `services/analytics-service` / `analytics_service.main:app` | `analytics` |
 | analytics-worker | `data/pipelines/lakehouse` / `market_lakehouse.main` | `analytics-worker` |
 
@@ -58,7 +59,7 @@ Inside each service, `app/` (imported as the `*_service` package) follows one la
 | Auth | market_db.auth: users, roles, sessions; market_auth_api |
 | Orders | market_db.orders: customers, immutable purchase lines, Saga history; market_orders_api |
 | Inventory | market_db.inventory: warehouses, physical/reserved stock; market_inventory_api |
-| Payments | market_db.payments: simulated captures, refunds and financial audit; market_payments_api |
+| Payments | market_db.payments: simulated captures, refunds, invoices and financial audit; market_payments_api. Invoice PDFs in the private MinIO bucket `market-invoices` (step 20, ADR 0026) |
 | Technical monitoring | market_db.monitoring: application logs and retention; not a fifth business schema |
 | UnoPim | Separate PIM database: product authoring, revisions and approvals |
 | Catalogue | MongoDB market_catalog.products: approved publication; Neo4j: validated compatibility with provenance |

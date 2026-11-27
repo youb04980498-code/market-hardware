@@ -1,0 +1,23 @@
+{
+  "measured_at": "2026-11-27T08:27:38+00:00",
+  "warehouse_id": 348,
+  "steady": {
+    "orders": 20,
+    "one_invoice_each": true,
+    "payment_to_invoice_ready": {
+      "n": 20,
+      "min_s": 0.978,
+      "median_s": 2.434,
+      "p95_s": 3.35,
+      "max_s": 4.086
+    }
+  },
+  "recovery": {
+    "orders_paid_while_stopped": 5,
+    "paid": 5,
+    "invoices_while_stopped": 0,
+    "one_invoice_each_after_restart": true,
+    "seconds_stopped": 22.9,
+    "seconds_to_catch_up_after_restart": 24.0
+  }
+}

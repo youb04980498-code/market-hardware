@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "invoice.ready v1 payload (topic market.payments.v1, source payments)",
+  "description": "Written to the Payments outbox by the invoice_ready trigger when an invoice becomes ISSUED (step 20, ADR 0026). Carries identifiers and amounts only: no e-mail, name or address. The PDF is in the private MinIO bucket market-invoices under pdf_object_key.",
+  "type": "object",
+  "required": ["invoice_id", "invoice_number", "order_id", "payment_id", "total_cents", "pdf_object_key", "issued_at", "status"],
+  "properties": {
+    "invoice_id": {"type": "integer", "minimum": 1},
+    "invoice_number": {"type": "string", "pattern": "^FA-[0-9]{4}-[0-9]{6,}$"},
+    "order_id": {"type": "integer", "minimum": 1},
+    "payment_id": {"type": "integer", "minimum": 1},
+    "total_cents": {"type": "integer", "minimum": 0},
+    "pdf_object_key": {"type": "string", "pattern": "^invoices/[0-9]{4}/FA-[0-9]{4}-[0-9]{6,}\\.pdf$"},
+    "issued_at": {"type": "string", "format": "date-time"},
+    "status": {"const": "ISSUED"}
+  },
+  "additionalProperties": false
+}
