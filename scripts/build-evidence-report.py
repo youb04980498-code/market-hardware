@@ -340,8 +340,79 @@ Les 10 meilleures ventes de chaque catégorie sont calculées dans le lake, écr
 """
 
 
+def commerce_and_assistant():
+    """Steps 20 to 23: invoices, e-mails, PC builder and its assistant, from their committed measurements."""
+    inv, mail = load('etape20-factures/run.json'), load('etape21-e-mails/run.json')
+    build, chat = load('etape22-pc-builder/run.json'), load('etape22-pc-builder/assistant.json')
+    bench = load('etape23-banc-assistant/results-before.json')
+    after, holdout = load('etape23-banc-assistant/rules-after.json'), load('etape23-banc-assistant/rules-holdout.json')
+    s_inv, r_inv = inv['steady']['payment_to_invoice_ready'], inv['recovery']
+    s_mail, o_mail = mail['steady']['payment_to_email_sent'], mail['smtp_outage']
+    models = bench['models']
+    inventions = bar_chart('etape23-inventions', 'Valeurs inventées par chaque modèle (60 phrases, 300 valeurs)',
+                           'valeurs inventées',
+                           [(m, e['llm_raw']['inventions'], e['llm_grounded']['inventions']) for m, e in models.items()],
+                           digits=0, better='lower', legend=('Réponse brute', 'Après garde-fou'))
+    rules = bar_chart('etape23-regles', 'Lecture des demandes par les règles', 'pour cent des valeurs justes',
+                      [('60 phrases annotées', bench['rules']['field_accuracy'] * 100, after['rules']['field_accuracy'] * 100)],
+                      legend=('Avant', 'Après correction'))
+    grid = '\n'.join(f"| {r['usage']} | {fr(r['budget_cents'] / 100, 0)} € | "
+                     + (f"{fr(r['total_cents'] / 100, 2)} € (reste {fr(r['remaining_cents'] / 100, 2)} €)"
+                        if r['status'] == 'BUILD' else f"aucune (minimum {fr(r['minimum_budget_cents'] / 100, 2)} €)")
+                     + f" | {fr(r['first_call_s'], 2)} s |" for r in build['grid'])
+    model_rows = '\n'.join(f"| {m} | {fr(e['peak_memory_mib'] / 1024, 1)} Go | {fr(e['latency']['median_s'], 1)} s | "
+                           f"{e['llm_raw']['inventions']} | {e['llm_grounded']['inventions']} | "
+                           f"{fr(e['hybrid']['field_accuracy'] * 100, 1)} % |" for m, e in models.items())
+    return f"""## Commerce complet et assistant PC (étapes 20 à 23)
+
+### Étape 20 : factures PDF automatiques ([ADR 0026](../ADR/0026-factures-pdf-automatiques.md), [détail](etape20-factures/README.md))
+
+Chaque paiement réussi produit une seule facture PDF, rangée dans un bucket MinIO privé et téléchargeable par son propriétaire.
+
+| Mesure | Résultat |
+|---|---|
+| Paiement → facture disponible ({s_inv['n']} commandes) | médiane {fr(s_inv['median_s'], 2)} s, p95 {fr(s_inv['p95_s'], 2)} s |
+| Worker arrêté pendant {r_inv['orders_paid_while_stopped']} paiements | {r_inv['invoices_while_stopped']} facture pendant l'arrêt, une par paiement {fr(r_inv['seconds_to_catch_up_after_restart'], 0)} s après le retour |
+| Même événement rejoué 10 fois | 1 facture |
+
+### Étape 21 : e-mails de confirmation ([ADR 0027](../ADR/0027-e-mails-de-confirmation.md), [détail](etape21-e-mails/README.md))
+
+| Mesure | Résultat |
+|---|---|
+| Paiement → e-mail envoyé avec la facture jointe ({s_mail['n']} commandes) | médiane {fr(s_mail['median_s'], 2)} s, p95 {fr(s_mail['p95_s'], 2)} s |
+| Mailpit coupé {fr(o_mail['outage_seconds'], 0)} s pendant {o_mail['orders_paid_during_outage']} paiements | {o_mail['sent_during_outage']} envoi pendant la panne, tous envoyés {fr(o_mail['seconds_to_send_all_after_resume'], 1)} s après le retour, un message par facture |
+
+### Étape 22 : PC Builder et assistant ([ADR 0028](../ADR/0028-pc-builder-solveur.md), [ADR 0029](../ADR/0029-assistant-ia-qwen.md), [détail](etape22-pc-builder/README.md))
+
+Le solveur compose un PC complet depuis un seul entrepôt, avec les prix publiés, le stock réel et une preuve Neo4j par compatibilité. Il ne dépasse jamais le budget et rend toujours le même résultat : {build['builds']} configurations et {build['no_feasible_build']} refus expliqués sur {build['requests']} demandes, {fr(build['first_call_s']['median'], 2)} s en médiane.
+
+| Usage | Budget | Configuration | Premier appel |
+|---|---|---|---|
+{grid}
+
+Assistant en langage naturel : {chat['with_llm']['constraints_ok']} demandes sur {chat['with_llm']['requests']} bien comprises avec Qwen ({fr(chat['with_llm']['seconds']['median'], 1)} s en médiane), {chat['llm_down']['constraints_ok']} sur {chat['llm_down']['requests']} sans lui ({fr(chat['llm_down']['seconds']['median'], 1)} s).
+
+### Étape 23 : banc d'essai de l'assistant ([ADR 0030](../ADR/0030-choix-du-modele-assistant.md), [détail](etape23-banc-assistant/README.md))
+
+**Problème.** Une IA qui invente une contrainte fausse toute la configuration. Mesure sur 60 phrases annotées et 20 phrases témoins jamais utilisées pour régler.
+
+| Modèle | Mémoire au pic | Temps médian | Inventions brutes | Après garde-fou | Avec les règles |
+|---|---|---|---|---|---|
+{model_rows}
+| **Règles seules (après correction)** | — | instantané | — | **{after['rules']['inventions']}** | **{fr(after['rules']['field_accuracy'] * 100, 1)} %** (témoins : {fr(holdout['rules']['field_accuracy'] * 100, 1)} %) |
+
+{inventions}
+
+{rules}
+
+Sur les 20 phrases témoins, mesurées seulement après correction, les règles lisent {fr(holdout['rules']['field_accuracy'] * 100, 1)} % des valeurs ({holdout['rules']['sentences_fully_correct']} phrases sur 20 parfaites, {holdout['rules']['inventions']} invention : un piège de manipulation).
+
+**Décision** : les règles décident ; ce que seule l'IA a lu devient une suggestion que le client confirme. Le modèle qwen2.5:1.5b est conservé.
+"""
+
+
 def main():
-    sections = [step2(), step4(), step5b(), step6(), step7(), step9(), correctness(), data_platform()]
+    sections = [step2(), step4(), step5b(), step6(), step7(), step9(), correctness(), data_platform(), commerce_and_assistant()]
     head = """# Rapport avant/après : Black Friday et logistique
 
 Généré par `python scripts/build-evidence-report.py` à partir des mesures enregistrées dans `docs/evidence/` ; ne pas modifier à la main.

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 282" width="720" height="282" role="img" aria-labelledby="t">
+<title id="t">Valeurs inventées par chaque modèle (60 phrases, 300 valeurs) (valeurs inventées)  : Réponse brute / Après garde-fou</title>
+<style>.s{fill:#fcfcfb}.p{fill:#0b0b0b}.m{fill:#52514e}.g{stroke:#d9d8d3}.b{fill:#eb6834}.a{fill:#2a78d6}text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}@media (prefers-color-scheme:dark){.s{fill:#1a1a19}.p{fill:#f0efec}.m{fill:#c3c2b7}.g{stroke:#383835}.b{fill:#d95926}.a{fill:#3987e5}}</style>
+<rect class="s" width="720" height="282" rx="8"/>
+<text class="p" x="20" y="30" font-size="16" font-weight="600">Valeurs inventées par chaque modèle (60 phrases, 300 valeurs)</text>
+<text class="m" x="20" y="50" font-size="12">valeurs inventées · plus bas = mieux</text>
+<rect class="b" x="390" y="40" width="12" height="12" rx="2"/><text class="m" x="408" y="50" font-size="12">Réponse brute</text>
+<rect class="a" x="550" y="40" width="12" height="12" rx="2"/><text class="m" x="568" y="50" font-size="12">Après garde-fou</text>
+<line class="g" x1="230" x2="230" y1="70" y2="260" stroke-width="1"/>
+<text class="p" x="218" y="99" font-size="13" text-anchor="end">qwen2.5:1.5b</text>
+<path class="b" d="M230,78 h45.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-45.0 z"><title>qwen2.5:1.5b, Réponse brute : 20 valeurs inventées</title></path>
+<text class="m" x="285.0" y="91" font-size="12">20</text>
+<path class="a" d="M230,98 h18.1 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-18.1 z"><title>qwen2.5:1.5b, Après garde-fou : 9 valeurs inventées</title></path>
+<text class="m" x="258.1" y="111" font-size="12">9</text>
+<text class="p" x="218" y="157" font-size="13" text-anchor="end">qwen2.5:3b</text>
+<path class="b" d="M230,136 h152.9 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-152.9 z"><title>qwen2.5:3b, Réponse brute : 64 valeurs inventées</title></path>
+<text class="m" x="392.9" y="149" font-size="12">64</text>
+<path class="a" d="M230,156 h8.3 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-8.3 z"><title>qwen2.5:3b, Après garde-fou : 5 valeurs inventées</title></path>
+<text class="m" x="248.3" y="169" font-size="12">5</text>
+<text class="p" x="218" y="215" font-size="13" text-anchor="end">qwen3:1.7b</text>
+<path class="b" d="M230,194 h376.0 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-376.0 z"><title>qwen3:1.7b, Réponse brute : 155 valeurs inventées</title></path>
+<text class="m" x="616.0" y="207" font-size="12">155</text>
+<path class="a" d="M230,214 h32.8 a4,4 0 0 1 4,4 v10 a4,4 0 0 1 -4,4 h-32.8 z"><title>qwen3:1.7b, Après garde-fou : 15 valeurs inventées</title></path>
+<text class="m" x="272.8" y="227" font-size="12">15</text>
+</svg>

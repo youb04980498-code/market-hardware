@@ -181,3 +181,62 @@ Les 10 meilleures ventes de chaque catégorie sont calculées dans le lake, écr
 | top 9 | 8 | 22,5 s | 31,7 s |
 | top 10 | 8 | 22 s | 31,5 s |
 | top 10 | 0 | 17,4 s | — |
+
+## Commerce complet et assistant PC (étapes 20 à 23)
+
+### Étape 20 : factures PDF automatiques ([ADR 0026](../ADR/0026-factures-pdf-automatiques.md), [détail](etape20-factures/README.md))
+
+Chaque paiement réussi produit une seule facture PDF, rangée dans un bucket MinIO privé et téléchargeable par son propriétaire.
+
+| Mesure | Résultat |
+|---|---|
+| Paiement → facture disponible (20 commandes) | médiane 2,43 s, p95 3,35 s |
+| Worker arrêté pendant 5 paiements | 0 facture pendant l'arrêt, une par paiement 24 s après le retour |
+| Même événement rejoué 10 fois | 1 facture |
+
+### Étape 21 : e-mails de confirmation ([ADR 0027](../ADR/0027-e-mails-de-confirmation.md), [détail](etape21-e-mails/README.md))
+
+| Mesure | Résultat |
+|---|---|
+| Paiement → e-mail envoyé avec la facture jointe (20 commandes) | médiane 4,82 s, p95 5,89 s |
+| Mailpit coupé 60 s pendant 5 paiements | 0 envoi pendant la panne, tous envoyés 2,3 s après le retour, un message par facture |
+
+### Étape 22 : PC Builder et assistant ([ADR 0028](../ADR/0028-pc-builder-solveur.md), [ADR 0029](../ADR/0029-assistant-ia-qwen.md), [détail](etape22-pc-builder/README.md))
+
+Le solveur compose un PC complet depuis un seul entrepôt, avec les prix publiés, le stock réel et une preuve Neo4j par compatibilité. Il ne dépasse jamais le budget et rend toujours le même résultat : 10 configurations et 2 refus expliqués sur 12 demandes, 0,64 s en médiane.
+
+| Usage | Budget | Configuration | Premier appel |
+|---|---|---|---|
+| gaming | 300 € | aucune (minimum 379,92 €) | 1,17 s |
+| gaming | 500 € | 483,74 € (reste 16,26 €) | 0,38 s |
+| gaming | 800 € | 793,74 € (reste 6,26 €) | 0,60 s |
+| gaming | 1 200 € | 1 178,00 € (reste 22,00 €) | 0,80 s |
+| gaming | 2 000 € | 1 342,00 € (reste 658,00 €) | 0,65 s |
+| gaming | 3 000 € | 2 910,83 € (reste 89,17 €) | 0,68 s |
+| creation | 600 € | 585,74 € (reste 14,26 €) | 0,62 s |
+| creation | 1 200 € | 1 141,92 € (reste 58,08 €) | 0,63 s |
+| creation | 2 500 € | 2 480,83 € (reste 19,17 €) | 0,67 s |
+| office | 300 € | aucune (minimum 346,83 €) | 0,63 s |
+| office | 500 € | 485,66 € (reste 14,34 €) | 0,63 s |
+| office | 800 € | 702,75 € (reste 97,25 €) | 0,70 s |
+
+Assistant en langage naturel : 7 demandes sur 7 bien comprises avec Qwen (18,7 s en médiane), 7 sur 7 sans lui (0,8 s).
+
+### Étape 23 : banc d'essai de l'assistant ([ADR 0030](../ADR/0030-choix-du-modele-assistant.md), [détail](etape23-banc-assistant/README.md))
+
+**Problème.** Une IA qui invente une contrainte fausse toute la configuration. Mesure sur 60 phrases annotées et 20 phrases témoins jamais utilisées pour régler.
+
+| Modèle | Mémoire au pic | Temps médian | Inventions brutes | Après garde-fou | Avec les règles |
+|---|---|---|---|---|---|
+| qwen2.5:1.5b | 1,5 Go | 5,2 s | 20 | 9 | 94,7 % |
+| qwen2.5:3b | 2,4 Go | 15,4 s | 64 | 5 | 96 % |
+| qwen3:1.7b | 2,3 Go | 6,8 s | 155 | 15 | 92 % |
+| **Règles seules (après correction)** | — | instantané | — | **0** | **100 %** (témoins : 98 %) |
+
+![Valeurs inventées par chaque modèle (60 phrases, 300 valeurs)](rapport/etape23-inventions.svg)
+
+![Lecture des demandes par les règles](rapport/etape23-regles.svg)
+
+Sur les 20 phrases témoins, mesurées seulement après correction, les règles lisent 98 % des valeurs (18 phrases sur 20 parfaites, 1 invention : un piège de manipulation).
+
+**Décision** : les règles décident ; ce que seule l'IA a lu devient une suggestion que le client confirme. Le modèle qwen2.5:1.5b est conservé.

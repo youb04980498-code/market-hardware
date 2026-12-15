@@ -86,3 +86,27 @@ Ouvrir aussi l'accueil de la boutique et `/shop?sort=bestsellers` : les badges �
 | Catalogue en erreur 500 après un redémarrage de Docker | `docker compose --profile catalog up -d --force-recreate catalog-graphql` (montage `tmpfs` en `1777`, corrigé à l'étape 9). |
 | Plus le temps de faire la démo en direct | `.\scripts\demo-jury.ps1 -Auto` déroule tout en environ 40 s ; commenter la sortie, puis montrer les pages déjà ouvertes. |
 | Question sur un chiffre | Chaque ligne du rapport renvoie au fichier JSON mesuré et à l'ADR de l'étape. |
+
+## Volet commerce complet et assistant PC : étapes 20 à 23 (environ 6 minutes)
+
+**La veille**, en plus de ce qui précède :
+
+```powershell
+docker compose --profile commerce up -d invoice-worker notification-worker ai-assistant
+docker compose --profile ai up -d ollama          # assistant IA ; sans lui, l'assistant répond avec ses règles
+```
+
+Préparer aussi :
+- un onglet ouvert sur Mailpit (http://localhost:8025) ;
+- un onglet ouvert sur la page `/pc-builder`, connecté avec le compte client.
+
+| # | Durée | À l'écran | Ce qu'il faut faire ou dire |
+|---|---|---|---|
+| 1 | 1 min | Boutique, puis la page de la commande | Passer une commande. En 2 à 3 s apparaît « Facture FA-2026-… » avec le bouton « Télécharger la facture (PDF) ». Un seul PDF par paiement, même si l'événement est rejoué. |
+| 2 | 1 min | Mailpit | L'e-mail de confirmation arrive en environ 5 s, avec le PDF joint. L'adresse a été demandée à Orders : elle ne passe jamais dans Kafka. |
+| 3 | 2 min | `/pc-builder`, formulaire | Jeu, 1 200 € : 8 pièces, total, reste, et **une preuve Neo4j par compatibilité**. Le BIOS reste « inconnu » : la configuration n'est pas déclarée entièrement validée, et c'est voulu. Avec 300 € : « aucune configuration », avec le budget minimum. |
+| 4 | 2 min | `/pc-builder`, zone « Décrivez votre PC » | « Un PC pour jouer en 1440p à 1 200 € avec 32 Go de RAM ». Puis « Quel PC me conseillez-vous ? » : l'assistant demande le budget et **propose** un usage, que le client doit confirmer. Montrer le graphique de l'étape 23 : les IA seules inventent de 20 à 155 valeurs sur 300, donc ce sont les règles qui décident. |
+
+**Plan B** :
+- l'assistant IA met plus de 30 s : arrêter Ollama (`docker compose --profile ai stop ollama`) ; l'assistant répond alors avec ses règles en moins d'une seconde, et l'écran l'indique ;
+- `GRAPH_UNAVAILABLE` : `docker compose up -d neo4j`.
