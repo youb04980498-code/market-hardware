@@ -309,6 +309,26 @@ export function BuildResult({
   );
 }
 
+const USAGE_NAME: Record<string, string> = {
+  gaming: "jeu vidéo",
+  creation: "création",
+  office: "bureautique",
+};
+const SUGGESTION: Record<keyof ChatConstraints, (v: unknown) => string> = {
+  budget_euros: (v) => `budget de ${v} €`,
+  usage: (v) => `usage ${USAGE_NAME[String(v)] ?? v}`,
+  min_ram_gb: (v) => `${v} Go de mémoire`,
+  min_storage_gb: (v) => `${v} Go de stockage`,
+  cpu_brand: (v) => `processeur ${v}`,
+};
+const EMPTY: ChatConstraints = {
+  budget_euros: null,
+  usage: null,
+  min_ram_gb: null,
+  min_storage_gb: null,
+  cpu_brand: null,
+};
+
 interface Turn {
   role: "client" | "assistant";
   text: string;
@@ -329,24 +349,24 @@ export function Assistant({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function send(event: React.FormEvent) {
-    event.preventDefault();
-    const text = message.trim();
-    if (!text) return;
+  const [suggestions, setSuggestions] = useState<Partial<ChatConstraints>>({});
+
+  async function submit(text: string, base: ChatConstraints | null) {
     setBusy(true);
     setError("");
     setTurns((t) => [...t, { role: "client", text }]);
     try {
-      const reply = await ask(text, context);
+      const reply = await ask(text, base);
       setContext(reply.constraints);
+      setSuggestions(reply.suggestions ?? {});
       setTurns((t) => [
         ...t,
         {
           role: "assistant",
           text: reply.reply,
           note:
-            (reply.constraints_source === "llm"
-              ? `Demande lue par ${reply.model}`
+            (reply.suggestions_source === "llm"
+              ? `Demande lue par les règles, suggestions de ${reply.model}`
               : "Demande lue par les règles (assistant IA indisponible)") +
             (reply.explanation_source === "llm"
               ? " · explication rédigée par l'IA, chiffres calculés par le solveur"
@@ -360,6 +380,21 @@ export function Assistant({
     } finally {
       setBusy(false);
     }
+  }
+
+  function send(event: React.FormEvent) {
+    event.preventDefault();
+    const text = message.trim();
+    if (text) void submit(text, context);
+  }
+
+  /** A suggestion is applied only when the customer confirms it (step 23, ADR 0030). */
+  function confirm(key: keyof ChatConstraints, value: unknown) {
+    const label = SUGGESTION[key](value);
+    void submit("Oui : " + label, {
+      ...(context ?? EMPTY),
+      [key]: value,
+    } as ChatConstraints);
   }
 
   return (
@@ -378,6 +413,22 @@ export function Assistant({
           L'assistant réfléchit… (modèle local sur le processeur, jusqu'à une
           minute)
         </p>
+      )}
+      {Object.keys(suggestions).length > 0 && !busy && (
+        <div className="assistant-actions" aria-label="Suggestions à confirmer">
+          {(
+            Object.entries(suggestions) as [keyof ChatConstraints, unknown][]
+          ).map(([key, value]) => (
+            <button
+              key={key}
+              type="button"
+              className="button"
+              onClick={() => confirm(key, value)}
+            >
+              Oui : {SUGGESTION[key](value)}
+            </button>
+          ))}
+        </div>
       )}
       <form onSubmit={send} className="assistant-form">
         <label htmlFor="assistant-message" className="small muted">
@@ -401,6 +452,7 @@ export function Assistant({
               className="button"
               onClick={() => {
                 setContext(null);
+                setSuggestions({});
                 setTurns([]);
               }}
             >

@@ -117,7 +117,9 @@ describe("PC assistant", () => {
     reply:
       "Le Ryzen et la Radeon sont faits pour le jeu.\n\nVoici une configuration à 1 178,00 €.",
     constraints,
-    constraints_source: "llm" as const,
+    constraints_source: "rules" as const,
+    suggestions: {},
+    suggestions_source: "llm" as const,
     explanation_source: "llm" as const,
     model: "qwen2.5:1.5b",
     llm_seconds: { extract: 5, explain: 9 },
@@ -135,7 +137,9 @@ describe("PC assistant", () => {
     expect(await screen.findByText(/faits pour le jeu/)).toBeInTheDocument();
     expect(screen.getByText(/1 178,00 €/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Demande lue par qwen2.5:1.5b/),
+      screen.getByText(
+        /Demande lue par les règles, suggestions de qwen2.5:1.5b/,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/chiffres calculés par le solveur/),
@@ -167,7 +171,7 @@ describe("PC assistant", () => {
   it("says when the rules read the request instead of the AI", async () => {
     const ask = vi.fn().mockResolvedValue({
       ...reply,
-      constraints_source: "rules",
+      suggestions_source: null,
       explanation_source: "template",
     });
     render(<Assistant onReply={vi.fn()} ask={ask} />);
@@ -178,5 +182,31 @@ describe("PC assistant", () => {
     expect(
       await screen.findByText(/assistant IA indisponible/),
     ).toBeInTheDocument();
+  });
+
+  it("applies a suggestion only when the customer confirms it", async () => {
+    const ask = vi.fn().mockResolvedValue({
+      ...reply,
+      status: "needs_information",
+      constraints: { ...constraints, usage: null },
+      suggestions: { usage: "gaming" },
+      build: null,
+    });
+    const onReply = vi.fn();
+    render(<Assistant onReply={onReply} ask={ask} />);
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Quel PC pour 1200 € ?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Demander" }));
+    const chip = await screen.findByRole("button", {
+      name: "Oui : usage jeu vidéo",
+    });
+    expect(ask).toHaveBeenCalledTimes(1);
+    fireEvent.click(chip);
+    await vi.waitFor(() => expect(ask).toHaveBeenCalledTimes(2));
+    expect(ask).toHaveBeenLastCalledWith("Oui : usage jeu vidéo", {
+      ...constraints,
+      usage: "gaming",
+    });
   });
 });

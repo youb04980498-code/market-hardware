@@ -470,6 +470,23 @@
             ],
             "title": "Constraints Source"
           },
+          "suggestions": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Suggestions"
+          },
+          "suggestions_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "llm"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestions Source"
+          },
           "explanation_source": {
             "anyOf": [
               {
@@ -511,6 +528,8 @@
           "reply",
           "constraints",
           "constraints_source",
+          "suggestions",
+          "suggestions_source",
           "explanation_source",
           "model",
           "llm_seconds",

@@ -1,7 +1,8 @@
 """Conversational PC assistant (step 22b, ADR 0029): the LLM interprets and explains; the solver decides.
 
-1. Constraints are extracted by Qwen (structured JSON) or, when the LLM is unavailable, by rules. Every number
-   the LLM returns must appear in the user's message (grounding); an ungrounded number is dropped, never used.
+1. The rules decide what the request says (step 23, ADR 0030: they beat every LLM tested on 80 annotated
+   sentences). Qwen's reading (structured JSON) only produces suggestions the customer must confirm; every
+   number and brand it returns must appear in the message (grounding), otherwise it is dropped.
 2. Without a budget, the assistant asks for one: it never invents it.
 3. The deterministic solver (builds.build) composes the PC: parts, prices, stock and compatibility.
 4. The reply's figures (total, remaining budget, parts) come from a deterministic summary of the solver's result.
@@ -32,25 +33,66 @@ EXPLAIN = ("Tu es vendeur dans une boutique de matériel informatique. En 2 ou 3
            "aucun montant, aucun nombre d'images par seconde, et ne cite aucune autre pièce que celles données.")
 USAGE_LABEL = {'gaming': 'jeu vidéo', 'creation': 'création (montage vidéo, 3D)', 'office': 'bureautique'}
 FORBIDDEN = re.compile(r'€|\beuros?\b|\bfps\b|images par seconde|\bprix\b|\bco[uû]te', re.IGNORECASE)
-USAGE_WORDS = {'gaming': ('jeu', 'jouer', 'gaming', 'gamer', '1440p', '4k', 'fps'),
-               'creation': ('montage', 'video', '3d', 'stream', 'creation', 'rendu', 'photo'),
-               'office': ('bureau', 'bureautique', 'office', 'internet', 'mail', 'parents')}
+# Step 23: keywords extended from the 60-sentence bench (games and software named without the word "jeu").
+USAGE_WORDS = {
+    'gaming': ('jeu', 'jeux', 'jouer', 'joue', 'gaming', 'gamer', '1440p', '4k', 'fps', 'fortnite', 'valorant',
+               'minecraft', 'cyberpunk', 'gta', 'warzone', 'call of duty', 'elden ring', 'league of legends', 'cs2'),
+    'creation': ('montage', 'video', '3d', 'stream', 'streamer', 'creation', 'rendu', 'photo', 'blender', 'davinci',
+                 'resolve', 'premiere', 'after effects', 'photoshop', 'lightroom', 'obs'),
+    'office': ('bureau', 'bureautique', 'office', 'internet', 'mail', 'mails', 'parents', 'excel', 'word', 'bosser',
+               'teletravail', 'travail', 'etudes'),
+}
+NUMBER_WORDS = {'zero': 0, 'un': 1, 'une': 1, 'deux': 2, 'trois': 3, 'quatre': 4, 'cinq': 5, 'six': 6, 'sept': 7,
+                'huit': 8, 'neuf': 9, 'dix': 10, 'onze': 11, 'douze': 12, 'treize': 13, 'quatorze': 14, 'quinze': 15,
+                'seize': 16, 'vingt': 20, 'vingts': 20, 'trente': 30, 'quarante': 40, 'cinquante': 50,
+                'soixante': 60, 'cent': 100, 'cents': 100, 'mille': 1000}
+CURRENCY = r'(?:€|e\b|eur\b|euros?\b|balles\b|boules\b)'
+RAM_SIZES = {4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256}
+BRAND_WORDS = {'AMD': r'(?:amd|ryzen|threadripper)', 'Intel': r'(?:intel|core\s+(?:i[3579]|ultra)|i[3579](?:-\d+)?)'}
 
 
 def plain(text):
     return unicodedata.normalize('NFKD', text.lower()).encode('ascii', 'ignore').decode()
 
 
+def words_value(words):
+    """French number words to an integer ('deux mille cinq cents' -> 2500, 'quatre-vingt' -> 80)."""
+    total = current = 0
+    for word in words:
+        value = NUMBER_WORDS[word]
+        if value == 1000:
+            total, current = total + (current or 1) * 1000, 0
+        elif value == 100:
+            current = (current or 1) * 100
+        elif value == 20 and current % 100 == 4:
+            current += 76
+        else:
+            current += value
+    return total + current
+
+
+def word_numbers(text):
+    """(value, end position) of every run of French number words in a plain-ASCII text."""
+    found = []
+    alternatives = '|'.join(sorted(NUMBER_WORDS, key=len, reverse=True))
+    for run in re.finditer(r'\b(?:' + alternatives + r')\b(?:[\s-]+(?:et[\s-]+)?(?:' + alternatives + r')\b)*', text):
+        words = [w for w in re.split(r'[\s-]+', run.group(0)) if w in NUMBER_WORDS]
+        if words not in (['un'], ['une']):
+            found.append((words_value(words), run.end()))
+    return found
+
+
 def numbers(message):
-    """Every integer written in the message, with thousands separators removed (1 200, 1.200, 1 200)."""
-    found = re.findall(r'\d(?:[\d   .]*\d)?', message)
+    """Every integer written in the message: digits with thousands separators removed (1 200, 1.200), '1,2k' and
+    amounts in words ('deux mille euros')."""
     values = set()
-    for raw in found:
+    for raw in re.findall(r'\d(?:[\d   .]*\d)?', message):
         digits = re.sub(r'[   .]', '', raw)
         if digits.isdigit():
             values.add(int(digits))
     for small in re.findall(r'(\d+(?:[.,]\d+)?)\s*k\b', message.lower()):
         values.add(round(float(small.replace(',', '.')) * 1000))
+    values.update(value for value, _ in word_numbers(plain(message)))
     return values
 
 
@@ -66,42 +108,95 @@ def grounded(constraints, message):
     storage = result.get('min_storage_gb')
     if storage is not None and storage not in written and not (storage % 1000 == 0 and storage // 1000 in written):
         result['min_storage_gb'] = None
-    brands = {'AMD': ('amd', 'ryzen'), 'Intel': ('intel', 'core')}
-    if result.get('cpu_brand') and not any(re.search(r'(?<![a-z])' + word + r'(?![a-z])', plain(message))
-                                           for word in brands.get(result['cpu_brand'], ())):
-        result['cpu_brand'] = None  # a brand the customer did not name is a preference the LLM invented
+    brand = result.get('cpu_brand')
+    if brand in BRAND_WORDS and not any(re.search(r'\b' + words + r'\b', plain(message)) for words in BRAND_WORDS.values()):
+        result['cpu_brand'] = None  # no brand named at all: a preference the LLM invented
     return result
 
 
+def budget_of(message, text):
+    """The budget in euros: digits or words followed by a currency, '1,2k', then 'budget ... N'."""
+    digits = re.search(r'(\d[\d   .]*)\s*' + CURRENCY, message.lower())
+    if digits:
+        return int(re.sub(r'\D', '', digits.group(1)))
+    thousands = re.search(r'(\d+(?:[.,]\d+)?)\s*k\b', text)
+    if thousands:
+        return round(float(thousands.group(1).replace(',', '.')) * 1000)
+    for value, end in word_numbers(text):
+        if re.match(r'\s*' + CURRENCY, text[end:]):
+            return value
+    labelled = re.search(r'budget\D{0,12}(\d[\d .]*)', text)
+    return int(re.sub(r'\D', '', labelled.group(1))) if labelled else None
+
+
+def usage_of(text):
+    """The main usage: the one after 'surtout' when several are named, else the first one named.
+    'jeu video' is gaming, not video editing; 'je ne joue pas' removes gaming."""
+    text = re.sub(r'\bjeux?\s+videos?\b', 'jeu', text)
+    found = {}
+    for usage, words in USAGE_WORDS.items():
+        positions = [m.start() for w in words for m in re.finditer(r'\b' + re.escape(w) + r'\b', text)]
+        if positions:
+            found[usage] = min(positions)
+    if re.search(r'\b(?:ne\s+joue\s+(?:pas|jamais)|pas\s+pour\s+jouer|sans\s+jeux?)\b', text):
+        found.pop('gaming', None)
+    main = re.search(r'\b(?:surtout|principalement|avant tout|essentiellement)\b', text)
+    if main and found:
+        after = {u: p for u, p in found.items() if p > main.start()}
+        if after:
+            return min(after, key=after.get)
+    return min(found, key=found.get) if found else None
+
+
+def brand_of(text):
+    """AMD or Intel, from names (Ryzen, i5, Core Ultra) and refusals ('pas d'Intel' means AMD)."""
+    refusal = r"\b(?:pas|sans|jamais|ni|ne\s+veux\s+pas)\s+(?:d'|de\s+|d\s+)?"
+    for brand, other in (('Intel', 'AMD'), ('AMD', 'Intel')):
+        if re.search(refusal + BRAND_WORDS[brand] + r'\b', text):
+            return other
+    for brand in ('AMD', 'Intel'):
+        if re.search(r'\b' + BRAND_WORDS[brand] + r'\b', text):
+            return brand
+    return None
+
+
+def ram_of(text):
+    labelled = re.search(r'(\d+)\s*(?:go|gb)\s*(?:de\s*)?(?:ram|memoire)', text)
+    if labelled:
+        return int(labelled.group(1))
+    # A memory size with no storage word right after it ('64 Go ce serait bien') is RAM.
+    for match in re.finditer(r'(\d+)\s*(?:go|gb)\b(?!\s*(?:de\s*)?(?:ssd|stockage|disque|nvme|hdd))', text):
+        if int(match.group(1)) in RAM_SIZES:
+            return int(match.group(1))
+    return None
+
+
 def rules(message):
-    """Rule-based extraction, used when the LLM is unavailable."""
+    """Rule-based extraction: what is read for sure, and the whole reading when the LLM is unavailable."""
     text = plain(message)
-    budget = re.search(r'(\d[\d .  ]*)\s*(?:€|e\b|eur|euros?)', message.lower()) or \
-        re.search(r'budget\D{0,12}(\d[\d .]*)', text)
-    ram = re.search(r'(\d+)\s*(?:go|gb)\s*(?:de\s*)?(?:ram|memoire)', text)
     storage_to = re.search(r'(\d+)\s*(?:to|tb)\b', text)
-    storage_go = re.search(r'(\d+)\s*(?:go|gb)\s*(?:de\s*)?(?:stockage|ssd|disque)', text)
-    usage = next((u for u, words in USAGE_WORDS.items() if any(w in text for w in words)), None)
-    brand = 'AMD' if re.search(r'\b(amd|ryzen)\b', text) else 'Intel' if re.search(r'\b(intel|core)\b', text) else None
-    as_int = lambda m: int(re.sub(r'\D', '', m.group(1))) if m else None
-    return {'budget_euros': as_int(budget), 'usage': usage, 'min_ram_gb': as_int(ram),
-            'min_storage_gb': as_int(storage_to) * 1000 if storage_to else as_int(storage_go), 'cpu_brand': brand}
+    storage_go = re.search(r'(\d+)\s*(?:go|gb)\s*(?:de\s*)?(?:stockage|ssd|disque|nvme|hdd)', text)
+    storage = int(storage_to.group(1)) * 1000 if storage_to else int(storage_go.group(1)) if storage_go else None
+    return {'budget_euros': budget_of(message, text), 'usage': usage_of(text), 'min_ram_gb': ram_of(text),
+            'min_storage_gb': storage, 'cpu_brand': brand_of(text)}
 
 
 def extract(message):
-    """(constraints, source, seconds): what the rules read for sure wins; the LLM only fills the gaps.
+    """(constraints, suggestions, seconds): the rules decide what was asked; the LLM only suggests.
 
-    Measured on 7 requests (docs/evidence/etape22-pc-builder/assistant.json), the LLM alone misread one usage
-    ('streamer et faire de la 3D' as office) that the keywords read right; the LLM still reads the phrasings the
-    rules miss. Every value, from either side, must be grounded in the message."""
+    Step 23 (ADR 0030), measured on 60 annotated sentences and 20 control sentences: the rules alone read 100 % and
+    98 % of the fields; adding the LLM's guesses lowered that and added inventions (mostly a usage guessed for a
+    sentence that names none). So a value only the LLM read is returned as a suggestion for the customer to
+    confirm, never applied. Suggestions are grounded too: numbers and brands must be written in the message."""
     sure = grounded(rules(message), message)
     try:
         text, seconds = llm.chat(EXTRACT, message, schema=SCHEMA, max_tokens=120)
         raw = json.loads(text)
-        guessed = grounded({key: raw.get(key) for key in FIELDS}, message)
+        guessed = valid(grounded({key: raw.get(key) for key in FIELDS}, message))
     except (llm.LlmUnavailable, ValueError, AttributeError):
-        return sure, 'rules', 0.0
-    return {key: sure[key] if sure[key] is not None else guessed[key] for key in FIELDS}, 'llm', seconds
+        return sure, {}, None
+    suggestions = {key: value for key, value in guessed.items() if value is not None and sure[key] is None}
+    return sure, suggestions, seconds
 
 
 def valid(constraints):
@@ -170,14 +265,29 @@ def explain(build):
     return f'{text}\n\n{summary}', 'llm', seconds
 
 
+SUGGESTION_LABEL = {'budget_euros': lambda v: f'un budget de {v:g} €', 'usage': lambda v: f'un usage {USAGE_LABEL[v]}',
+                    'min_ram_gb': lambda v: f'{v} Go de mémoire', 'min_storage_gb': lambda v: f'{v} Go de stockage',
+                    'cpu_brand': lambda v: f'un processeur {v}'}
+
+
+def suggestion_text(suggestions):
+    if not suggestions:
+        return ''
+    asked = ', '.join(SUGGESTION_LABEL[key](value) for key, value in suggestions.items())
+    return f"\n\nJe ne l'ai pas lu dans votre message, mais vouliez-vous {asked} ? Confirmez-le pour que j'en tienne compte."
+
+
 def chat(body):
-    constraints, source, extract_s = extract(body.message)
+    constraints, suggestions, extract_s = extract(body.message)
     constraints = merge(body.context, constraints)
-    result = {'constraints': constraints, 'constraints_source': source, 'model': llm.model(), 'build': None,
-              'explanation_source': None, 'llm_seconds': {'extract': round(extract_s, 2), 'explain': 0.0}}
+    suggestions = {key: value for key, value in suggestions.items() if constraints.get(key) is None}
+    result = {'constraints': constraints, 'constraints_source': 'rules', 'suggestions': suggestions,
+              'suggestions_source': 'llm' if extract_s is not None else None, 'model': llm.model(), 'build': None,
+              'explanation_source': None, 'llm_seconds': {'extract': round(extract_s or 0.0, 2), 'explain': 0.0}}
     if constraints.get('budget_euros') is None:
         result.update(status='needs_information', reply='Quel est votre budget, en euros ? '
-                      'Précisez aussi l\'usage (jeu, création ou bureautique) si vous le souhaitez.')
+                      'Précisez aussi l\'usage (jeu, création ou bureautique) si vous le souhaitez.'
+                      + suggestion_text(suggestions))
         return result
     if not 100 <= constraints['budget_euros'] <= 20_000:
         result.update(status='needs_information', reply='Le configurateur accepte un budget de 100 à 20 000 €.')
@@ -185,5 +295,6 @@ def chat(body):
     build = builds.build(request_for(constraints))
     reply, explanation_source, explain_s = explain(build)
     result['llm_seconds']['explain'] = round(explain_s, 2)
-    result.update(status=build['status'], reply=reply, build=build, explanation_source=explanation_source)
+    result.update(status=build['status'], reply=reply + suggestion_text(suggestions), build=build,
+                  explanation_source=explanation_source)
     return result

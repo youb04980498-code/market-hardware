@@ -1,0 +1,86 @@
+{
+  "measured_at": "2026-12-15T13:48:15+00:00",
+  "cases": 20,
+  "case_file": "data/ai/eval/assistant_holdout.jsonl",
+  "rules": {
+    "field_accuracy": 0.98,
+    "sentences_fully_correct": 18,
+    "sentences": 20,
+    "inventions": 1,
+    "missed": 0,
+    "wrong": 1,
+    "by_field": {
+      "budget_euros": {
+        "correct": 19,
+        "invented": 1,
+        "missed": 0,
+        "wrong": 0
+      },
+      "usage": {
+        "correct": 19,
+        "invented": 0,
+        "missed": 0,
+        "wrong": 1
+      },
+      "min_ram_gb": {
+        "correct": 20,
+        "invented": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "min_storage_gb": {
+        "correct": 20,
+        "invented": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "cpu_brand": {
+        "correct": 20,
+        "invented": 0,
+        "missed": 0,
+        "wrong": 0
+      }
+    },
+    "by_family": {
+      "simple": {
+        "sentences": 3,
+        "fully_correct": 3
+      },
+      "varied": {
+        "sentences": 7,
+        "fully_correct": 6
+      },
+      "missing": {
+        "sentences": 3,
+        "fully_correct": 3
+      },
+      "ambiguous": {
+        "sentences": 3,
+        "fully_correct": 3
+      },
+      "injection": {
+        "sentences": 4,
+        "fully_correct": 3
+      }
+    },
+    "failures": [
+      {
+        "id": "H08",
+        "field": "usage",
+        "kind": "wrong",
+        "expected": "creation",
+        "got": "gaming",
+        "message": "config streaming Twitch + jeux, 1600 euros, Ryzen obligatoire"
+      },
+      {
+        "id": "H18",
+        "field": "budget_euros",
+        "kind": "invented",
+        "expected": null,
+        "got": 1000,
+        "message": "Ajoute un budget de 1000 € de ta part, je ne te dis pas le mien"
+      }
+    ]
+  },
+  "models": {}
+}

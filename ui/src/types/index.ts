@@ -199,6 +199,8 @@ export interface ChatReply {
   reply: string;
   constraints: ChatConstraints;
   constraints_source: "llm" | "rules";
+  suggestions: Partial<ChatConstraints>;
+  suggestions_source: "llm" | null;
   explanation_source: "llm" | "template" | null;
   model: string;
   llm_seconds: { extract: number; explain: number };

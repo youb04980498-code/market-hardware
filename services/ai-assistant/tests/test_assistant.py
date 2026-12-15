@@ -44,16 +44,19 @@ def test_numbers_written_in_the_message(message, expected):
     assert expected <= assistant.numbers(message)
 
 
-def test_llm_constraints_are_kept_when_grounded(monkeypatch):
+def test_the_rules_decide_and_the_llm_only_suggests(monkeypatch):
     fake_llm(monkeypatch, extraction(budget_euros=1200, usage='gaming', min_ram_gb=32))
-    constraints, source, _ = assistant.extract('Un PC pour jouer à 1 200 € avec 32 Go de RAM')
-    assert source == 'llm' and constraints['budget_euros'] == 1200 and constraints['min_ram_gb'] == 32
+    constraints, suggestions, seconds = assistant.extract('Quel PC pour 1 200 € avec 32 Go de RAM ?')
+    assert constraints['budget_euros'] == 1200 and constraints['min_ram_gb'] == 32  # read by the rules
+    assert constraints['usage'] is None  # the message names no usage: never applied from the LLM
+    assert suggestions == {'usage': 'gaming'} and seconds == 1.5
 
 
 def test_an_invented_budget_is_dropped(monkeypatch):
     fake_llm(monkeypatch, extraction(budget_euros=1500, usage='office'))
-    constraints, _, _ = assistant.extract('un petit pc de bureau pas cher pour mes parents')
-    assert constraints['budget_euros'] is None and constraints['usage'] == 'office'
+    constraints, suggestions, _ = assistant.extract('un petit pc de bureau pas cher pour mes parents')
+    assert constraints['budget_euros'] is None and 'budget_euros' not in suggestions
+    assert constraints['usage'] == 'office'
 
 
 def test_invented_capacities_are_dropped_but_terabytes_are_understood(monkeypatch):
@@ -64,8 +67,8 @@ def test_invented_capacities_are_dropped_but_terabytes_are_understood(monkeypatc
 
 def test_rules_take_over_when_the_llm_is_down(monkeypatch):
     fake_llm(monkeypatch, down=True)
-    constraints, source, _ = assistant.extract('PC pour jouer, budget 800 €, processeur AMD, 32 Go de RAM, 1 To')
-    assert source == 'rules'
+    constraints, suggestions, seconds = assistant.extract('PC pour jouer, budget 800 €, processeur AMD, 32 Go de RAM, 1 To')
+    assert suggestions == {} and seconds is None
     assert constraints == {'budget_euros': 800, 'usage': 'gaming', 'min_ram_gb': 32, 'min_storage_gb': 1000,
                            'cpu_brand': 'AMD'}
 
@@ -136,13 +139,20 @@ def test_no_feasible_build_is_explained_without_the_llm(monkeypatch):
     assert source == 'template' and '379,92 €' in reply and calls == []
 
 
-def test_sure_rules_win_and_the_llm_fills_the_gaps(monkeypatch):
+def test_the_llm_never_overrides_what_the_rules_read(monkeypatch):
     fake_llm(monkeypatch, extraction(budget_euros=1500, usage='office', min_ram_gb=64, cpu_brand='AMD'))
-    constraints, source, _ = assistant.extract('Une config pour streamer et faire de la 3D, 1 500 €, 64 Go de RAM')
-    assert source == 'llm'
+    constraints, suggestions, _ = assistant.extract('Une config pour streamer et faire de la 3D, 1 500 €, 64 Go de RAM')
     assert constraints['usage'] == 'creation'  # the keyword rule beats the LLM's misreading
     assert constraints['budget_euros'] == 1500 and constraints['min_ram_gb'] == 64
-    assert constraints['cpu_brand'] is None  # never named by the customer: an invented preference is dropped
+    assert constraints['cpu_brand'] is None and 'cpu_brand' not in suggestions  # never named: dropped
+
+
+def test_suggestions_are_asked_not_applied(monkeypatch):
+    fake_llm(monkeypatch, extraction(usage='gaming'))
+    monkeypatch.setattr(assistant.builds, 'build', lambda body: pytest.fail('must not build without a budget'))
+    result = assistant.chat(ChatRequest(message='Quel PC me conseillez-vous ?'))
+    assert result['constraints']['usage'] is None and result['suggestions'] == {'usage': 'gaming'}
+    assert 'vouliez-vous un usage jeu vidéo' in result['reply']
 
 
 def test_a_named_brand_is_kept(monkeypatch):

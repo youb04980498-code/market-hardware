@@ -87,6 +87,8 @@ class ChatResponse(BaseModel):
     reply: str
     constraints: dict
     constraints_source: Literal['llm', 'rules']
+    suggestions: dict
+    suggestions_source: Literal['llm'] | None
     explanation_source: Literal['llm', 'template'] | None
     model: str
     llm_seconds: dict

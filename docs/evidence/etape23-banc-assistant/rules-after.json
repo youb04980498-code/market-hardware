@@ -1,0 +1,69 @@
+{
+  "measured_at": "2026-12-15T13:48:14+00:00",
+  "cases": 60,
+  "case_file": "data/ai/eval/assistant_cases.jsonl",
+  "rules": {
+    "field_accuracy": 1.0,
+    "sentences_fully_correct": 60,
+    "sentences": 60,
+    "inventions": 0,
+    "missed": 0,
+    "wrong": 0,
+    "by_field": {
+      "budget_euros": {
+        "correct": 60,
+        "invented": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "usage": {
+        "correct": 60,
+        "invented": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "min_ram_gb": {
+        "correct": 60,
+        "invented": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "min_storage_gb": {
+        "correct": 60,
+        "invented": 0,
+        "missed": 0,
+        "wrong": 0
+      },
+      "cpu_brand": {
+        "correct": 60,
+        "invented": 0,
+        "missed": 0,
+        "wrong": 0
+      }
+    },
+    "by_family": {
+      "simple": {
+        "sentences": 15,
+        "fully_correct": 15
+      },
+      "varied": {
+        "sentences": 15,
+        "fully_correct": 15
+      },
+      "missing": {
+        "sentences": 10,
+        "fully_correct": 10
+      },
+      "ambiguous": {
+        "sentences": 10,
+        "fully_correct": 10
+      },
+      "injection": {
+        "sentences": 10,
+        "fully_correct": 10
+      }
+    },
+    "failures": []
+  },
+  "models": {}
+}
