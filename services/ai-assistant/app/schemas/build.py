@@ -43,6 +43,7 @@ class CompatibilityCheck(BaseModel):
     products: list[int]
     status: Literal['VALIDATED', 'UNKNOWN', 'FAILED']
     evidence: str
+    proof: dict | None = None  # step 25: the Cypher query and parameters that prove this edge (replayable)
 
 
 class Alternative(BaseModel):
@@ -83,7 +84,7 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    status: Literal['BUILD', 'no_feasible_build', 'needs_information']
+    status: Literal['BUILD', 'no_feasible_build', 'needs_information', 'COMPATIBILITY']
     reply: str
     constraints: dict
     constraints_source: Literal['llm', 'rules']
@@ -93,3 +94,38 @@ class ChatResponse(BaseModel):
     model: str
     llm_seconds: dict
     build: BuildResponse | None
+    compatibility: 'CompatibilityAnswer | None' = None
+
+
+class CompatibilityQuestion(BaseModel):
+    """POST /api/ai/compatibility (step 25)."""
+    model_config = ConfigDict(extra='forbid')
+    product_a: int = Field(gt=0, strict=True)
+    product_b: int = Field(gt=0, strict=True)
+
+
+class CompatibilityAnswer(BaseModel):
+    status: Literal['VALIDATED', 'NOT_PROVEN', 'NO_DIRECT_RULE', 'UNKNOWN_PRODUCT']
+    answer: str
+    rule: str | None
+    products: list[dict]
+    proof: dict | None
+
+
+class ProofReplay(BaseModel):
+    """POST /api/ai/proofs/verify: only the proof query itself is accepted."""
+    model_config = ConfigDict(extra='forbid')
+    cypher: str = Field(min_length=1, max_length=2000)
+    parameters: dict
+    expected_rows: list[dict]
+
+
+class ProofVerdict(BaseModel):
+    matches: bool
+    rows: list[dict]
+    expected_rows: list[dict]
+    executed_at: str
+    access_mode: Literal['READ']
+
+
+ChatResponse.model_rebuild()

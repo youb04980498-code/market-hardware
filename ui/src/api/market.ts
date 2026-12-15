@@ -13,6 +13,9 @@ import type {
   PcBuild,
   ChatConstraints,
   ChatReply,
+  CompatibilityAnswer,
+  CypherProof,
+  ProofVerdict,
 } from "../types";
 export function numericProductId(id: string): number {
   const value = Number(id);
@@ -108,4 +111,18 @@ export const askAssistant = (
     body: JSON.stringify({ message, context }),
     // A local LLM on the CPU: extraction and explanation can take tens of seconds.
     signal: AbortSignal.timeout(180000),
+  });
+export const checkCompatibility = (productA: number, productB: number) =>
+  request<CompatibilityAnswer>("/api/ai/compatibility", {
+    method: "POST",
+    body: JSON.stringify({ product_a: productA, product_b: productB }),
+  });
+export const verifyProof = (proof: CypherProof) =>
+  request<ProofVerdict>("/api/ai/proofs/verify", {
+    method: "POST",
+    body: JSON.stringify({
+      cypher: proof.cypher,
+      parameters: proof.parameters,
+      expected_rows: proof.rows ?? [],
+    }),
   });

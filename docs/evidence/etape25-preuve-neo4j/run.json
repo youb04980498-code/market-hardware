@@ -1,0 +1,108 @@
+{
+  "measured_at": "2026-12-15T19:37:55",
+  "requests": 22,
+  "answers": [
+    {
+      "product_a": 1001,
+      "product_b": 1007,
+      "status": "VALIDATED",
+      "rule": "CPU_MOTHERBOARD_COMPATIBLE",
+      "rows": 1,
+      "answer": "Oui : Ryzen 5 7600 et B650M PRO sont compatibles selon la règle socket_and_memory_type_match (rules-v3-1, synthetic_rule_engine_v1), validée le 2026-12-15T14:56:57.622805Z. Preuve : 1 relation trouvée par la requête Cypher ci-dessous."
+    },
+    {
+      "product_a": 1001,
+      "product_b": 1039,
+      "status": "VALIDATED",
+      "rule": "CPU_COOLER_COMPATIBLE",
+      "rows": 1,
+      "answer": "Oui : Ryzen 5 7600 et AK400 sont compatibles selon la règle socket_and_cooling_capacity (rules-v3-1, synthetic_rule_engine_v1), validée le 2026-12-15T14:56:57.622805Z. Preuve : 1 relation trouvée par la requête Cypher ci-dessous."
+    },
+    {
+      "product_a": 1039,
+      "product_b": 1035,
+      "status": "VALIDATED",
+      "rule": "COOLER_CASE_COMPATIBLE",
+      "rows": 1,
+      "answer": "Oui : AK400 et Pop Mini Air sont compatibles selon la règle height_clearance (rules-v3-1, synthetic_rule_engine_v1), validée le 2026-11-23T09:34:37.449211Z. Preuve : 1 relation trouvée par la requête Cypher ci-dessous."
+    },
+    {
+      "product_a": 1019,
+      "product_b": 1035,
+      "status": "VALIDATED",
+      "rule": "GPU_CASE_COMPATIBLE",
+      "rows": 1,
+      "answer": "Oui : Radeon RX 7600 et Pop Mini Air sont compatibles selon la règle gpu_length (rules-v3-1, synthetic_rule_engine_v1), validée le 2026-11-23T09:34:37.449211Z. Preuve : 1 relation trouvée par la requête Cypher ci-dessous."
+    },
+    {
+      "product_a": 1019,
+      "product_b": 1030,
+      "status": "VALIDATED",
+      "rule": "GPU_PSU_CONNECTORS_COMPATIBLE",
+      "rows": 1,
+      "answer": "Oui : Radeon RX 7600 et CX550 sont compatibles selon la règle power_connectors (rules-v3-1, synthetic_rule_engine_v1), validée le 2026-11-23T09:34:35.179870Z. Preuve : 1 relation trouvée par la requête Cypher ci-dessous."
+    },
+    {
+      "product_a": 1007,
+      "product_b": 1035,
+      "status": "VALIDATED",
+      "rule": "MOTHERBOARD_CASE_COMPATIBLE",
+      "rows": 1,
+      "answer": "Oui : B650M PRO et Pop Mini Air sont compatibles selon la règle form_factor (rules-v3-1, synthetic_rule_engine_v1), validée le 2026-11-23T09:34:37.449211Z. Preuve : 1 relation trouvée par la requête Cypher ci-dessous."
+    },
+    {
+      "product_a": 1007,
+      "product_b": 1013,
+      "status": "VALIDATED",
+      "rule": "MOTHERBOARD_RAM_COMPATIBLE",
+      "rows": 1,
+      "answer": "Oui : B650M PRO et FURY 16GB DDR5 sont compatibles selon la règle memory_generation_and_capacity (rules-v3-1, synthetic_rule_engine_v1), validée le 2026-11-23T09:34:31.886062Z. Preuve : 1 relation trouvée par la requête Cypher ci-dessous."
+    },
+    {
+      "product_a": 1007,
+      "product_b": 1025,
+      "status": "VALIDATED",
+      "rule": "MOTHERBOARD_STORAGE_COMPATIBLE",
+      "rows": 1,
+      "answer": "Oui : B650M PRO et Blue SN580 500GB sont compatibles selon la règle available_interface (rules-v3-1, synthetic_rule_engine_v1), validée le 2026-11-19T16:26:17.546870Z. Preuve : 1 relation trouvée par la requête Cypher ci-dessous."
+    },
+    {
+      "product_a": 1001,
+      "product_b": 1010,
+      "status": "NOT_PROVEN",
+      "rule": "CPU_MOTHERBOARD_COMPATIBLE",
+      "rows": 0,
+      "answer": "Non prouvé : la requête Cypher ne trouve aucune relation CPU_MOTHERBOARD_COMPATIBLE validée entre Ryzen 5 7600 et B660M DDR4 (0 ligne). Le configurateur ne les associera jamais."
+    },
+    {
+      "product_a": 1001,
+      "product_b": 999999,
+      "status": "UNKNOWN_PRODUCT",
+      "rule": null,
+      "rows": null,
+      "answer": "Produit inconnu du catalogue publié : 999999. Aucune compatibilité ne peut être affirmée."
+    },
+    {
+      "product_a": 1001,
+      "product_b": 1019,
+      "status": "NO_DIRECT_RULE",
+      "rule": null,
+      "rows": null,
+      "answer": "Il n'existe pas de règle de compatibilité directe entre un(e) processeur et un(e) carte graphique. Leur association se vérifie dans une configuration complète."
+    }
+  ],
+  "http_seconds": {
+    "median": 0.421,
+    "max": 0.694
+  },
+  "neo4j_proof_seconds": {
+    "median": 0.022,
+    "max": 0.032
+  },
+  "statuses": {
+    "NO_DIRECT_RULE": 1,
+    "VALIDATED": 8,
+    "UNKNOWN_PRODUCT": 1,
+    "NOT_PROVEN": 1
+  }
+}

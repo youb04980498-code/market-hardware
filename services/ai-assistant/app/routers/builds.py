@@ -5,9 +5,18 @@ from market_common.common import fail, remote
 
 from ..core.config import SERVICE
 from ..repositories import graph
-from ..schemas.build import BuildRequest, BuildResponse, ChatRequest, ChatResponse
+from ..schemas.build import (
+    BuildRequest,
+    BuildResponse,
+    ChatRequest,
+    ChatResponse,
+    CompatibilityAnswer,
+    CompatibilityQuestion,
+    ProofReplay,
+    ProofVerdict,
+)
 from ..security.dependencies import USER
-from ..services import assistant, builds
+from ..services import assistant, builds, compatibility
 
 router = APIRouter()
 
@@ -22,6 +31,18 @@ def create_build(body: BuildRequest, user=USER):
 def chat(body: ChatRequest, user=USER):
     """Natural-language request: the LLM extracts the constraints and explains; the solver chooses the parts."""
     return assistant.chat(body)
+
+
+@router.post('/api/ai/compatibility', response_model=CompatibilityAnswer)
+def compatibility_question(body: CompatibilityQuestion, user=USER):
+    """Step 25: is product A compatible with product B? Answered from Neo4j rows only, with the Cypher proof."""
+    return compatibility.check(body.product_a, body.product_b)
+
+
+@router.post('/api/ai/proofs/verify', response_model=ProofVerdict)
+def verify_proof(body: ProofReplay, user=USER):
+    """Step 25: replays a proof (only the proof query, read-only) and says whether Neo4j still returns the same rows."""
+    return compatibility.verify(body.cypher, body.parameters, body.expected_rows)
 
 
 @router.get('/health')

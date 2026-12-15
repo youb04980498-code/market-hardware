@@ -15,7 +15,7 @@ import unicodedata
 
 from ..clients import llm
 from ..schemas.build import BuildRequest, Preferences, Requirements
-from . import builds
+from . import builds, compatibility
 
 FIELDS = ('budget_euros', 'usage', 'min_ram_gb', 'min_storage_gb', 'cpu_brand')
 SCHEMA = {'type': 'object', 'required': list(FIELDS), 'properties': {
@@ -278,6 +278,13 @@ def suggestion_text(suggestions):
 
 
 def chat(body):
+    pair = compatibility.asked_pair(body.message)
+    if pair:  # step 25: a compatibility question is answered by the graph, never by the LLM
+        answer = compatibility.check(*pair)
+        return {'status': 'COMPATIBILITY', 'reply': answer['answer'], 'compatibility': answer,
+                'constraints': valid(body.context), 'constraints_source': 'rules', 'suggestions': {},
+                'suggestions_source': None, 'explanation_source': None, 'model': llm.model(), 'build': None,
+                'llm_seconds': {'extract': 0.0, 'explain': 0.0}}
     constraints, suggestions, extract_s = extract(body.message)
     constraints = merge(body.context, constraints)
     suggestions = {key: value for key, value in suggestions.items() if constraints.get(key) is None}

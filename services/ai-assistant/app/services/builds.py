@@ -108,6 +108,10 @@ def build(body):
         except graph.GraphUnavailable:
             fail(503, 'GRAPH_UNAVAILABLE', 'Compatibility graph temporarily unavailable')
         checks = solver.checks(plan, solver.Evidence(proof))
+        for item in checks:  # step 25: every graph check carries its replayable Cypher proof
+            if item['rule'] in solver.EDGES:
+                item['proof'] = {'cypher': graph.PROOF, 'access_mode': 'READ', 'parameters': {
+                    'rule': item['rule'], 'from_id': item['products'][0], 'to_id': item['products'][1]}}
         unknown = [c for c in checks if c['status'] != 'VALIDATED']
         if any(c['rule'] == 'BIOS_VERSION' for c in unknown):
             warnings.insert(0, 'Compatibilité du BIOS inconnue : les fiches ne donnent pas de version minimale. '

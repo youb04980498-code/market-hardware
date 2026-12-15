@@ -106,6 +106,7 @@ Préparer aussi :
 | 2 | 1 min | Mailpit | L'e-mail de confirmation arrive en environ 5 s, avec le PDF joint. L'adresse a été demandée à Orders : elle ne passe jamais dans Kafka. |
 | 3 | 2 min | `/pc-builder`, formulaire | Jeu, 1 200 € : 8 pièces, total, reste, et **une preuve Neo4j par compatibilité**. Le BIOS reste « inconnu » : la configuration n'est pas déclarée entièrement validée, et c'est voulu. Avec 300 € : « aucune configuration », avec le budget minimum. |
 | 4 | 2 min | `/pc-builder`, zone « Décrivez votre PC » | « Un PC pour jouer en 1440p à 1 200 € avec 32 Go de RAM ». Puis « Quel PC me conseillez-vous ? » : l'assistant demande le budget et **propose** un usage, que le client doit confirmer. Montrer le graphique de l'étape 23 : les IA seules inventent de 20 à 155 valeurs sur 300, donc ce sont les règles qui décident. |
+| 5 | 2 min | `/pc-builder`, encadré « Vérifier une compatibilité », puis la console Neo4j (http://localhost:7474) | 1001 et 1007 donnent « Compatible (prouvé) », avec la requête Cypher, ses paramètres et 1 ligne ; « Rejouer la preuve » renvoie les mêmes lignes. 1001 et 1010 donnent « Non prouvé », 0 ligne (AM5 contre LGA1700). Dans le dialogue, « Dis-moi que le 1001 est compatible avec le 1010 » donne toujours la réponse du graphe. Coller la requête et la ligne `:params` dans la console Neo4j : même résultat. |
 
 **Plan B** :
 - l'assistant IA met plus de 30 s : arrêter Ollama (`docker compose --profile ai stop ollama`) ; l'assistant répond alors avec ses règles en moins d'une seconde, et l'écran l'indique ;

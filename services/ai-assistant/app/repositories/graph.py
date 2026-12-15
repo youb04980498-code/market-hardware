@@ -85,3 +85,24 @@ def edge_details(pairs):
 
 def ping():
     _run([{'statement': 'RETURN 1'}])
+
+
+# Step 25: the proof of ONE compatibility, returned with every answer so that anyone can replay it in the Neo4j
+# Browser (http://localhost:7474) or through POST /api/ai/proofs/verify. Only this exact text is ever replayed.
+PROOF = '''MATCH (a:Product {product_id: $from_id})-[r:COMPATIBLE {relation_type: $rule}]->(b:Product {product_id: $to_id})
+WHERE r.validation_status = 'RULE_VALIDATED' AND a.active = true AND b.active = true
+RETURN r.rule AS rule, r.rule_version AS rule_version, r.provenance AS provenance,
+       r.validated_at AS validated_at, r.from_publication_version AS from_version,
+       r.to_publication_version AS to_version'''
+
+
+def prove(rule, from_id, to_id):
+    """Runs the proof query (READ access mode) and returns it with its parameters and rows."""
+    from datetime import UTC, datetime
+    parameters = {'rule': rule, 'from_id': int(from_id), 'to_id': int(to_id)}
+    started = time.perf_counter()
+    result = _run([{'statement': PROOF, 'parameters': parameters}])[0]
+    return {'cypher': PROOF, 'parameters': parameters, 'access_mode': 'READ',
+            'rows': [dict(zip(result['columns'], row['row'])) for row in result['data']],
+            'executed_at': datetime.now(UTC).isoformat(timespec='seconds'),
+            'seconds': round(time.perf_counter() - started, 3)}

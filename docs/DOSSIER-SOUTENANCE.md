@@ -100,6 +100,7 @@ flowchart LR
 | 20 | Factures absentes | PDF automatique en **2,4 s** médian ; même événement rejoué 10 fois = 1 facture |
 | 21 | E-mails absents | Confirmation avec facture jointe en **4,8 s** ; Mailpit coupé 60 s : rien de perdu |
 | 22 | PC Builder vide | Solveur sous budget avec preuves Neo4j, jamais de dépassement, résultat reproductible ; assistant Qwen local |
+| 25 | « Comment savoir que l'IA n'invente pas ? » | Chaque compatibilité est renvoyée avec **la requête Cypher, ses paramètres et les lignes trouvées**, rejouable dans la console Neo4j ; incompatible = 0 ligne = « non prouvé » |
 | 23 | IA non évaluée | 80 phrases annotées : les IA inventent seules de 20 à 155 valeurs sur 300 → **les règles décident, l'IA suggère** ; 98 % sur les phrases témoins |
 
 ## 4. Les choix à défendre
@@ -130,6 +131,6 @@ flowchart LR
 | Et si Kafka tombe ? | Les commandes continuent : les événements attendent dans l'outbox, puis partent au retour | Étape 17, ADR 0024 |
 | Pourquoi trois bases différentes ? | Exactitude pour l'argent, souplesse pour les fiches, graphe pour les compatibilités | ADR 0007 |
 | Comment savez-vous que vos optimisations marchent ? | Chaque étape a sa mesure avant/après, rejouable par un script | RAPPORT.md |
-| L'IA peut-elle inventer une compatibilité ? | Non. Elle ne choisit rien ; chaque compatibilité est un lien Neo4j validé, relu avec sa règle et sa version ; sans lien, la pièce est rejetée | ADR 0028, 0030 |
+| L'IA peut-elle inventer une compatibilité ? | Non. Les questions de compatibilité ne passent jamais par l'IA : la réponse est construite à partir des lignes d'une requête Cypher fixe, renvoyée avec ses paramètres et rejouable dans la console Neo4j | ADR 0028, 0030, 0031 |
 | Pourquoi ne pas avoir partitionné `orders` ? | Mesuré : la recherche par numéro serait 12 fois plus lente ; seuls les journaux techniques sont partitionnés | ADR 0018 |
 | Comment recalculer l'analytique après un bug ? | Rejeu du journal Kafka depuis l'offset 0, avec le même code que le streaming, sur un bucket jetable | ADR 0023 |

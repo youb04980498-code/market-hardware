@@ -93,6 +93,94 @@
         ]
       }
     },
+    "/api/ai/compatibility": {
+      "post": {
+        "summary": "Compatibility Question",
+        "description": "Step 25: is product A compatible with product B? Answered from Neo4j rows only, with the Cypher proof.",
+        "operationId": "compatibility_question_api_ai_compatibility_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompatibilityQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompatibilityAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/ai/proofs/verify": {
+      "post": {
+        "summary": "Verify Proof",
+        "description": "Step 25: replays a proof (only the proof query, read-only) and says whether Neo4j still returns the same rows.",
+        "operationId": "verify_proof_api_ai_proofs_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofReplay"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofVerdict"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/ai/health": {
       "get": {
         "summary": "Health",
@@ -449,7 +537,8 @@
             "enum": [
               "BUILD",
               "no_feasible_build",
-              "needs_information"
+              "needs_information",
+              "COMPATIBILITY"
             ],
             "title": "Status"
           },
@@ -520,6 +609,16 @@
                 "type": "null"
               }
             ]
+          },
+          "compatibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CompatibilityAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -536,6 +635,64 @@
           "build"
         ],
         "title": "ChatResponse"
+      },
+      "CompatibilityAnswer": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "VALIDATED",
+              "NOT_PROVEN",
+              "NO_DIRECT_RULE",
+              "UNKNOWN_PRODUCT"
+            ],
+            "title": "Status"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
+          "products": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "proof": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "answer",
+          "rule",
+          "products",
+          "proof"
+        ],
+        "title": "CompatibilityAnswer"
       },
       "CompatibilityCheck": {
         "properties": {
@@ -562,6 +719,18 @@
           "evidence": {
             "type": "string",
             "title": "Evidence"
+          },
+          "proof": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof"
           }
         },
         "type": "object",
@@ -572,6 +741,28 @@
           "evidence"
         ],
         "title": "CompatibilityCheck"
+      },
+      "CompatibilityQuestion": {
+        "properties": {
+          "product_a": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Product A"
+          },
+          "product_b": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Product B"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_a",
+          "product_b"
+        ],
+        "title": "CompatibilityQuestion",
+        "description": "POST /api/ai/compatibility (step 25)."
       },
       "HTTPValidationError": {
         "properties": {
@@ -618,6 +809,80 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Preferences"
+      },
+      "ProofReplay": {
+        "properties": {
+          "cypher": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Cypher"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          },
+          "expected_rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Expected Rows"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cypher",
+          "parameters",
+          "expected_rows"
+        ],
+        "title": "ProofReplay",
+        "description": "POST /api/ai/proofs/verify: only the proof query itself is accepted."
+      },
+      "ProofVerdict": {
+        "properties": {
+          "matches": {
+            "type": "boolean",
+            "title": "Matches"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "expected_rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Expected Rows"
+          },
+          "executed_at": {
+            "type": "string",
+            "title": "Executed At"
+          },
+          "access_mode": {
+            "type": "string",
+            "const": "READ",
+            "title": "Access Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "matches",
+          "rows",
+          "expected_rows",
+          "executed_at",
+          "access_mode"
+        ],
+        "title": "ProofVerdict"
       },
       "Requirements": {
         "properties": {

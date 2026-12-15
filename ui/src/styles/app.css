@@ -1930,3 +1930,24 @@ select {
   display: flex;
   gap: 10px;
 }
+/* Step 25: Cypher proofs. */
+.proof pre {
+  white-space: pre-wrap;
+  overflow-x: auto;
+  background: var(--surface);
+  padding: 8px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.compat {
+  padding: 10px 14px;
+  border-left: 3px solid var(--muted);
+  background: var(--surface);
+}
+.compat-VALIDATED {
+  border-left-color: var(--green);
+}
+.compat-NOT_PROVEN,
+.compat-UNKNOWN_PRODUCT {
+  border-left-color: var(--error);
+}

@@ -8,10 +8,16 @@ import type {
   BuildRequest,
   ChatConstraints,
   ChatReply,
+  CompatibilityAnswer,
   PcBuild,
   Product,
 } from "../../types";
 import { useCart } from "../cart";
+import {
+  CompatibilityChecker,
+  CompatibilityResult,
+  ProofView,
+} from "../../features/compatibility/Proof";
 
 const CATEGORY: Record<string, string> = {
   CPU: "Processeur",
@@ -118,7 +124,10 @@ export default function Builder() {
           composer une configuration.
         </p>
       ) : (
-        <Assistant onReply={showAssistantResult} />
+        <>
+          <Assistant onReply={showAssistantResult} />
+          <CompatibilityChecker />
+        </>
       )}
       {user && (
         <form className="builder-controls panel" onSubmit={compose}>
@@ -274,6 +283,12 @@ export function BuildResult({
                 {STATUS[c.status]} · {RULE[c.rule] ?? c.rule}
               </strong>
               <span className="small muted">{c.evidence}</span>
+              {c.proof && (
+                <details>
+                  <summary className="small">Voir la preuve (Cypher)</summary>
+                  <ProofView proof={c.proof} />
+                </details>
+              )}
             </li>
           ))}
         </ul>
@@ -333,6 +348,7 @@ interface Turn {
   role: "client" | "assistant";
   text: string;
   note?: string;
+  compatibility?: CompatibilityAnswer | null;
 }
 
 /** Step 22b (ADR 0029): Qwen reads the request and explains; the solver alone chooses the parts. */
@@ -363,7 +379,8 @@ export function Assistant({
         ...t,
         {
           role: "assistant",
-          text: reply.reply,
+          text: reply.compatibility ? "" : reply.reply,
+          compatibility: reply.compatibility,
           note:
             (reply.suggestions_source === "llm"
               ? `Demande lue par les règles, suggestions de ${reply.model}`
@@ -405,6 +422,9 @@ export function Assistant({
           {turn.text.split("\n\n").map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
+          {turn.compatibility && (
+            <CompatibilityResult answer={turn.compatibility} />
+          )}
           {turn.note && <span className="small muted">{turn.note}</span>}
         </div>
       ))}

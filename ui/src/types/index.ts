@@ -152,6 +152,7 @@ export interface CompatibilityCheck {
   products: number[];
   status: "VALIDATED" | "UNKNOWN" | "FAILED";
   evidence: string;
+  proof?: CypherProof | null;
 }
 export interface BuildAlternative {
   label: string;
@@ -195,7 +196,8 @@ export interface ChatConstraints {
   cpu_brand: "AMD" | "Intel" | null;
 }
 export interface ChatReply {
-  status: "BUILD" | "no_feasible_build" | "needs_information";
+  status: "BUILD" | "no_feasible_build" | "needs_information" | "COMPATIBILITY";
+  compatibility?: CompatibilityAnswer | null;
   reply: string;
   constraints: ChatConstraints;
   constraints_source: "llm" | "rules";
@@ -205,4 +207,27 @@ export interface ChatReply {
   model: string;
   llm_seconds: { extract: number; explain: number };
   build: PcBuild | null;
+}
+// Step 25: compatibility proven by Neo4j (POST /api/ai/compatibility, /api/ai/proofs/verify).
+export interface CypherProof {
+  cypher: string;
+  parameters: { rule: string; from_id: number; to_id: number };
+  access_mode: "READ";
+  rows?: Record<string, unknown>[];
+  executed_at?: string;
+  seconds?: number;
+}
+export interface CompatibilityAnswer {
+  status: "VALIDATED" | "NOT_PROVEN" | "NO_DIRECT_RULE" | "UNKNOWN_PRODUCT";
+  answer: string;
+  rule: string | null;
+  products: { product_id: number; name: string; category: string }[];
+  proof: CypherProof | null;
+}
+export interface ProofVerdict {
+  matches: boolean;
+  rows: Record<string, unknown>[];
+  expected_rows: Record<string, unknown>[];
+  executed_at: string;
+  access_mode: "READ";
 }
