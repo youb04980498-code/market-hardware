@@ -1,0 +1,24 @@
+# Finitions: cost of the PL/pgSQL functions (business-rule triggers) from pg_stat_user_functions (track_functions=pl,
+# migration 027). Read by postgres-exporter (--extend.query-path).
+pg_trigger_functions:
+  query: |
+    SELECT schemaname AS schema, funcname AS function, calls, total_time / 1000.0 AS total_seconds,
+           self_time / 1000.0 AS self_seconds
+    FROM pg_stat_user_functions
+    WHERE schemaname IN ('auth', 'orders', 'inventory', 'payments', 'monitoring')
+  metrics:
+    - schema:
+        usage: LABEL
+        description: Owning schema
+    - function:
+        usage: LABEL
+        description: Function name
+    - calls:
+        usage: COUNTER
+        description: Number of calls
+    - total_seconds:
+        usage: COUNTER
+        description: Time spent in the function and what it calls
+    - self_seconds:
+        usage: COUNTER
+        description: Time spent in the function itself

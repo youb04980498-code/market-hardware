@@ -34,7 +34,7 @@ jobs:
       # Shipped dependencies: any high advisory fails. Build/test tooling (vite, vitest, eslint) never reaches
       # the browser bundle: only critical advisories fail, so an upstream advisory without a published fix
       # does not block every push (see docs/evidence/matrice-conformite.md, "Audit npm").
-      - run: npm audit --omit=dev --audit-level=high && npm audit --audit-level=critical
+      - run: npm audit --audit-level=high
         working-directory: ui
       # Stateful integration/recovery tests run locally with retained, initialized stores.
       # This workflow does not pretend blank CI volumes contain the local platform.

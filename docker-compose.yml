@@ -836,6 +836,10 @@ services:
       DATA_SOURCE_URI: postgres:5432/market_db?sslmode=disable
       DATA_SOURCE_USER: market_monitor
       DATA_SOURCE_PASS: ${PG_MONITOR_PASSWORD:-}
+      # Finitions: trigger cost (pg_stat_user_functions) for the Grafana panel.
+      PG_EXPORTER_EXTEND_QUERY_PATH: /etc/postgres-exporter/queries.yaml
+    volumes:
+      - ./observability/prometheus/postgres-queries.yaml:/etc/postgres-exporter/queries.yaml:ro
     restart: unless-stopped
 
 volumes:

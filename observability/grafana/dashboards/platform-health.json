@@ -197,6 +197,64 @@
           "expr": "pg_up"
         }
       ]
+    },
+    {
+      "id": 10,
+      "title": "Coût des triggers : temps moyen par appel (étape 2)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "market-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 3
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{schema}}.{{function}}",
+          "expr": "1000 * rate(pg_trigger_functions_self_seconds[5m]) / clamp_min(rate(pg_trigger_functions_calls[5m]), 1e-9) > 0"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Coût des triggers : temps total par seconde",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "market-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 4
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{schema}}.{{function}}",
+          "expr": "topk(8, rate(pg_trigger_functions_self_seconds[5m]))"
+        }
+      ]
     }
   ]
 }

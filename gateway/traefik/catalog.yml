@@ -26,6 +26,14 @@ http:
       entryPoints: [web]
       service: orders
       middlewares: [catalog-limit, gateway-rate]
+    # Finitions: order writes (checkout, cart validation, cancel) are also limited per customer, counted on the
+    # bearer token; the gateway-wide limit is counted per IP, the same for every local customer.
+    orders-write:
+      rule: PathPrefix(`/api/orders`) && Method(`POST`)
+      priority: 100
+      entryPoints: [web]
+      service: orders
+      middlewares: [catalog-limit, gateway-rate, user-rate]
     inventory:
       rule: PathPrefix(`/api/inventory`)
       entryPoints: [web]
@@ -100,6 +108,13 @@ http:
         average: 100
         burst: 200
         period: 1s
+    user-rate:
+      rateLimit:
+        average: 10
+        burst: 20
+        period: 1s
+        sourceCriterion:
+          requestHeaderName: Authorization
     catalog-limit:
       buffering:
         maxRequestBodyBytes: 65536

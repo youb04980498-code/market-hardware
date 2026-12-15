@@ -1,7 +1,8 @@
 """Durable, serialized, replayable PIM publications without a Kafka dependency."""
 import argparse
 import logging
-import time
+import signal
+import threading
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -17,6 +18,20 @@ from product_sync.media import MediaStore, publish_images
 from product_sync.pim import PimError, UnoPim, approved, digest, validate
 
 LOG = logging.getLogger('product-sync')
+# docker stop sends SIGTERM, then SIGKILL after 10 s. Killed in the middle of a publication, the worker kept its
+# catalogue lease for up to 5 minutes and every product-sync --once (tests, operators) was refused meanwhile.
+# The worker now stops between two products, when no lease is held.
+STOPPING = threading.Event()
+
+
+def request_stop(signum=None, frame=None):
+    STOPPING.set()
+
+
+def stop_if_requested():
+    if STOPPING.is_set():
+        LOG.info('Stop requested: leaving between two products, no catalogue lease held')
+        raise SystemExit(0)
 
 
 class StalePublication(PimError):
@@ -181,6 +196,7 @@ class Worker:
         try:
             # Re-read PIM on every cycle; never publish an unapproved draft.
             for source in pim.products():
+                stop_if_requested()
                 author_total += 1
                 if 'mh_product_id' not in source.get('values', {}).get('common', {}):
                     continue
@@ -211,6 +227,7 @@ class Worker:
             pending = self.db.sync_jobs.find({'state': {'$in': ['PENDING', 'ERROR']},
                 '$or': [{'next_attempt_at': {'$lte': datetime.now(UTC)}}, {'next_attempt_at': {'$exists': False}}]})
             for job in pending:
+                stop_if_requested()
                 try:
                     self.publish(job['document'])
                 except StalePublication:
@@ -227,6 +244,7 @@ def main():
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
+    signal.signal(signal.SIGTERM, request_stop)
     worker = Worker()
     worker.configure()
     while True:
@@ -241,7 +259,8 @@ def main():
             LOG.error('Synchronization cycle failed: %s', type(exc).__name__)
             if args.once:
                 raise SystemExit(1) from None
-        time.sleep(15)
+        if STOPPING.wait(15):
+            raise SystemExit(0)
 
 
 if __name__ == '__main__':

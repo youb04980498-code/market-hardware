@@ -61,11 +61,13 @@ def test_postgres_counts_and_schema_boundaries(connection):
 
 
 def test_relational_and_financial_consistency(connection):
-    # Order total = lines - promotion discount (migration 016); fixtures have no discount.
+    # Order total = lines - promotion discount (migration 016) + shipping fee (migration 023, step 5b);
+    # fixtures have neither.
     checks = [
         'SELECT 1 FROM orders.orders o LEFT JOIN orders.customers c USING(customer_id) WHERE c.customer_id IS NULL',
         '''SELECT 1 FROM orders.orders o LEFT JOIN orders.order_items i USING(order_id)
-           GROUP BY o.order_id HAVING o.total_cents<>coalesce(sum(i.quantity::numeric*i.unit_price_cents),0)-o.discount_cents''',
+           GROUP BY o.order_id
+           HAVING o.total_cents<>coalesce(sum(i.quantity::numeric*i.unit_price_cents),0)-o.discount_cents+o.shipping_cents''',
         '''SELECT 1 FROM payments.payments p LEFT JOIN orders.orders o USING(order_id)
            WHERE o.order_id IS NULL OR p.amount_cents<>o.total_cents''',
         '''SELECT 1 FROM payments.invoices i JOIN payments.payments p USING(payment_id)
