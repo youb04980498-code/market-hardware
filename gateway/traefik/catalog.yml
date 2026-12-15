@@ -10,6 +10,48 @@ http:
       priority: 1
       entryPoints: [web]
       service: frontend
+    # Versioned addresses required by the brief ("/v1"): /api/v1/<service>/... is the same API as /api/<service>/...
+    auth-v1:
+      rule: PathPrefix(`/api/v1/auth`)
+      entryPoints: [web]
+      service: auth
+      middlewares: [catalog-limit, gateway-rate, api-v1]
+    orders-v1:
+      rule: PathPrefix(`/api/v1/orders`)
+      entryPoints: [web]
+      service: orders
+      middlewares: [catalog-limit, gateway-rate, api-v1]
+    inventory-v1:
+      rule: PathPrefix(`/api/v1/inventory`)
+      entryPoints: [web]
+      service: inventory
+      middlewares: [catalog-limit, gateway-rate, api-v1]
+    payments-v1:
+      rule: PathPrefix(`/api/v1/payments`)
+      entryPoints: [web]
+      service: payments
+      middlewares: [catalog-limit, gateway-rate, api-v1]
+    analytics-v1:
+      rule: PathPrefix(`/api/v1/analytics`)
+      entryPoints: [web]
+      service: analytics
+      middlewares: [catalog-limit, gateway-rate, api-v1]
+    ai-v1:
+      rule: PathPrefix(`/api/v1/ai`)
+      entryPoints: [web]
+      service: ai
+      middlewares: [catalog-limit, gateway-rate, api-v1]
+    catalog-v1:
+      rule: PathPrefix(`/api/v1/catalog`)
+      entryPoints: [web]
+      service: catalogue
+      middlewares: [catalog-limit, gateway-rate, api-v1]
+    orders-write-v1:
+      rule: PathPrefix(`/api/v1/orders`) && Method(`POST`)
+      priority: 100
+      entryPoints: [web]
+      service: orders
+      middlewares: [catalog-limit, gateway-rate, user-rate, api-v1]
     # Step 22 (ADR 0028): PC Build Solver.
     ai:
       rule: PathPrefix(`/api/ai`)
@@ -108,6 +150,10 @@ http:
         average: 100
         burst: 200
         period: 1s
+    api-v1:
+      replacePathRegex:
+        regex: ^/api/v1/(.*)
+        replacement: /api/$1
     user-rate:
       rateLimit:
         average: 10

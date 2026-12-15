@@ -29,6 +29,8 @@ Chiffres avant/après et graphiques : [RAPPORT.md](RAPPORT.md).
 | Cas d'usage temps réel : panier abandonné (4) | Reporté (aucun événement de panier) | **Fait** : fenêtre de session Spark de 30 minutes, alerte `CART_ABANDONED` et taux d'abandon dans l'admin, événements bruts en Delta dans la zone raw | `etape8-clics/README.md`, `tests/unit/test_clickstream_sessions.py` |
 | Démonstration d'un cas temps réel devant le jury (4) | Fait (pics de commandes, pannes) | **Étendu** : démo scriptée de bout en bout (commande, livraison, alerte de retard, retour) | `scripts/demo-jury.ps1`, [GUIDE-SOUTENANCE.md](GUIDE-SOUTENANCE.md), `tests/integration/test_demo_jury.py` |
 | Absorber les pics (soldes, Black Friday) sans dégradation (contexte) | Non mesuré | **Fait jusqu'à la rafale** : 99,9 % de succès au niveau nominal, 98,1 % en rafale. Le niveau stress (245 req/s) dépasse la machine de test : **partiel** | `etape6-charge/README.md` |
+| Numéro de version dans les API, par exemple `/v1` (3) | Non : adresses `/api/<service>` | **Fait** : `/api/v1/<service>/…` répond comme `/api/<service>/…` (passerelle), contrats et topics Kafka déjà versionnés v1 | `gateway/traefik/catalog.yml`, `test_gateway_v1.py` |
+| Dossier technique de 15 à 25 pages (livrable) | Non | **Fait** : 17 pages (contexte, architecture argumentée, ADR par volet, choix, difficultés et arbitrages), plus diaporama de soutenance | `docs/rapport/` |
 | Tests lancés à chaque commit (tout le projet) | Partiel : contrôles locaux, CI distante non vérifiée | **Inchangé** : les contrôles de la CI sont passés en local avant chaque commit d'étape | historique des commits « Étape N » |
 
 ## B. Plan de la branche (cahier des charges V3, Black Friday et logistique)
