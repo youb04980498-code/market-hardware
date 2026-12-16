@@ -1,8 +1,8 @@
-# Working in Market Hardware
+# Contributing to Market Hardware
 
 ## Administration design
 
-For dashboard work, read the project-local [dashboard-design skill](.agents/skills/dashboard-design/SKILL.md) and its layout, components, tokens, snippets and QA references. Installed from abdiraimov-otabek/dashboard-design-skill (MIT). The administration overhaul is desktop-only (1280px and above), light content with navy navigation and restrained blue accents; these user requirements override generic mobile/dark-mode examples. Never seed data for visual QA: compare real API responses with rendered values. Keep storefront styling isolated. See docs/archive/admin-overhaul.md for API boundaries and verification.
+Dashboard pages follow one design system: one first-glance question per page, KPI-to-investigation hierarchy, semantic tokens, exact units and real unavailable states. The administration overhaul is desktop-only (1280px and above), light content with navy navigation and restrained blue accents; these user requirements override generic mobile/dark-mode examples. Never seed data for visual QA: compare real API responses with rendered values. Keep storefront styling isolated. See docs/archive/admin-overhaul.md for API boundaries and verification.
 
 ## Current state
 

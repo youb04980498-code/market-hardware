@@ -187,7 +187,7 @@ References checked: [PyJWT claim validation](https://pyjwt.readthedocs.io/en/sta
 
 ## Change manifest
 
-- AGENTS.md
+- CONTRIBUTING.md
 - README.md
 - data/contracts/README.md
 - data/contracts/events/market.commerce.v1.schema.json

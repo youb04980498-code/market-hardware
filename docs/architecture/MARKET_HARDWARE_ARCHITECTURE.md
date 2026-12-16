@@ -321,7 +321,7 @@ Le générateur doit respecter les référentiels et produire des scénarios : c
 ```text
 market-hardware/
 ├── README.md
-├── AGENTS.md
+├── CONTRIBUTING.md
 ├── .env.example
 ├── docker-compose.yml
 ├── contracts/

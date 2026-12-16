@@ -23,7 +23,7 @@ No upstream `.git`, MSW runtime worker, Chance fixtures, fake products/orders/re
 
 ## Design workflow
 
-At the user's request, `ui-ux-pro-max` was installed using the system skill-installer into `C:/Users/Bellouch/.codex/skills/ui-ux-pro-max`. Its complete SKILL.md and relevant quick-reference/pro-rules were read. The initial premium query matched Apple glass/luxury fashion and was rejected; a narrowed electronics/ecommerce query matched E-commerce. Its verified output is retained under `docs/design-system/market-hardware/`, with explicit storefront overrides. React form guidance was retrieved after narrowing an initially empty query.
+The storefront design system is documented under `docs/design-system/market-hardware/`, with explicit storefront overrides. Premium luxury-fashion references were rejected as off-topic; an electronics/e-commerce reference was retained. Forms follow standard React accessibility practice.
 
 The application uses forest/ink/neutral colors, consistent typography and native controls, visible keyboard focus, skip links, 44px controls, responsive cards and reduced-motion support. Original generic SVG component illustrations are labelled as illustrations. The catalogue exposes no licensed manufacturer imagery, so model-specific photographs are not fabricated or scraped. French is primary. The upstream i18next mechanism remains, with a small English common-label dictionary; full English localization is deferred.
 
@@ -120,7 +120,7 @@ start-frontend, verify-frontend (three live smoke checks) and test-frontend were
 
 ## Change manifest
 
-- AGENTS.md
+- CONTRIBUTING.md
 - README.md
 - docker-compose.yml
 - docs/ADR/0004-consolidated-frontend.md

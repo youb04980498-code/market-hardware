@@ -10,9 +10,7 @@ Implementation order: shared desktop shell/tokens/components; executive overview
 
 ## Design decisions
 
-The project-local `.agents/skills/dashboard-design` is installed using Codex's skill installer from `abdiraimov-otabek/dashboard-design-skill/skills/dashboard-design`. It contains Markdown references, no executable scripts or runtime dependencies. MIT license is retained. AGENTS.md links its entry point. Applied rules: one first-glance question per page, KPI-to-investigation hierarchy, semantic tokens, quiet share bars, exact units, real unavailable states, expanding desktop grids and screenshot inspection. User-requested desktop-only/light-content design overrides mobile/dark examples. Real API values replace the skill's suggested QA seeding; no fixture or business data is changed.
-
-UI/UX Pro Max's data-dense dashboard guidance supplements the required skill. Its generic marketing/landing suggestions are inapplicable to this admin product and are not used.
+Dashboard design rules applied: one first-glance question per page, KPI-to-investigation hierarchy, semantic tokens, quiet share bars, exact units, real unavailable states, expanding desktop grids and screenshot inspection. User-requested desktop-only/light-content design overrides mobile/dark examples. Real API values are used for visual checks; no fixture or business data is changed. Generic marketing/landing patterns are inapplicable to this admin product and are not used.
 
 ## Data boundaries
 
@@ -80,7 +78,7 @@ The lifecycle labels describe current persisted evidence, not an invented chrono
 
 ## Reproduce
 
-Open `http://localhost:8080/admin` using the existing local staff/admin account. The installed dashboard skill is project-local and discoverable through AGENTS.md on future turns.
+Open `http://localhost:8080/admin` using the existing local staff/admin account.
 
 ```powershell
 Set-Location C:\market-hardware\frontend

@@ -43,7 +43,7 @@ Reports are retained under ignored `.local/`: `analytics-tests.xml`, `analytics-
 ## Complete change manifest
 
 - `.dockerignore`
-- `AGENTS.md`
+- `CONTRIBUTING.md`
 - `data/analytics/001_serving.sql`
 - `data/analytics/002_job_fault_controls.sql`
 - `data/contracts/openapi/analytics.v1.json`

@@ -14,7 +14,7 @@ Each row separates repository evidence from the measured final outcome. VERIFIED
 |---|---|---|---|---|
 | Relational store: PostgreSQL | PARTIAL | data/postgres/schema/migrations; test_phase2.py | Live schema/integrity tests | VERIFIED: tests and evidence in final report |
 | NoSQL: MongoDB and Neo4j | PARTIAL | data/mongodb/schema; data/neo4j; test_phase2.py | Live validators, IDs and graph tests | VERIFIED: tests and evidence in final report |
-| Exactly four business schemas and monitoring technical schema | PARTIAL | 001_business_tables.sql; AGENTS.md | Schema inventory and role checks | VERIFIED: tests and evidence in final report |
+| Exactly four business schemas and monitoring technical schema | PARTIAL | 001_business_tables.sql; CONTRIBUTING.md | Schema inventory and role checks | VERIFIED: tests and evidence in final report |
 | Primary/foreign keys, checks and atomic transactions | PARTIAL | 001/002 migrations; tests/integration/test_phase2.py | Constraint rejection and transaction tests | VERIFIED: tests and evidence in final report |
 | Unique IDs, indexes and query optimization | PARTIAL | docs/evidence/phase8-query-plans.json | Actual PostgreSQL/Mongo execution plans | VERIFIED: tests and evidence in final report |
 | Before/after indexing evidence | PARTIAL | scripts/check-query-plans.py | Session-local table before/after; live indexes untouched | VERIFIED: tests and evidence in final report |

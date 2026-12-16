@@ -30,7 +30,7 @@ Details:
 - **Behaviour is unchanged.** Every SQL/Cypher statement, lock, transaction boundary, error code and HTTP status moved verbatim; only its location changed. Endpoint function names and Pydantic class names are kept, so OpenAPI operation IDs and component names do not change. `market_common.public_routes` now looks inside FastAPI 0.16x lazily included routers when it removes `/internal/` routes from the public document.
 - **The Saga** moves from `orders_service.saga` to `orders_service.services.saga`; the order view it shares with the API is `orders_service.services.read_model`, which removes the former circular import.
 - **Migrations stay central.** Most files in `data/migrations/postgres` create tables, grants and roles for several schemas at once (001, 002, 004, 006, 007), and the live database records each file name and checksum in `monitoring.schema_migrations`. Splitting them per service, or switching to Alembic, would rewrite applied history. Each service README points to the central folder.
-- **SQLAlchemy is not introduced.** The services keep psycopg with explicit SQL, as AGENTS.md requires; `models/` therefore documents row shapes instead of ORM entities.
+- **SQLAlchemy is not introduced.** The services keep psycopg with explicit SQL, as CONTRIBUTING.md requires; `models/` therefore documents row shapes instead of ORM entities.
 - **Tests.** Service-specific unit tests live in `services/<service>/tests/` (contract equality with `contracts/openapi`, request validation, business guards with clients stubbed). Cross-service live tests stay in `tests/integration`. CI runs `pytest tests/unit services`. Images exclude `services/*/tests`.
 
 ## Consequences

@@ -16,7 +16,7 @@ Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, 
 | Volume dataset and Black Friday scenario | [Volume data](docs/volume-data.md) |
 | Historical implementation evidence | [Archive](docs/archive/README.md) |
 
-[Documentation index and reserved scaffolds](docs/README.md). [Contributor instructions](AGENTS.md).
+[Documentation index and reserved scaffolds](docs/README.md). [Contributor guide](CONTRIBUTING.md).
 
 ## Prerequisites
 
