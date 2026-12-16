@@ -1,3 +1,4 @@
+import { LandingHero, LandingStory } from "../components/Landing";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -46,60 +47,7 @@ export default function Catalog({ home = false }: { home?: boolean }) {
   }
   return (
     <>
-      {home && (
-        <section className="hero">
-          <div className="hero-copy">
-            <span className="eyebrow hero-label">
-              POUR CEUX QUI ASSEMBLENT LEUR DIFFÉRENCE
-            </span>
-            <h1>
-              La performance
-              <br />
-              commence par
-              <br />
-              <em>le bon composant.</em>
-            </h1>
-            <p>
-              Du premier processeur à la dernière vis.
-              <br />
-              Composez votre prochain PC, pièce par pièce.
-            </p>
-            <Link className="button primary" to="/shop">
-              Explorer les composants <ArrowRight size={18} />
-            </Link>
-            <div className="hero-note">
-              <span className="status-dot" />
-              Produits approuvés et spécifications vérifiées
-            </div>
-          </div>
-          <div
-            className="hero-machine"
-            aria-label="Illustration de composants PC"
-            role="img"
-          >
-            <div className="board-art">
-              <div className="board-line one" />
-              <div className="board-line two" />
-              <div className="cpu-art">
-                <span>MH</span>
-                <strong>
-                  BUILD
-                  <br />
-                  YOUR NEXT.
-                </strong>
-              </div>
-              <div className="ram-art" />
-              <div className="ram-art second" />
-              <div className="fan-art" />
-              <small>MARKET HARDWARE / COMPONENT SERIES</small>
-            </div>
-            <div className="floating-label">
-              <span className="status-dot" />
-              Votre prochaine configuration commence ici.
-            </div>
-          </div>
-        </section>
-      )}
+      {home && <LandingHero />}
       <div className="container">
         <section className="category-section">
           <div className="section-head">
@@ -251,8 +199,8 @@ export default function Catalog({ home = false }: { home?: boolean }) {
               <p className="eyebrow">VOTRE IDÉE. VOTRE CONFIGURATION.</p>
               <h2>Un PC à votre mesure.</h2>
               <p>
-                Le configurateur et ses vérifications de compatibilité arrivent
-                en phase 7.
+                Décrivez votre usage : l’assistant propose une configuration et
+                chaque compatibilité est prouvée dans le graphe Neo4j.
               </p>
             </div>
             <Link className="button" to="/pc-builder">
@@ -261,6 +209,7 @@ export default function Catalog({ home = false }: { home?: boolean }) {
           </section>
         )}
       </div>
+      {home && <LandingStory />}
     </>
   );
 }

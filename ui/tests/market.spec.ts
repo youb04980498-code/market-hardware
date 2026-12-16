@@ -154,7 +154,7 @@ test("live published products, search, detail and persistent cart", async ({
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: /La performance/ }),
+    page.getByRole("heading", { name: /Le PC parfait/ }),
   ).toBeVisible();
   await expect(page.locator(".product-card")).toHaveCount(4);
   await page.goto("/shop");

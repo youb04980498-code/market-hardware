@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../../auth/session";
+import { ThemeToggle } from "../../shared/theme";
 import "../../styles/admin.css";
 const destinations = [
   { path: "/admin", title: "Vue d’ensemble", icon: LayoutDashboard },
@@ -54,7 +55,7 @@ export default function AdminLayout() {
     }
   }
   return (
-    <div className="admin-shell command-center" data-theme="light">
+    <div className="admin-shell command-center">
       <a className="skip" href="#main">
         Aller au contenu
       </a>
@@ -128,6 +129,7 @@ export default function AdminLayout() {
             <strong>{current?.title || "Détail"}</strong>
           </div>
           <div>
+            <ThemeToggle />
             <span className="local-chip">
               <span />
               Environnement local

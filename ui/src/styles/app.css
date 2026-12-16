@@ -53,26 +53,19 @@
   overflow-wrap: anywhere;
 }
 @theme {
-  --color-card: #fff;
-  --color-card-foreground: #14221d;
-  --color-foreground: #14221d;
-  --color-muted: #f0f3ef;
-  --color-muted-foreground: #52645a;
-  --color-border: #d9e1d9;
+  --color-card: var(--card);
+  --color-card-foreground: var(--ink);
+  --color-foreground: var(--ink);
+  --color-muted: var(--surface);
+  --color-muted-foreground: var(--muted);
+  --color-border: var(--line);
 }
 :root {
   font-family: Inter, "Segoe UI", Arial, sans-serif;
-  color: #14221d;
-  background: #fbfcfa;
+  color: var(--ink);
+  background: var(--page);
   font-synthesis: none;
   line-height: 1.6;
-  --ink: #14221d;
-  --green: #20583f;
-  --accent: #d8ecb0;
-  --muted: #52645a;
-  --line: #d9e1d9;
-  --surface: #f0f3ef;
-  --error: #9c2734;
 }
 * {
   box-sizing: border-box;
@@ -98,7 +91,7 @@ button,
   border: 1px solid var(--line);
   padding: 10px 18px;
   border-radius: 7px;
-  background: white;
+  background: var(--card);
   color: var(--ink);
   display: inline-flex;
   align-items: center;
@@ -116,20 +109,20 @@ button:hover,
 }
 button:active,
 .button:active {
-  background: #d9e1d9;
+  background: var(--line-strong);
 }
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 .primary {
-  background: var(--green);
-  color: white;
-  border-color: var(--green);
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
 }
 .primary:hover {
-  background: #17412e;
-  color: white;
+  background: var(--primary-hover);
+  color: var(--primary-ink);
 }
 .text-button {
   background: transparent;
@@ -144,11 +137,11 @@ button:disabled {
 input,
 select {
   width: 100%;
-  border: 1px solid #aab7ad;
+  border: 1px solid var(--line-strong);
   min-height: 46px;
   padding: 10px 12px;
   border-radius: 6px;
-  background: white;
+  background: var(--card);
   color: var(--ink);
 }
 label {
@@ -159,7 +152,7 @@ label {
   font-weight: 600;
 }
 input::placeholder {
-  color: #66746c;
+  color: var(--muted);
 }
 h1,
 h2,
@@ -218,8 +211,8 @@ small {
   min-height: 65vh;
 }
 .top-strip {
-  background: #14221d;
-  color: #edf2e9;
+  background: var(--inverse);
+  color: var(--inverse-ink);
   padding: 8px 48px;
   font-size: 10px;
   letter-spacing: 1px;
@@ -234,7 +227,7 @@ small {
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
   gap: 28px;
-  background: #fff;
+  background: var(--card);
 }
 .brand {
   display: flex;
@@ -248,8 +241,8 @@ small {
 .brand-icon {
   display: grid;
   place-items: center;
-  background: var(--green);
-  color: white;
+  background: var(--primary);
+  color: var(--primary-ink);
   width: 42px;
   height: 42px;
   border-radius: 10px;
@@ -304,7 +297,7 @@ small {
   max-width: 1440px;
   margin: auto;
   min-height: 540px;
-  background: #eff3eb;
+  background: var(--surface);
   display: grid;
   grid-template-columns: 1fr 1fr;
   overflow: hidden;
@@ -343,7 +336,7 @@ small {
 .status-dot {
   width: 7px;
   height: 7px;
-  background: #34764b;
+  background: var(--primary);
   border-radius: 50%;
   display: inline-block;
   flex-shrink: 0;
@@ -443,7 +436,7 @@ small {
   position: absolute;
   bottom: 55px;
   left: 10%;
-  background: white;
+  background: var(--card);
   padding: 12px 16px;
   border-radius: 6px;
   box-shadow: 0 5px 25px #14221d0d;
@@ -479,7 +472,7 @@ small {
 .category-tile {
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: white;
+  background: var(--card);
   min-height: 108px;
   display: flex;
   flex-direction: column;
@@ -494,7 +487,7 @@ small {
 .category-tile:hover,
 .category-tile.selected {
   border-color: var(--green);
-  background: #edf3e7;
+  background: var(--surface);
 }
 .catalog-section {
   padding: 20px 0 44px;
@@ -504,7 +497,7 @@ small {
   align-items: center;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: #f2f5ee;
+  background: var(--surface);
   padding: 5px 8px;
   font-size: 10px;
   font-weight: 650;
@@ -549,15 +542,15 @@ small {
   border: 1px solid var(--line);
   border-radius: 9px;
   overflow: hidden;
-  background: white;
+  background: var(--card);
   display: flex;
   flex-direction: column;
 }
 .product-visual {
   aspect-ratio: 1.4;
-  background: #eef1eb;
+  background: var(--surface);
   position: relative;
-  color: #597055;
+  color: var(--muted);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -579,16 +572,16 @@ small {
   border-radius: 3px;
 }
 .product-visual.gpu {
-  color: #3f4c4b;
-  background: #e9edeb;
+  color: var(--muted);
+  background: var(--surface);
 }
 .product-visual.ram {
-  color: #516b61;
-  background: #edf2f0;
+  color: var(--muted);
+  background: var(--surface);
 }
 .product-visual.ssd {
-  color: #7d7050;
-  background: #f1f0e8;
+  color: var(--warning);
+  background: var(--warning-soft);
 }
 .product-info {
   padding: 18px;
@@ -627,16 +620,16 @@ small {
 .add {
   font-size: 11px;
   padding: 8px;
-  background: #eaf1e3;
-  border-color: #eaf1e3;
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
 }
 .product-info .small {
   font-size: 9px;
   margin: 8px 0 0;
 }
 .builder-banner {
-  background: #192d24;
-  color: white;
+  background: var(--inverse);
+  color: var(--inverse-ink);
   padding: 36px 40px;
   display: flex;
   align-items: center;
@@ -647,7 +640,7 @@ small {
 }
 .builder-banner .eyebrow,
 .builder-banner p {
-  color: #bed0bd;
+  color: var(--inverse-muted);
 }
 .builder-banner h2 {
   font-size: 32px;
@@ -658,15 +651,15 @@ small {
   margin: 0;
 }
 .builder-banner .button {
-  background: #dfedc6;
-  color: #183326;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
   border: 0;
   white-space: nowrap;
   font-size: 12px;
 }
 .footer {
   padding: 42px 48px;
-  background: #f0f3ed;
+  background: var(--surface);
   border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -725,14 +718,14 @@ small {
 .error {
   color: var(--error);
   padding: 12px;
-  background: #fceff0;
+  background: var(--error-soft);
   border-radius: 6px;
   overflow-wrap: anywhere;
 }
 .notice {
   padding: 22px;
   border: 1px solid var(--line);
-  background: #eef4e9;
+  background: var(--accent-soft);
   border-radius: 8px;
   margin: 20px 0;
 }
@@ -742,7 +735,7 @@ small {
 .panel,
 .summary {
   padding: 28px;
-  background: white;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 9px;
   margin-bottom: 22px;
@@ -917,14 +910,14 @@ small {
   max-width: 1160px;
   min-height: 630px;
   margin: 48px auto;
-  background: white;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
 }
 .auth-story {
   padding: 60px;
-  background: #eaf0e4;
+  background: var(--surface);
   position: relative;
   overflow: hidden;
 }
@@ -944,7 +937,7 @@ small {
   font-weight: 800;
   letter-spacing: -20px;
   line-height: 1;
-  color: #cddac1;
+  color: var(--inverse-muted);
 }
 .auth-form {
   padding: 48px 56px;
@@ -978,7 +971,7 @@ small {
   max-width: 100%;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: white;
+  background: var(--card);
 }
 table {
   width: 100%;
@@ -987,7 +980,7 @@ table {
   font-size: 12px;
 }
 th {
-  background: #f2f5ef;
+  background: var(--surface);
   color: var(--muted);
   font-weight: 600;
   padding: 14px 18px;
@@ -1007,12 +1000,12 @@ td small {
 }
 .status-PAID,
 .status-DELIVERED {
-  background: #e8f1df;
-  color: #235035;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 .status-PAYMENT_FAILED,
 .status-CANCELLED {
-  background: #fbeeed;
+  background: var(--error-soft);
   color: var(--error);
 }
 .order-line {
@@ -1077,10 +1070,10 @@ td small {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
-  background: #f6f8f4;
+  background: var(--surface);
 }
 .admin-sidebar {
-  background: white;
+  background: var(--card);
   border-right: 1px solid var(--line);
   padding: 30px 20px;
   display: flex;
@@ -1110,7 +1103,7 @@ td small {
   min-height: 44px;
 }
 .admin-sidebar nav a.active {
-  background: #e9f0e3;
+  background: var(--accent-soft);
   color: var(--green);
   font-weight: 650;
 }
@@ -1142,7 +1135,7 @@ td small {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: white;
+  background: var(--card);
   border-bottom: 1px solid var(--line);
   font-size: 12px;
   color: var(--muted);
@@ -1208,7 +1201,7 @@ td small {
   position: fixed;
   top: -60px;
   left: 12px;
-  background: white;
+  background: var(--card);
   padding: 12px;
   z-index: 100;
 }
@@ -1216,7 +1209,7 @@ td small {
   top: 12px;
 }
 :focus-visible {
-  outline: 3px solid #486b38;
+  outline: 3px solid var(--focus);
   outline-offset: 4px;
 }
 #main:focus {
@@ -1735,12 +1728,35 @@ select {
 }
 
 /* Operations cards reuse the existing administration tokens and grid. */
-.service.ops-card { display: flex; flex-direction: column; align-items: stretch; min-width: 0; overflow-wrap: anywhere; }
-.ops-card h3, .ops-card p { margin: 0; }
-.ops-card button { min-height: 44px; margin-top: 8px; }
+.service.ops-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ops-card h3,
+.ops-card p {
+  margin: 0;
+}
+.ops-card button {
+  min-height: 44px;
+  margin-top: 8px;
+}
 
-.ops-toggle { flex-direction: row; align-items: center; min-height: 44px; cursor: pointer; }
-.ops-toggle input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; padding: 0; flex: none; }
+.ops-toggle {
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.ops-toggle input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  flex: none;
+}
 
 /* Parcel tracking (steps 5 and 7): shared by the customer order page and the staff screens. */
 .shipment {
@@ -1748,7 +1764,7 @@ select {
   border-radius: 8px;
   padding: 14px 16px;
   margin: 12px 0;
-  background: #fff;
+  background: var(--card);
 }
 .shipment-head {
   display: flex;
@@ -1769,7 +1785,7 @@ select {
   gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #fbe7e9;
+  background: var(--error-soft);
   color: var(--error, #9c2734);
   font-size: 0.8rem;
   font-weight: 600;
@@ -1810,8 +1826,8 @@ select {
   height: 18px;
   margin-top: 3px;
   border-radius: 50%;
-  background: var(--green, #20583f);
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-ink);
 }
 .shipment-steps li.current .shipment-marker {
   box-shadow: 0 0 0 3px var(--accent, #d8ecb0);
@@ -1840,14 +1856,14 @@ select {
 
 /* Step 11d: published DAM image (square WebP) inside the existing visual frame. */
 .product-visual.photo {
-  background: #f4f6f2;
+  background: var(--surface);
 }
 .product-visual.photo img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
-}/* Step 22: PC builder results. */
+} /* Step 22: PC builder results. */
 .builder-controls {
   flex-wrap: wrap;
 }
@@ -1912,7 +1928,7 @@ select {
   margin: 0 0 6px;
 }
 .assistant-turn.client {
-  background: var(--accent);
+  background: var(--primary);
   justify-self: end;
 }
 .assistant-turn.assistant {

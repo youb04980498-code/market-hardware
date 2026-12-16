@@ -1,19 +1,12 @@
 /* Desktop-only administration. Storefront tokens remain untouched. */
 .command-center {
-  --page: #f5f7fb;
-  --card: #fff;
-  --ink: #17243b;
-  --muted: #637087;
-  --line: #e4e9f1;
-  --accent: #345bd6;
-  --soft: #edf2ff;
-  --money: #147452;
-  --danger: #b63346;
-  --warning: #976316;
-  --sidebar: #101c32;
-  --green: var(--money);
-  --error: var(--danger);
-  --surface: #fff;
+  --accent: #7c5cff;
+  --soft: rgba(139, 92, 246, 0.14);
+  --money: var(--admin-money);
+  --danger: var(--admin-danger);
+  --warning: var(--admin-warning);
+  --sidebar: #0b0b14;
+
   color: var(--ink);
   background: var(--page);
   font:
@@ -116,8 +109,8 @@
 .brand-symbol {
   height: 38px;
   width: 38px;
-  background: #2e4f91;
-  border: 1px solid #4e6c9e;
+  background: #4c3a9e;
+  border: 1px solid #6d5bd0;
   display: grid;
   place-items: center;
   border-radius: 10px;
@@ -147,14 +140,14 @@
   font-weight: 450;
 }
 .command-center .admin-sidebar nav a:hover {
-  background: #1b2c49;
+  background: #1a1730;
   color: white;
 }
 .command-center .admin-sidebar nav a.active {
-  background: #233c66;
+  background: #2a2450;
   color: #fff;
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px #35517d;
+  box-shadow: inset 0 0 0 1px #4a3f8a;
 }
 .nav-arrow {
   margin-left: auto;
@@ -222,7 +215,7 @@
   width: 33px;
   height: 33px;
   border-radius: 50%;
-  background: #2b3f60;
+  background: #262140;
   color: #dde7f7;
   display: grid;
   place-items: center;
@@ -251,7 +244,7 @@
 .command-center .admin-header {
   height: 66px;
   border-bottom: 1px solid var(--line);
-  background: white;
+  background: var(--card);
   padding: 0 32px;
   display: flex;
   justify-content: space-between;
@@ -270,7 +263,7 @@
   display: flex;
   gap: 7px;
   align-items: center;
-  background: #f3f6fa;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 5px 9px;
@@ -330,7 +323,7 @@
 .command-center button:not(.calendar-grid button):not(.share-list button) {
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   padding: 8px 12px;
   min-height: 35px;
@@ -345,8 +338,8 @@
 }
 .command-center button:hover,
 .command-center .admin-button:hover {
-  background: #f3f6fc;
-  border-color: #c5cfe0;
+  background: var(--surface);
+  border-color: var(--line-strong);
 }
 .command-center .primary {
   background: var(--accent) !important;
@@ -355,9 +348,9 @@
 }
 .command-center input,
 .command-center select {
-  border: 1px solid #d9e0eb;
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
-  background: #fff;
+  background: var(--card);
   color: var(--ink);
   padding: 8px 11px;
   min-height: 36px;
@@ -568,7 +561,7 @@
   right: 0;
   bottom: 3px;
   height: 3px;
-  background: #eef1f6;
+  background: var(--surface);
   overflow: hidden;
   border-radius: 4px;
 }
@@ -590,8 +583,8 @@
   font-size: 9px;
   white-space: nowrap;
   line-height: 1.5;
-  background: #eff2f6;
-  color: #59677e;
+  background: var(--surface);
+  color: var(--muted);
 }
 .status-badge > span {
   width: 4px;
@@ -600,23 +593,23 @@
   background: currentColor;
 }
 .status-badge.good {
-  background: #eaf5ef;
-  color: #206a4c;
+  background: var(--accent-soft);
+  color: var(--green);
 }
 .status-badge.bad {
-  background: #fceef0;
-  color: #ab3546;
+  background: var(--error-soft);
+  color: var(--error);
 }
 .status-badge.warn {
-  background: #fcf3e3;
-  color: #8b5c17;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 .command-center table {
   width: 100%;
   border-collapse: collapse;
   font-size: 11px;
   table-layout: auto;
-  background: white;
+  background: var(--card);
 }
 .command-center th {
   font-size: 9px;
@@ -625,7 +618,7 @@
   color: var(--muted);
   font-weight: 550;
   text-align: left;
-  background: #f8f9fc;
+  background: var(--card);
   padding: 11px 12px;
   white-space: nowrap;
 }
@@ -655,7 +648,7 @@
   border-radius: 7px;
 }
 .command-table tr:hover td {
-  background: #fafbfe;
+  background: var(--card);
 }
 .command-table tr.selected td {
   background: var(--soft);
@@ -701,24 +694,24 @@
 .command-center .command-tabs button[aria-pressed="true"] {
   background: var(--soft) !important;
   color: var(--accent) !important;
-  box-shadow: inset 0 0 0 1px #dbe4ff;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .command-tabs button > span {
   font-size: 9px;
   border-radius: 4px;
   padding: 1px 5px;
-  background: #e9edf4;
-  color: #4d5d76;
+  background: var(--surface);
+  color: var(--muted);
 }
 .command-error {
   display: flex;
   gap: 12px;
   align-items: center;
   padding: 15px 18px;
-  border: 1px solid #f0cfb2;
+  border: 1px solid var(--line-strong);
   border-radius: 8px;
-  background: #fff9f1;
-  color: #874b22;
+  background: var(--card);
+  color: var(--warning);
   font-size: 12px;
 }
 .command-error p {
@@ -748,18 +741,18 @@
 }
 .loading-skeleton i {
   height: 85px;
-  background: #e9edf4;
+  background: var(--surface);
   border-radius: 8px;
 }
 .insights-line {
   display: flex;
   gap: 24px;
   padding: 13px 18px;
-  background: #edf2fb;
-  border: 1px solid #dfe7f5;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   border-radius: 7px;
   font-size: 11px;
-  color: #536681;
+  color: var(--muted);
   flex-wrap: wrap;
 }
 .insights-line strong {
@@ -820,11 +813,11 @@
   border-radius: 7px;
   display: grid;
   place-items: center;
-  background: #fdf0e3;
+  background: var(--warning-soft);
   color: var(--warning);
 }
 .priority-icon.critical {
-  background: #fbecef;
+  background: var(--error-soft);
   color: var(--danger);
 }
 .service-health-grid {
@@ -858,7 +851,7 @@
   max-height: 100dvh;
   margin: 0;
   border: 0;
-  border-left: 1px solid #dfe4ee;
+  border-left: 1px solid var(--line-strong);
   padding: 0;
   border-radius: 0;
   background: var(--card);
@@ -877,7 +870,7 @@
   border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
-  background: #fff;
+  background: var(--card);
   z-index: 2;
 }
 .detail-drawer > header h2 {
@@ -933,7 +926,7 @@
 }
 .warehouse-card {
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--card);
   border-radius: 9px;
   padding: 18px;
   min-width: 0;
@@ -965,7 +958,7 @@
 }
 .capacity-track {
   height: 5px;
-  background: #edf0f6;
+  background: var(--surface);
   border-radius: 5px;
   overflow: hidden;
 }
@@ -1014,8 +1007,8 @@
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 6px;
-  background: #f6f8fc;
-  color: #7b8ca8;
+  background: var(--card);
+  color: var(--muted);
   flex-shrink: 0;
 }
 .product-identity strong {
@@ -1063,23 +1056,23 @@
   place-items: center;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: #f7f9fc;
-  color: #9ba6b7;
+  background: var(--card);
+  color: var(--muted);
 }
 .lifecycle li.done .lifecycle-marker {
-  background: #e7f2ec;
+  background: var(--accent-soft);
   color: var(--money);
-  border-color: #b8d9c6;
+  border-color: var(--line-strong);
 }
 .lifecycle li.current .lifecycle-marker {
   background: var(--soft);
   color: var(--accent);
-  border-color: #b8c9fb;
+  border-color: var(--line-strong);
 }
 .lifecycle li.failed .lifecycle-marker {
-  background: #fbecef;
+  background: var(--error-soft);
   color: var(--danger);
-  border-color: #e9b9c1;
+  border-color: var(--line-strong);
 }
 .lifecycle li small {
   display: block;
@@ -1101,7 +1094,7 @@
   top: 45px;
   display: grid;
   grid-template-columns: 150px 270px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 14px 45px #17243b26;
@@ -1151,7 +1144,7 @@
   color: var(--ink);
 }
 .calendar-grid > button.outside {
-  color: #8a97ac;
+  color: var(--muted);
 }
 .calendar-grid > button.between {
   background: var(--soft) !important;
@@ -1194,7 +1187,7 @@
   padding: 13px !important;
   gap: 8px !important;
   border: 1px solid var(--line) !important;
-  background: white !important;
+  background: var(--card) !important;
   min-height: 88px !important;
   border-radius: 8px !important;
   position: relative;
@@ -1208,7 +1201,7 @@
 }
 .topology-node.selected {
   background: var(--soft) !important;
-  border-color: #a7bbf1 !important;
+  border-color: var(--line-strong) !important;
 }
 .topology-node .status-badge {
   font-size: 8px;
@@ -1221,7 +1214,7 @@
   pointer-events: none;
 }
 .topology-lines path {
-  stroke: #c5d1e6;
+  stroke: var(--line-strong);
   stroke-width: 1.2;
   fill: none;
 }
@@ -1250,7 +1243,7 @@
   position: absolute;
   right: -17px;
   top: 25px;
-  color: #7f91af;
+  color: var(--muted);
   font-size: 15px;
 }
 .pipeline-stages strong {
@@ -1412,7 +1405,7 @@
   align-items: center;
   gap: 6px;
   font-size: 0.85rem;
-  color: var(--muted, #5b6472);
+  color: var(--muted, var(--muted));
   white-space: nowrap;
 }
 /* Step 9: inline return actions. */
@@ -1445,4 +1438,27 @@
   object-fit: contain;
   border: 1px solid var(--line);
   border-radius: 8px;
+}
+:root[data-theme="dark"] .command-center {
+  --admin-money: #c8f94c;
+  --admin-danger: #ff7a8a;
+  --admin-warning: #ffc266;
+}
+:root[data-theme="light"] .command-center {
+  --admin-money: #3f6212;
+  --admin-danger: #b42335;
+  --admin-warning: #8a5a00;
+}
+.command-center h1,
+.command-center h2,
+.command-center h3 {
+  font-family: "Space Grotesk Variable", "Inter Variable", sans-serif;
+  letter-spacing: -0.02em;
+}
+.command-center {
+  font-family: "Inter Variable", Inter, sans-serif;
+}
+.admin-header .theme-toggle {
+  width: 38px;
+  height: 38px;
 }
