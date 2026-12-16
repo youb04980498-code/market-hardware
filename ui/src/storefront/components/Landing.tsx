@@ -20,20 +20,6 @@ const BRANDS = [
   "Cooler Master",
   "ADATA",
 ];
-const STACK = [
-  "Kafka",
-  "Neo4j",
-  "PostgreSQL",
-  "MongoDB",
-  "Spark",
-  "Delta Lake",
-  "MinIO",
-  "Traefik",
-  "FastAPI",
-  "React",
-  "Ollama",
-  "Grafana",
-];
 
 function reducedMotion() {
   return (
@@ -231,18 +217,14 @@ export function LandingHero() {
           </div>
         </div>
       </section>
-      <div className="lp-band lime" aria-hidden="true">
-        <div className="lp-marquee left">
-          {[...BRANDS, ...BRANDS].map((b, i) => (
-            <span key={i}>{b} ✦</span>
-          ))}
-        </div>
-      </div>
-      <div className="lp-band violet" aria-hidden="true">
-        <div className="lp-marquee right">
-          {[...STACK, ...STACK].map((b, i) => (
-            <span key={i}>{b} ·</span>
-          ))}
+      <div className="lp-brands">
+        <p className="lp-brands-label">Les marques du catalogue</p>
+        <div className="lp-brands-track" aria-hidden="true">
+          <div className="lp-marquee">
+            {[...BRANDS, ...BRANDS].map((b, i) => (
+              <span key={i}>{b}</span>
+            ))}
+          </div>
         </div>
       </div>
       <Stats />
