@@ -28,8 +28,7 @@ import {
 import Alerts from "../Alerts";
 export default function Inventory() {
   const [params] = useSearchParams();
-  const [includeTest, setIncludeTest] = useState(false),
-    [tab, setTab] = useState("risks"),
+  const [tab, setTab] = useState("risks"),
     [search, setSearch] = useState(params.get("product") || ""),
     [wid, setWid] = useState(params.get("warehouse") || ""),
     [selected, setSelected] = useState<Warehouse>(),
@@ -39,9 +38,8 @@ export default function Inventory() {
   const catalog = useAdminResource(allProducts, "inventory-products");
   const alerts = useAdminResource(() => incidents(), "inventory-alerts");
   const ws =
-    metadata.data?.items.filter(
-      (w) => includeTest || w.classification === "OPERATIONAL",
-    ) || [];
+    metadata.data?.items.filter((w) => w.classification === "OPERATIONAL") ||
+    [];
   const productMap = new Map(
     catalog.data?.map((p) => [Number(p.productId), p]),
   );
@@ -94,7 +92,7 @@ export default function Inventory() {
   return (
     <div className="admin-page">
       <PageHeader
-        tag="WAREHOUSE CONTROL / LOGISTIQUE"
+        tag="STOCKS / ENTREPÔTS"
         title="Inventaire"
         subtitle="Pilotez vos stocks et entrepôts."
       >
@@ -150,19 +148,6 @@ export default function Inventory() {
       <Panel
         title="Capacité des entrepôts"
         description="Capacité physique en unités d’articles · normal < 75 %, vigilance 75–90 %, critique > 90 %"
-        action={
-          <label className="toggle-label">
-            <input
-              type="checkbox"
-              checked={includeTest}
-              onChange={(e) => {
-                setIncludeTest(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Inclure les entrepôts de test et archivés
-          </label>
-        }
       >
         <div className="warehouse-grid">
           {ws.map((w) => {

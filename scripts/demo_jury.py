@@ -1,9 +1,8 @@
 """Live demonstration for the jury (step 10): order, live delivery, late-delivery alert, product return.
 
 Runs against the running platform through the gateway (http://127.0.0.1:8080), with the development accounts of
-.env (never printed). Each run creates its own TEST warehouse with 10 units of product 1001 and a fresh promo
-code, so the V3 demo data and the real warehouses are never touched; tick "Inclure les entrepôts de test" on the
-admin Logistique page to see the demo parcels.
+.env (never printed). Each run adds 10 units of product 1001 to the demo warehouse (created once, operational, so
+its parcels show on the admin Logistique page) and creates a fresh single-use promo code.
 
   1. the customer orders 2 units with a 10 % promo code; the Saga reserves, pays and confirms;
   2. the staff takes the parcel to the door, one status every few seconds: follow it live on the customer page;
@@ -36,6 +35,7 @@ import phase2 as db  # tracked connection helpers
 
 BASE = 'http://127.0.0.1:8080'
 PRODUCT = 1001
+DEMO_WAREHOUSE = 'Nantes Saint-Herblain'
 PARCEL_PATH = ['PICKING', 'PACKED', 'SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED']
 LABELS = {'PICKING': 'en préparation', 'PACKED': 'emballé', 'SHIPPED': 'remis au transporteur',
           'IN_TRANSIT': 'en transit', 'OUT_FOR_DELIVERY': 'en cours de livraison', 'DELIVERED': 'livré'}
@@ -83,10 +83,13 @@ class Demo:
 
     # -- building blocks ----------------------------------------------------------------------------
     def warehouse(self):
-        name = 'Démo jury ' + datetime.now().strftime('%d/%m %H:%M:%S')
-        wid = call('POST', '/api/inventory/warehouses', self.token['admin'],
-                   {'name': name, 'city': 'Démonstration', 'capacity_units': 1000, 'classification': 'TEST'},
-                   expected=(201,))['warehouse_id']
+        name = DEMO_WAREHOUSE
+        known = call('GET', '/api/inventory/warehouses', self.token['admin'])['items']
+        wid = next((w['warehouse_id'] for w in known if w['name'] == name), None)
+        if wid is None:
+            wid = call('POST', '/api/inventory/warehouses', self.token['admin'],
+                       {'name': name, 'city': 'Nantes', 'capacity_units': 1000, 'classification': 'OPERATIONAL'},
+                       expected=(201,))['warehouse_id']
         call('POST', '/api/inventory/adjustments', self.token['admin'],
              {'product_id': PRODUCT, 'warehouse_id': wid, 'delta': 10, 'reason': 'Démo jury'}, key=uuid4())
         return wid, name
@@ -145,7 +148,7 @@ class Demo:
         result = {}
         wid, name = self.warehouse()
         code = self.promo()
-        print(f'Préparation : entrepôt de test « {name} » (#{wid}), 10 unités du produit {PRODUCT}, code promo {code}.')
+        print(f'Préparation : entrepôt « {name} » (#{wid}), 10 unités du produit {PRODUCT}, code promo {code}.')
 
         self.part('1. Le client commande 2 unités avec le code promo')
         order = self.order(wid, 2, code)
@@ -170,13 +173,13 @@ class Demo:
         with db.pg() as conn:  # the clock: the carrier's promise is now one hour behind us
             conn.execute("UPDATE inventory.shipments SET promised_at=now()-interval '1 hour' WHERE shipment_id=%s",
                          (late_sid,))
-        alerts = call('GET', '/api/inventory/logistics/alerts?limit=500&include_test=true', self.token['admin'])
+        alerts = call('GET', '/api/inventory/logistics/alerts?limit=500', self.token['admin'])
         late = [a for a in alerts['items'] if a['shipment_id'] == late_sid]
         if not late or late[0]['kind'] != 'LATE_DELIVERY':
             raise DemoError(f'colis #{late_sid} absent des alertes de retard')
         self.say(f"colis #{late_sid} : promesse dépassée, alerte {late[0]['kind']} "
                  f"({alerts['counts']['late_delivery']} retard(s) en cours)")
-        self.say(f'staff : {BASE}/admin/logistics (cocher « Inclure les entrepôts de test »)')
+        self.say(f'staff : {BASE}/admin/logistics')
         result['late_shipment_id'] = late_sid
 
         self.part('4. Retour produit : 1 unité, remise en stock, remboursement')

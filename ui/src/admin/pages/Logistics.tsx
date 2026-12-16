@@ -158,20 +158,19 @@ export default function Logistics() {
   const [range, setRange] = useState<Range>(last30Days);
   const [status, setStatus] = useState("PENDING");
   const [selected, setSelected] = useState<number | null>(null);
-  const [includeTest, setIncludeTest] = useState(false);
   const overview = useAdminResource(
-    () => logisticsOverview(range.from, range.to, includeTest),
-    range.from + range.to + includeTest,
+    () => logisticsOverview(range.from, range.to),
+    range.from + range.to,
     30000,
   );
   const alerts = useAdminResource(
-    () => logisticsAlerts(50, includeTest),
-    "logistics-alerts-" + includeTest,
+    () => logisticsAlerts(50),
+    "logistics-alerts",
     30000,
   );
   const parcels = useAdminResource(
-    () => shipmentsInProgress(status, includeTest),
-    "parcels-" + status + includeTest,
+    () => shipmentsInProgress(status),
+    "parcels-" + status,
     15000,
   );
   const o = overview.data;
@@ -187,14 +186,6 @@ export default function Logistics() {
         title="Logistique"
         subtitle="Préparation, expédition et livraison des commandes payées. Indicateurs calculés par le service de stock sur ses colis."
       >
-        <label className="admin-toggle">
-          <input
-            type="checkbox"
-            checked={includeTest}
-            onChange={(e) => setIncludeTest(e.target.checked)}
-          />
-          Inclure les entrepôts de test
-        </label>
         <DateRange value={range} onChange={setRange} />
         <Refresh onClick={refresh} loading={overview.loading} />
       </PageHeader>

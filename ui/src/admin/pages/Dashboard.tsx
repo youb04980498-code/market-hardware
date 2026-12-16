@@ -108,7 +108,7 @@ export default function Dashboard() {
   return (
     <div className="admin-page executive-page">
       <PageHeader
-        tag="COMMAND CENTER / ACTIVITÉ"
+        tag="PILOTAGE / ACTIVITÉ"
         title="Vue d’ensemble"
         subtitle="Votre activité en un coup d’œil."
       >
@@ -225,27 +225,9 @@ export default function Dashboard() {
         ))}
       </div>
       <p className="inline-note">
-        Périmètre local : données synthétiques historiques et activité de
-        vérification. Les métriques ne représentent pas des ventes réelles.
+        Historique de ventes généré pour la démonstration : les montants ne
+        représentent pas des ventes réelles.
       </p>
-    </div>
-  );
-}
-export function Deferred({ kind }: { kind: "ai" | "observability" }) {
-  return (
-    <div className="admin-page">
-      <PageHeader
-        title={kind === "ai" ? "AI PC Builder" : "Observabilité"}
-        subtitle="Cette intégration reste à venir."
-        tag="PHASE 7 · REPORTÉE"
-      />
-      <Panel title="Service non disponible">
-        <p>
-          Le solveur et l’API AI restent reportés. Aucune recommandation simulée
-          n’est présentée.
-        </p>
-        <Link to="/admin">Retour au pilotage</Link>
-      </Panel>
     </div>
   );
 }

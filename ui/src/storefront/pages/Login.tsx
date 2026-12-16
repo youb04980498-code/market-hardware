@@ -62,7 +62,7 @@ export default function Login({ register = false }: { register?: boolean }) {
       <section className="auth-form">
         <p className="eyebrow">{register ? "NOUVEAU COMPTE" : "BON RETOUR"}</p>
         <h2>{register ? "Créer votre compte" : "Se connecter"}</h2>
-        <p className="muted">Vos identifiants du service Auth local.</p>
+        <p className="muted">Retrouvez vos commandes et vos configurations.</p>
         <form onSubmit={(e) => void submit(e)}>
           {register && (
             <div className="form-row">

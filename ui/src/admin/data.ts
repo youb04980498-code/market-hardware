@@ -58,9 +58,7 @@ export type Observation = {
   links: Record<string, string>;
 };
 export const warehouseList = () =>
-  request<{ items: Warehouse[] }>(
-    "/api/inventory/warehouses?include_test=true",
-  );
+  request<{ items: Warehouse[] }>("/api/inventory/warehouses");
 export const incidents = (status = "") =>
   request<{ items: Incident[] }>(
     "/api/analytics/alerts?limit=500" + (status ? "&status=" + status : ""),
@@ -79,17 +77,14 @@ export async function allProducts() {
   return items;
 }
 export async function stockSnapshot() {
-  const first = await analytics<InventoryData>(
-    "inventory",
-    "page_size=100&include_test=true",
-  );
+  const first = await analytics<InventoryData>("inventory", "page_size=100");
   const items = [...first.data.items];
   for (let page = 2; items.length < first.data.total; page++) {
     if (page > 50)
       throw new Error("Snapshot trop volumineux pour cette vue locale.");
     const next = await analytics<InventoryData>(
       "inventory",
-      `page_size=100&include_test=true&page=${page}`,
+      `page_size=100&page=${page}`,
     );
     if (
       next.metadata.release_id !== first.metadata.release_id ||

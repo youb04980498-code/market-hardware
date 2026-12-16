@@ -183,7 +183,7 @@ export default function Catalog() {
   return (
     <div className="admin-page">
       <PageHeader
-        tag="PRODUCT OPERATIONS / CATALOGUE"
+        tag="CATALOGUE / PRODUITS"
         title="Catalogue produits"
         subtitle="Gérez vos produits et leur publication."
       >

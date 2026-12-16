@@ -110,7 +110,7 @@ export default function Analytics() {
   return (
     <div className="admin-page analytics-command">
       <PageHeader
-        tag="BUSINESS INTELLIGENCE / FINANCES"
+        tag="ANALYSE / FINANCES"
         title="Analytics"
         subtitle="Analysez les performances de votre activité."
       >
@@ -433,7 +433,7 @@ export default function Analytics() {
             <div>
               <p>Clients récurrents</p>
               <strong>{integer(k?.repeat_customers)}</strong>
-              <small>Définition calculée par le modèle Phase 6</small>
+              <small>Au moins deux achats payés dans la période</small>
             </div>
             <div>
               <p>Sessions actives</p>
@@ -620,8 +620,8 @@ export default function Analytics() {
       <AbandonedCarts range={range} />
       <p className="inline-note">
         Comparaisons de périodes non affichées sans contrôle d’équivalence. Les
-        captures et remboursements conservent leur définition Phase 6 ; aucun
-        montant n’est recalculé par le navigateur.
+        montants sont calculés par le service d’analyse, jamais par le
+        navigateur.
       </p>
     </div>
   );

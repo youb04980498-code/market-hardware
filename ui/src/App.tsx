@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Routes, Route, useLocation, Link } from "react-router-dom";
+import { Routes, Route, useLocation, Link, Navigate } from "react-router-dom";
 import { Protected } from "./auth/session";
 import StoreLayout from "./storefront/layouts/StoreLayout";
 import { State } from "./shared/State";
@@ -18,9 +18,6 @@ const Builder = lazy(() => import("./storefront/pages/Builder"));
 const Logistics = lazy(() => import("./admin/pages/Logistics"));
 const AdminLayout = lazy(() => import("./admin/layouts/AdminLayout"));
 const Dashboard = lazy(() => import("./admin/pages/Dashboard"));
-const Deferred = lazy(() =>
-  import("./admin/pages/Dashboard").then((m) => ({ default: m.Deferred })),
-);
 const Orders = lazy(() => import("./admin/pages/Orders"));
 const AdminCatalog = lazy(() => import("./admin/pages/Catalog"));
 const Inventory = lazy(() => import("./admin/pages/Inventory"));
@@ -96,7 +93,10 @@ export default function App() {
           <Route path="inventory" element={<Inventory />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="observability" element={<Observability />} />
-          <Route path="pc-builder" element={<Deferred kind="ai" />} />
+          <Route
+            path="pc-builder"
+            element={<Navigate to="/pc-builder" replace />}
+          />
         </Route>
       </Routes>
     </Suspense>

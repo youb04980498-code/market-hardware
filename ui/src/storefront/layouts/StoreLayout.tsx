@@ -74,7 +74,7 @@ export default function StoreLayout() {
           <a href="/licenses/ecommerce-react.txt">Licences</a>
         </div>
         <small>
-          Projet local · Les paiements sont simulés. Aucun paiement bancaire
+          Projet étudiant EFREI · Paiements simulés, aucun prélèvement bancaire
           réel.
         </small>
       </footer>

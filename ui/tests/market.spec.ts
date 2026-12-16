@@ -363,10 +363,6 @@ test("analytics uses materialized data and future integrations remain explicit",
   await expect(
     page.getByRole("heading", { name: "Fiabilit\u00e9 des donn\u00e9es" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "AI PC Builder", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Service non disponible" }),
-  ).toBeVisible();
   await page.getByRole("link", { name: "Observabilité", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Architecture de la plateforme" }),

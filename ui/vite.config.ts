@@ -4,6 +4,10 @@ import tailwind from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 export default defineConfig({
   plugins: [react(), tailwind()],
+  // The CSP only allows fonts from 'self': never inline them as data: URIs.
+  build: {
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+  },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     port: 5173,

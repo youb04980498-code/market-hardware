@@ -16,7 +16,7 @@ Ensuite :
 - vérifier que `COMMERCE_TESTING` vaut `0` ;
 - lancer le worker des clics en configuration de démonstration, sinon un panier abandonné n'apparaît qu'après 40 minutes : `$env:CLICKSTREAM_SESSION_GAP='2 minutes'; $env:CLICKSTREAM_WATERMARK='1 minute'; docker compose --profile analytics up -d --no-deps clickstream-worker` ;
 - ouvrir à l'avance deux onglets connectés : la boutique (compte client) et l'admin (compte staff) ;
-- dans la page Logistique de l'admin, cocher « Inclure les entrepôts de test » : les colis de la démo sont dans un entrepôt de test.
+- les colis de la démo partent de l'entrepôt « Nantes Saint-Herblain », visible directement dans la page Logistique de l'admin.
 
 ## Déroulé
 
@@ -74,7 +74,7 @@ Ouvrir aussi l'accueil de la boutique et `/shop?sort=bestsellers` : les badges �
 ## Ce que la démo simule, à dire honnêtement
 
 - **Le temps.** Le transporteur simulé avance seul, toutes les 30 secondes en moyenne. Pour la démo, le staff fait avancer le colis par l'API. Un seul ajustement direct en base, identique à celui des tests d'intégration, remplace l'attente : la date de livraison promise du colis en retard est mise une heure dans le passé.
-- **L'entrepôt et le code promo.** Chaque lancement crée son propre entrepôt de test, avec 10 unités, et un code à usage unique. Les données de démonstration V3 et les vrais entrepôts ne sont jamais touchés.
+- **L'entrepôt et le code promo.** Chaque lancement ajoute 10 unités dans l'entrepôt « Nantes Saint-Herblain » (créé au premier lancement) et crée un code promo à usage unique. Les autres entrepôts ne sont pas touchés.
 - **Le paiement** est le paiement simulé de la plateforme. Aucun prestataire réel n'est appelé.
 
 ## Plan B

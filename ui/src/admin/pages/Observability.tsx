@@ -491,7 +491,7 @@ export default function Observability() {
   return (
     <div className="admin-page reliability-page">
       <PageHeader
-        tag="PLATFORM RELIABILITY / SUPERVISION"
+        tag="SUPERVISION / PLATEFORME"
         title="Observabilité"
         subtitle="Surveillez la santé de votre plateforme."
       >

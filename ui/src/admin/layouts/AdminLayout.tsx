@@ -95,9 +95,9 @@ export default function AdminLayout() {
             <ArrowUpRight size={17} />
             Ouvrir la boutique
           </Link>
-          <Link to="/admin/pc-builder" aria-label="AI PC Builder">
+          <Link to="/pc-builder">
             <Cpu size={17} />
-            AI PC Builder <small>À venir</small>
+            PC Builder
           </Link>
         </div>
         <div className="admin-user">
@@ -130,10 +130,6 @@ export default function AdminLayout() {
           </div>
           <div>
             <ThemeToggle />
-            <span className="local-chip">
-              <span />
-              Environnement local
-            </span>
             <span className="header-role">
               {user?.roles.includes("admin") ? "Administrateur" : "Équipe"}
             </span>

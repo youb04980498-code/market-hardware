@@ -270,7 +270,7 @@ export default function Orders() {
   return (
     <div className="admin-page">
       <PageHeader
-        tag="ORDER OPERATIONS / TRANSACTIONS"
+        tag="COMMANDES / TRANSACTIONS"
         title="Commandes"
         subtitle="Suivez le traitement des commandes."
       >

@@ -68,9 +68,7 @@ export default function Today() {
             </article>
           </div>
           <p className="small muted">
-            Les montants conservent la reconnaissance Phase 6 : cohortes de
-            création des paiements, remboursements connus. Inclut les opérations
-            de démonstration.
+            Montants regroupés par date de paiement, remboursements déduits.
           </p>
           <h3>Commandes par heure</h3>
           {result.data.hourly.length ? (

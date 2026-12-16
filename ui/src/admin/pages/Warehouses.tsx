@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { request } from "../../api/client";
 import { useResource } from "../../hooks/useResource";
 import { State } from "../../shared/State";
@@ -15,26 +14,14 @@ type Warehouse = {
   classification: string;
 };
 export default function Warehouses() {
-  const [include, setInclude] = useState(false);
   const data = useResource(
-    () =>
-      request<{ items: Warehouse[] }>(
-        `/api/inventory/warehouses?include_test=${include}`,
-      ),
-    String(include),
+    () => request<{ items: Warehouse[] }>("/api/inventory/warehouses"),
+    "warehouses",
     15000,
   );
   return (
     <section className="panel">
       <h2>Capacité des entrepôts</h2>
-      <label className="ops-toggle">
-        <input
-          type="checkbox"
-          checked={include}
-          onChange={(e) => setInclude(e.target.checked)}
-        />{" "}
-        Inclure les entrepôts de test et archivés
-      </label>
       <button className="button" onClick={data.retry}>
         Actualiser les entrepôts
       </button>
