@@ -87,7 +87,10 @@ function Particles({
     const cv = ref.current;
     const ctx = cv?.getContext?.("2d");
     if (!cv || !ctx) return;
-    const colors = ["#C8F94C", "#22D3EE", "#8B5CF6", "#F472B6"];
+    const css = getComputedStyle(document.documentElement);
+    const colors = ["--c1", "--c2", "--c3", "--c4"].map(
+      (name) => css.getPropertyValue(name).trim() || "#6f8f7f",
+    );
     const size = () => {
       cv.width = cv.offsetWidth;
       cv.height = cv.offsetHeight;
@@ -101,7 +104,7 @@ function Particles({
       c: colors[i % 4],
     }));
     const still = reducedMotion();
-    const link = theme === "dark" ? "160,170,220" : "60,60,110";
+    const link = theme === "dark" ? "200,215,208" : "30,43,47";
     let frame = 0;
     const draw = () => {
       if (cv.width !== cv.offsetWidth) size();
@@ -127,7 +130,7 @@ function Particles({
           const q = pts[b];
           const d = Math.hypot(p.x - q.x, p.y - q.y);
           if (d < 120) {
-            ctx.strokeStyle = `rgba(${link},${0.2 * (1 - d / 120)})`;
+            ctx.strokeStyle = `rgba(${link},${0.16 * (1 - d / 120)})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
@@ -135,7 +138,7 @@ function Particles({
             ctx.stroke();
           }
         }
-        ctx.globalAlpha = 0.8;
+        ctx.globalAlpha = 0.55;
         ctx.fillStyle = p.c;
         ctx.beginPath();
         ctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
@@ -176,7 +179,7 @@ export function LandingHero() {
         <div
           className="lp-spot"
           style={{
-            background: `radial-gradient(600px circle at ${pos.x}% ${pos.y}%, rgba(139,92,246,.18), transparent 60%)`,
+            background: `radial-gradient(600px circle at ${pos.x}% ${pos.y}%, color-mix(in srgb, var(--c2) 14%, transparent), transparent 60%)`,
           }}
         />
         <div className="lp-orb" />

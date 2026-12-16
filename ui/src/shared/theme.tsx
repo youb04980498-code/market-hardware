@@ -6,9 +6,9 @@ const KEY = "mh-theme";
 
 function stored(): Theme {
   try {
-    return localStorage.getItem(KEY) === "light" ? "light" : "dark";
+    return localStorage.getItem(KEY) === "dark" ? "dark" : "light";
   } catch {
-    return "dark";
+    return "light";
   }
 }
 
@@ -16,7 +16,7 @@ function apply(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", theme === "dark" ? "#07070C" : "#F7F6FC");
+    ?.setAttribute("content", theme === "dark" ? "#141B1D" : "#EEF0EB");
 }
 
 export const useTheme = create<{ theme: Theme; toggle: () => void }>(

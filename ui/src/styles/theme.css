@@ -1,64 +1,74 @@
-/* Market Hardware visual identity: dark by default, light on demand. */
+/* Market Hardware visual identity: calm light theme by default, dark on demand. */
 :root,
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #07070c;
-  --card: #10101a;
-  --surface: #161626;
-  --ink: #edeff7;
-  --muted: #a3a9bf;
-  --line: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.22);
-  --green: #c8f94c;
-  --accent: #c8f94c;
-  --accent-soft: rgba(200, 249, 76, 0.13);
-  --accent-ink: #c8f94c;
-  --primary: #c8f94c;
-  --primary-ink: #07070c;
-  --primary-hover: #dbff7a;
-  --inverse: #161626;
-  --inverse-ink: #edeff7;
-  --inverse-muted: #a3a9bf;
-  --error: #ff7a8a;
-  --error-soft: rgba(255, 122, 138, 0.12);
-  --warning: #ffc266;
-  --warning-soft: rgba(255, 194, 102, 0.12);
-  --focus: #a78bfa;
-  --cyan: #22d3ee;
-  --violet: #8b5cf6;
-  --pink: #f472b6;
-  --glass: rgba(7, 7, 12, 0.72);
-  --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
-}
 :root[data-theme="light"] {
   color-scheme: light;
-  --page: #f7f6fc;
-  --card: #ffffff;
-  --surface: #efedf8;
-  --ink: #14142b;
-  --muted: #4a4f66;
-  --line: rgba(20, 20, 43, 0.11);
-  --line-strong: rgba(20, 20, 43, 0.26);
-  --green: #3f6212;
-  --accent: #c8f94c;
-  --accent-soft: rgba(132, 204, 22, 0.16);
-  --accent-ink: #2f4a0b;
-  --primary: #c8f94c;
-  --primary-ink: #07070c;
-  --primary-hover: #b5e635;
-  --inverse: #14142b;
-  --inverse-ink: #f7f6fc;
-  --inverse-muted: #b4b9cc;
-  --error: #b42335;
-  --error-soft: #fdecee;
-  --warning: #8a5a00;
-  --warning-soft: #fff4dc;
-  --focus: #6d28d9;
-  --cyan: #0e7490;
-  --violet: #6d28d9;
-  --pink: #be185d;
-  --glass: rgba(247, 246, 252, 0.8);
-  --shadow: 0 24px 50px -28px rgba(20, 20, 43, 0.35);
+  --page: #eef0eb;
+  --card: #f8f9f5;
+  --surface: #e4e8e1;
+  --ink: #1e2b2f;
+  --muted: #56625f;
+  --line: rgba(30, 43, 47, 0.12);
+  --line-strong: rgba(30, 43, 47, 0.26);
+  --c1: #4e6e5f;
+  --c2: #557488;
+  --c3: #7c7699;
+  --c4: #a8634a;
+  --on-c1: #ffffff;
+  --green: #4e6e5f;
+  --accent: #4e6e5f;
+  --accent-soft: rgba(78, 110, 95, 0.13);
+  --accent-ink: #3d5a4d;
+  --primary: #4e6e5f;
+  --primary-ink: #ffffff;
+  --primary-hover: #3f5c4f;
+  --inverse: #1e2b2f;
+  --inverse-ink: #eef0eb;
+  --inverse-muted: #b7c2bd;
+  --error: #a8452f;
+  --error-soft: #f6e6e1;
+  --warning: #8a6420;
+  --warning-soft: #f4ecdb;
+  --focus: #557488;
+  --cyan: #557488;
+  --violet: #7c7699;
+  --pink: #a8634a;
+  --glass: rgba(238, 240, 235, 0.82);
+  --shadow: 0 22px 48px -30px rgba(30, 43, 47, 0.4);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #141b1d;
+  --card: #1b2427;
+  --surface: #222d30;
+  --ink: #e6ebe7;
+  --muted: #a3aeaa;
+  --line: rgba(230, 235, 231, 0.1);
+  --line-strong: rgba(230, 235, 231, 0.22);
+  --c1: #9fbfae;
+  --c2: #93b3c6;
+  --c3: #b3acd0;
+  --c4: #d49a80;
+  --on-c1: #141b1d;
+  --green: #9fbfae;
+  --accent: #9fbfae;
+  --accent-soft: rgba(159, 191, 174, 0.13);
+  --accent-ink: #b9d4c5;
+  --primary: #9fbfae;
+  --primary-ink: #141b1d;
+  --primary-hover: #b6d1c2;
+  --inverse: #222d30;
+  --inverse-ink: #e6ebe7;
+  --inverse-muted: #a3aeaa;
+  --error: #e0937f;
+  --error-soft: rgba(224, 147, 127, 0.12);
+  --warning: #d9b46a;
+  --warning-soft: rgba(217, 180, 106, 0.12);
+  --focus: #93b3c6;
+  --cyan: #93b3c6;
+  --violet: #b3acd0;
+  --pink: #d49a80;
+  --glass: rgba(20, 27, 29, 0.8);
+  --shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.7);
 }
 
 :root {
@@ -126,7 +136,7 @@ button:hover,
   background: var(--primary-hover);
   color: var(--primary-ink);
   transform: translateY(-2px);
-  box-shadow: 0 16px 36px -14px rgba(200, 249, 76, 0.65);
+  box-shadow: 0 16px 36px -14px color-mix(in srgb, var(--c1) 65%, transparent);
 }
 input,
 select,
@@ -141,7 +151,7 @@ select:focus,
 textarea:focus {
   border-color: var(--violet);
   outline: none;
-  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.22);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c3) 22%, transparent);
 }
 .assistant-turn.client {
   color: var(--primary-ink);
@@ -173,16 +183,7 @@ textarea:focus {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(
-    90deg,
-    #c8f94c,
-    #22d3ee,
-    #8b5cf6,
-    #f472b6,
-    #c8f94c
-  );
-  background-size: 200% 100%;
-  animation: mh-hue 5s linear infinite;
+  background: var(--c1);
 }
 .brand-mark span {
   width: 13px;
@@ -297,7 +298,7 @@ textarea:focus {
   transform: translateY(-6px);
   border-color: var(--violet);
   background: var(--card);
-  box-shadow: 0 26px 50px -24px rgba(139, 92, 246, 0.5);
+  box-shadow: 0 26px 50px -24px color-mix(in srgb, var(--c3) 50%, transparent);
 }
 .product-card {
   border-radius: 20px;
@@ -316,7 +317,7 @@ textarea:focus {
   background:
     radial-gradient(
       circle at 70% 20%,
-      rgba(139, 92, 246, 0.18),
+      color-mix(in srgb, var(--c3) 18%, transparent),
       transparent 60%
     ),
     var(--surface);
