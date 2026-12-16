@@ -1,5 +1,69 @@
 # Market Hardware V3
 
+## Lancer le projet sur une nouvelle machine
+
+**Prérequis**
+
+- **Docker Desktop** (Windows/macOS) ou Docker Engine + plugin Compose 2.20+ (Linux), démarré, en conteneurs Linux.
+- **Mémoire allouée à Docker : 10 à 12 Go** (minimum pratique 8 Go), 4 cœurs, **40 Go de disque libre**. Windows/WSL2 : Docker ne reçoit par défaut que la moitié de la RAM ; augmenter `memory=` dans `%UserProfile%\.wslconfig` puis `wsl --shutdown`. macOS : Docker Desktop > Settings > Resources.
+- **Git** et **Python 3.12** (Windows : cocher « Add python.exe to PATH » ; Debian/Ubuntu : `sudo apt install python3.12 python3.12-venv`). Python exécute sur la machine hôte les scripts de provisionnement (rôles PostgreSQL, comptes UnoPim et MinIO).
+- Une connexion Internet : le premier lancement télécharge les images et compile MinIO, UnoPim et les services (compter **30 à 60 minutes** la première fois ; quelques minutes ensuite).
+
+**Commandes**
+
+Windows (PowerShell) :
+
+```powershell
+git clone https://github.com/youb04980498-code/market-hardware.git
+cd market-hardware
+powershell -NoProfile -ExecutionPolicy Bypass -File .\demarrer.ps1
+```
+
+Linux / macOS :
+
+```bash
+git clone https://github.com/youb04980498-code/market-hardware.git
+cd market-hardware
+bash demarrer.sh
+```
+
+Le script vérifie Docker, crée `.venv`, génère `.env` et `infrastructure/unopim/.env` avec des mots de passe aléatoires (jamais affichés ni versionnés), démarre les bases et UnoPim, charge les données de démonstration, configure le PIM, le commerce, Kafka et l'analytique, puis démarre toute la plateforme. Il est **relançable** : en cas d'erreur, corriger la cause et relancer la même commande ; les étapes déjà réussies (marqueurs dans `.local/bootstrap/`) sont sautées. Sur une installation existante, il sert simplement à redémarrer. Option `-AvecIA` (Windows) ou `--ia` (Linux/macOS) : démarre aussi Ollama et télécharge le modèle de l'assistant (environ 1 Go) ; sans elle, l'assistant répond avec ses règles.
+
+**Adresses**
+
+| Interface | Adresse |
+| --- | --- |
+| Boutique | http://localhost:8080/ |
+| Administration | http://localhost:8080/admin |
+| UnoPim (PIM) | http://localhost:8000/admin |
+| Grafana | http://localhost:3000 |
+| Prometheus / Jaeger | http://localhost:9090 / http://localhost:16686 |
+| Mailpit (e-mails et factures) | http://localhost:8025 |
+| MinIO / Neo4j | http://localhost:9001 / http://localhost:7474 |
+
+**Comptes de démonstration** : les identifiants sont dans `.env` (générés au premier lancement, à ne jamais versionner) et rappelés à la fin du script.
+
+| Compte | Identifiant | Mot de passe (clé dans `.env`) |
+| --- | --- | --- |
+| Administrateur boutique | `phase4.admin@example.test` | `DEV_ADMIN_PASSWORD` |
+| Client | `phase4.customer@example.test` | `DEV_CUSTOMER_PASSWORD` |
+| Administrateur UnoPim | `pim.admin@example.test` | `PIM_ADMIN_PASSWORD` |
+| Grafana | `admin` | `GRAFANA_ADMIN_PASSWORD` |
+
+**Problèmes fréquents**
+
+- *« Ports already in use »* : un autre programme utilise l'un des ports `3000, 5432, 6379, 7474, 7687, 8000, 8025, 8080, 9000, 9001, 9090, 9092, 9093, 16686, 27017` (PostgreSQL ou MongoDB installé localement, autre projet Docker). L'arrêter, puis relancer. Sous Windows, `netstat -ano | findstr :5432` donne le processus ; si Hyper-V réserve la plage (`netsh interface ipv4 show excludedportrange protocol=tcp`), redémarrer le service `winnat`.
+- *Conteneurs tués ou redémarrant en boucle (code 137), UnoPim ou Spark qui n'atteint jamais « healthy »* : mémoire Docker insuffisante, voir les prérequis.
+- *Premier démarrage d'UnoPim long* : migrations et indexation Elasticsearch prennent plusieurs minutes ; le script attend jusqu'à 15 minutes. Suivre avec `docker compose logs -f unopim`.
+- *`$'\r': command not found` ou `bad interpreter`* : fichiers récupérés avec des fins de ligne Windows (archive ZIP téléchargée, copie depuis une autre machine). Le dépôt force LF via `.gitattributes` : cloner avec `git clone` plutôt que copier les fichiers.
+- *« Volumes already exist but .env ... is missing »* : une ancienne installation existe sur cette machine. Restaurer ses fichiers `.env` d'origine ; ne jamais régénérer les mots de passe de bases déjà initialisées.
+- *L'exécution de scripts est désactivée (Windows)* : utiliser exactement la commande `powershell -NoProfile -ExecutionPolicy Bypass -File .\demarrer.ps1`.
+- *Assistant IA lent* : le premier téléchargement du modèle Ollama est long et l'inférence se fait sur CPU ; sans `--ia`, l'assistant répond par règles.
+- *Linux : Elasticsearch refuse de démarrer (`vm.max_map_count`)* : `sudo sysctl -w vm.max_map_count=262144`.
+- Diagnostic général : `docker compose ps -a` puis `docker compose logs <service>`.
+
+Arrêt sans perte de données : `docker compose --profile catalog --profile commerce --profile streaming --profile analytics --profile frontend --profile monitoring stop`. Ne jamais utiliser `docker compose down -v`, qui supprime les données.
+
 A local e-commerce and data platform for computer hardware. Docker runs the application and stores; GitHub holds source, contracts and synthetic seed data.
 
 Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, Orders, Inventory and simulated Payments; durable checkout Sagas/outboxes; Kafka, Spark/Delta analytics; monitoring, alerts and isolated recovery tooling. Automatic invoice PDFs and confirmation e-mails to Mailpit (steps 20-21, [ADR 0026](docs/ADR/0026-factures-pdf-automatiques.md), [ADR 0027](docs/ADR/0027-e-mails-de-confirmation.md)). PC Build Solver, storefront configurator and its local AI assistant (steps 22a-22b, [ADR 0028](docs/ADR/0028-pc-builder-solveur.md), [ADR 0029](docs/ADR/0029-assistant-ia-qwen.md); Ollama/Qwen in the optional `ai` profile, rule fallback without it). Local payments are simulated and the gateway uses loopback HTTP.
@@ -29,7 +93,7 @@ Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, 
 
 ## Quick Start: first installation
 
-Follow [the installation guide](docs/COLD_START.md) stage by stage. Copying `.env.example` alone is insufficient. It explains secret generation, base databases, migrations, seed loading, human UnoPim administration, publication, commerce and analytics provisioning.
+Run `demarrer.ps1` / `demarrer.sh` (see the French section above): it automates every stage below. For the manual path, follow [the installation guide](docs/COLD_START.md) stage by stage. Copying `.env.example` alone is insufficient. It explains secret generation, base databases, migrations, seed loading, human UnoPim administration, publication, commerce and analytics provisioning.
 
 **Verification boundary:** isolated fresh core databases and repeat seed imports passed on 2026-11-13. The complete empty-machine PIM-to-frontend bootstrap remains unverified. Retained-stack health does not prove that full path.
 
