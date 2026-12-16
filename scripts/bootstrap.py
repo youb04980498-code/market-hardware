@@ -1,7 +1,8 @@
 """One-command start of the whole platform, first installation or restart (called by demarrer.ps1 / demarrer.sh).
 
 First run on a fresh clone: generates local secrets, starts the stores and UnoPim, loads the tracked seed,
-configures the PIM, commerce, Kafka topics and analytics, then starts every profile. Each initialization
+configures the PIM, commerce, Kafka topics and analytics, then starts every profile and imports the product
+photos. Each initialization
 stage records a marker under .local/bootstrap/ once it succeeds, so a rerun after a failure resumes at the
 failed stage and a later run only restarts the platform. Never deletes containers, volumes or data, and
 never prints a secret.
@@ -185,6 +186,24 @@ def start_platform(with_ai):
         compose('exec', '-T', 'ollama', 'ollama', 'pull', model)
 
 
+def product_photos():
+    """Route the tracked photo library to the products through the PIM (data/seeds/product_photos.py).
+
+    Runs once per machine, also on an installation older than this step; products already showing their
+    photo are skipped, so it is safe on a machine that has them. Photos are optional: a failure only warns."""
+    marker = STATE / 'photos.ok'
+    if marker.exists():
+        return
+    print('\n[photos] Product photos (first time: about 10 minutes)', flush=True)
+    try:
+        python('data/seeds/product_photos.py', 'stage')
+        python('data/seeds/product_photos.py', 'ingest')
+    except StageError as error:
+        print(f'  WARNING: product photos not imported ({error}); rerun the start script to retry.', flush=True)
+        return
+    marker.touch()
+
+
 def wait_http(url, seconds=180):
     import http.client
     import urllib.request
@@ -246,6 +265,7 @@ def main():
             marker.touch()
         print('\n[3/3] Whole platform', flush=True)
         start_platform(args.ia)
+        product_photos()
     except StageError as error:
         sys.exit(f'\nFAILED: {error}\nFix the cause (see `docker compose ps -a` and `docker compose logs <service>`), '
                  'then rerun: finished stages are skipped.')

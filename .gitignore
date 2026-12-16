@@ -50,5 +50,5 @@ Desktop.ini
 data/volume/generated/
 data/volume/reports/
 
-# Marketing photo drop folder (data/seeds/product_photos.py ingest); photos never committed
+# Marketing photo drop folder (data/seeds/product_photos.py ingest); the shipped library is data/photo-library
 depot-photos/

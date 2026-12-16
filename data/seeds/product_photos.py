@@ -9,8 +9,9 @@ links it to the product (mh_images) and records a new approved revision binding 
 product-sync publishes it like any approved change. Processed files move to `traites/<timestamp>/`;
 refused ones to `rejets/` with a `.erreur.txt` reason. `--watch` polls the folder.
 
-Demo library (local only, never committed): real photographs found through Openverse (Flickr,
-Wikimedia...), all under Creative Commons licences, authors listed in `.local/photo-library/credits.csv`.
+Demo library: real photographs found through Openverse (Flickr, Wikimedia...), under Creative Commons or
+free licences. `fetch` keeps the originals in `.local/photo-library` (not committed); `data/photo-library`
+holds the same selection as WebP (at most 1200 px) for fresh clones, authors listed in its `credits.csv`.
 
     python data/seeds/product_photos.py fetch  [--source commons|openverse] [--per-category 200]
     python data/seeds/product_photos.py stage                        # library -> drop folder + pivot
@@ -44,7 +45,10 @@ from product_visuals import (
     pim_documents,
 )
 
-LIBRARY = ROOT / '.local/photo-library'
+# The full-size library of the machine that ran `fetch`; otherwise the WebP copy shipped in the repository,
+# so a fresh clone shows the same photos.
+LIBRARY = (ROOT / '.local/photo-library' if (ROOT / '.local/photo-library/index.json').exists()
+           else ROOT / 'data/photo-library')
 DEPOT = ROOT / 'depot-photos'
 PIVOT = 'redirections.csv'
 EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
@@ -426,7 +430,7 @@ def command_stage(depot):
                     if current.get(sku) == sha(photo):
                         unchanged += 1
                     else:
-                        shutil.copyfile(LIBRARY / photo['file'], depot / (sku + '.jpg'))
+                        shutil.copyfile(LIBRARY / photo['file'], depot / (sku + Path(photo['file']).suffix))
                         files += 1
                 elif owners:
                     owner, owner_photo = owners[shared % len(owners)]

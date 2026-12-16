@@ -27,7 +27,14 @@ cd market-hardware
 bash demarrer.sh
 ```
 
-Le script vérifie Docker, crée `.venv`, génère `.env` et `infrastructure/unopim/.env` avec des mots de passe aléatoires (jamais affichés ni versionnés), démarre les bases et UnoPim, charge les données de démonstration, configure le PIM, le commerce, Kafka et l'analytique, puis démarre toute la plateforme. Il est **relançable** : en cas d'erreur, corriger la cause et relancer la même commande ; les étapes déjà réussies (marqueurs dans `.local/bootstrap/`) sont sautées. Sur une installation existante, il sert simplement à redémarrer. Option `-AvecIA` (Windows) ou `--ia` (Linux/macOS) : démarre aussi Ollama et télécharge le modèle de l'assistant (environ 1 Go) ; sans elle, l'assistant répond avec ses règles.
+Le script vérifie Docker, crée `.venv`, génère `.env` et `infrastructure/unopim/.env` avec des mots de passe aléatoires (jamais affichés ni versionnés), démarre les bases et UnoPim, charge les données de démonstration, configure le PIM, le commerce, Kafka et l'analytique, puis démarre toute la plateforme et importe les photos des produits. Les données sont générées avec une graine fixe : chaque machine obtient le même catalogue, les mêmes commandes et les mêmes photos (bibliothèque `data/photo-library`). Il est **relançable** : en cas d'erreur, corriger la cause et relancer la même commande ; les étapes déjà réussies (marqueurs dans `.local/bootstrap/`) sont sautées. Sur une installation existante, il sert simplement à redémarrer. Option `-AvecIA` (Windows) ou `--ia` (Linux/macOS) : démarre aussi Ollama et télécharge le modèle de l'assistant (environ 1 Go) ; sans elle, l'assistant répond avec ses règles.
+
+**Déjà installé avant cette version ?** Récupérer la dernière version puis relancer le script : il ajoute seulement ce qui manque (les photos, par exemple) sans toucher aux données.
+
+```powershell
+git pull
+powershell -NoProfile -ExecutionPolicy Bypass -File .\demarrer.ps1
+```
 
 **Adresses**
 
