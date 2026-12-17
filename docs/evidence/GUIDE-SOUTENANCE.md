@@ -2,6 +2,41 @@
 
 Environ 15 minutes de démonstration pour le volet commerce et logistique, puis 8 minutes pour le volet données, sur la plateforme locale déjà démarrée. Les identifiants de développement sont dans `.env` : ne jamais les afficher à l'écran. Les chiffres à citer sont dans [RAPPORT.md](RAPPORT.md), et la couverture du sujet dans [matrice-conformite.md](matrice-conformite.md).
 
+## Démonstration globale en 10 minutes, puis 5 minutes de questions
+
+Un seul parcours client, qui traverse toute l'architecture : à chaque étape, on nomme le composant qui travaille. Les sections suivantes de ce guide restent la référence détaillée si le jury veut creuser un point.
+
+| Temps | À l'écran | Ce qu'on montre | Composants à nommer |
+|---|---|---|---|
+| 0:00–1:30 | Schéma [architecture.png](../rapport/figures/architecture.png) | Les 5 couches et trois choix : une base par service ; Saga + outbox vers Kafka pour ne jamais perdre une commande ; la bonne base pour chaque besoin. | Traefik, 7 services, PostgreSQL, MongoDB, Neo4j, Redis, UnoPim |
+| 1:30–2:45 | PC Builder | « PC gaming 1 200 €, sans Intel », puis « Voir la vérification détaillée » : la requête Neo4j qui prouve les 8 contrôles. | Assistant (Ollama), Neo4j, catalogue GraphQL |
+| 2:45–3:45 | Panier, puis commande | Code `BIENVENUE10`, puis « Confirmer et payer ». | Orders, Saga, Inventory (réservation), Payments, Kafka |
+| 3:45–4:30 | Mon compte, puis Mailpit (http://localhost:8025) | Commande confirmée, facture PDF, e-mail avec la facture en pièce jointe. | Outbox, worker de factures (MinIO), worker d'e-mails |
+| 4:30–5:45 | **Cas temps réel** : `.\scripts\demo-jury.ps1` | Le colis avance en direct sur la page client ; page Logistique de l'admin : alerte « Livraison en retard ». | Kafka, Inventory, alertes |
+| 5:45–6:45 | Admin : Vue d'ensemble, Commandes, Logistique, Analytics | Chiffre d'affaires sur 90 jours, commandes à expédier et en livraison, 96 % livrées à l'heure, paniers abandonnés détectés en continu. | Spark Streaming, lakehouse Delta sur MinIO, DuckDB, reverse ETL |
+| 6:45–7:45 | Jaeger (http://localhost:16686), puis Grafana (http://localhost:3000) | La trace de la commande passée à 2:45, service par service ; le tableau de bord. | OpenTelemetry, Prometheus, Grafana |
+| 7:45–9:00 | [gains.png](../rapport/figures/gains.png), puis l'onglet Actions de GitHub | Factures 266,9 fois plus rapides, 8,9 fois plus de commandes par seconde ; CI verte (tests Python et de l'interface, contrats, secrets). | Tests, CI |
+| 9:00–10:00 | Conclusion | Ce qui est simulé (paiement, transporteur, données générées) et la suite (plusieurs instances par service). | — |
+
+**Pour tenir les 10 minutes**
+- Poser une question à l'assistant 5 minutes avant d'entrer : la première réponse peut prendre une minute. Si elle reste lente, montrer une configuration déjà générée.
+- Ouvrir les onglets à l'avance : boutique connectée en client, admin connecté, Mailpit, Jaeger, Grafana, schéma d'architecture.
+- Se partager la parole : l'un présente l'architecture et la conclusion, l'autre mène la démo.
+- Ne lancer aucune panne en direct : citer les mesures.
+
+**Questions probables**
+
+| Question | Réponse courte |
+|---|---|
+| Pourquoi des microservices plutôt qu'un monolithe ? | Chaque service a sa base, peut tomber ou grandir seul. Le prix est la cohérence, que la Saga résout. |
+| Et si le paiement échoue ? | La Saga compense : le stock réservé est libéré, la commande annulée. |
+| Et si Kafka tombe ? | L'outbox garde les événements en base et les envoie au retour de Kafka ; mesuré : 3 commandes passées pendant 20 s de panne. |
+| Pourquoi Neo4j ? | Les compatibilités forment un graphe : une requête prouve les 8 contrôles, rejouable dans la console. |
+| L'IA peut-elle inventer des pièces ? | Non : elle ne propose que des produits du catalogue, et Neo4j vérifie chaque compatibilité ; 0 invention sur 60 cas testés. |
+| Sécurité ? | Mots de passe hachés, jeton JWT de 15 minutes, limitation des requêtes par Traefik, aucun secret dans git (vérifié par la CI). |
+| D'où viennent les 205 709 commandes ? | Générées avec une graine fixe, identiques sur chaque machine, pour mesurer les performances en volume. |
+| Pourquoi 1 916 produits en boutique et 1 996 au catalogue ? | 80 références sont en fin de série : gardées pour l'historique des commandes, plus en vente. |
+
 ## La veille
 
 ```powershell

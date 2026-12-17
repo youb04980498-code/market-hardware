@@ -78,18 +78,6 @@ export default function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-context">
-          <span className="sidebar-label">ENVIRONNEMENT</span>
-          <p>
-            <span className="sidebar-live" />
-            Plateforme locale
-          </p>
-          <small>
-            Données des services connectés.
-            <br />
-            Aucune simulation d’indicateurs.
-          </small>
-        </div>
         <div className="admin-secondary">
           <Link to="/">
             <ArrowUpRight size={17} />

@@ -43,12 +43,12 @@ const OPEN = [
   "DELIVERY_FAILED",
 ];
 
-function last30Days(): Range {
+function last90Days(): Range {
   const end = new Date();
   end.setUTCHours(0, 0, 0, 0);
   end.setUTCDate(end.getUTCDate() + 1);
   const from = new Date(end);
-  from.setUTCDate(from.getUTCDate() - 30);
+  from.setUTCDate(from.getUTCDate() - 90);
   return {
     from: from.toISOString().slice(0, 10),
     to: end.toISOString().slice(0, 10),
@@ -155,7 +155,7 @@ function ParcelInspector({
 }
 
 export default function Logistics() {
-  const [range, setRange] = useState<Range>(last30Days);
+  const [range, setRange] = useState<Range>(last90Days);
   const [status, setStatus] = useState("PENDING");
   const [selected, setSelected] = useState<number | null>(null);
   const overview = useAdminResource(

@@ -281,12 +281,24 @@ export default function Orders() {
       <ResourceState {...resource} />
       <div className="kpi-strip">
         <Kpi
-          label="En cours de traitement"
+          label="À expédier"
           value={
             resource.data &&
-            integer(items.filter((o) => !terminal.has(o.status)).length)
+            integer(
+              items.filter(
+                (o) => o.status === "PAID" || !terminal.has(o.status),
+              ).length,
+            )
           }
-          note="États non terminaux du périmètre chargé"
+          note="Payées ou en cours de paiement, pas encore parties"
+        />
+        <Kpi
+          label="En livraison"
+          value={
+            resource.data &&
+            integer(items.filter((o) => o.status === "SHIPPED").length)
+          }
+          note="Colis partis, pas encore livrés"
         />
         <Kpi
           label="Paiements refusés"
@@ -294,21 +306,15 @@ export default function Orders() {
             resource.data &&
             integer(items.filter((o) => o.status === "PAYMENT_FAILED").length)
           }
-          note="Échecs terminaux · pas des incidents ouverts"
+          note="Carte refusée : aucune somme prélevée"
         />
         <Kpi
-          label="À examiner"
+          label="Livrées"
           value={
-            resource.data && integer(items.filter((o) => needsReview(o)).length)
+            resource.data &&
+            integer(items.filter((o) => o.status === "DELIVERED").length)
           }
-          note="Non terminales depuis plus de 15 min · à vérifier"
-        />
-        <Kpi
-          label="Commandes terminées"
-          value={
-            resource.data && integer(items.filter((o) => done(o.status)).length)
-          }
-          note="Confirmées, expédiées ou livrées"
+          note="Commandes arrivées chez le client"
         />
       </div>
       <Tabs

@@ -77,11 +77,12 @@ export function Services() {
   );
 }
 export default function Dashboard() {
+  // Default to the last 90 days: a single day is often empty outside a sales peak.
   const [range, setRange] = useState<Range>(() => {
-    const from = new Date().toISOString().slice(0, 10);
+    const to = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     return {
-      from,
-      to: new Date(Date.parse(from) + 86400000).toISOString().slice(0, 10),
+      from: new Date(Date.parse(to) - 90 * 86400000).toISOString().slice(0, 10),
+      to,
     };
   });
   const period = periodQuery(range);
