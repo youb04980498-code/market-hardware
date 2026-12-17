@@ -228,57 +228,7 @@ export function LandingHero() {
           </div>
         </div>
       </div>
-      <Stats />
     </>
-  );
-}
-
-function Stats() {
-  const ref = useRef<HTMLElement>(null);
-  const [k, setK] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || reducedMotion() || !("IntersectionObserver" in window)) {
-      setK(1);
-      return;
-    }
-    let frame = 0;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries[0].isIntersecting) return;
-        io.disconnect();
-        const t0 = performance.now();
-        const step = (t: number) => {
-          const p = Math.min(1, (t - t0) / 1800);
-          setK(1 - Math.pow(1 - p, 3));
-          if (p < 1) frame = requestAnimationFrame(step);
-        };
-        frame = requestAnimationFrame(step);
-      },
-      { threshold: 0.3 },
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-  const fmt = (v: number) => Math.round(v).toLocaleString("fr-FR");
-  const stats = [
-    { v: 1996 * k, label: "composants au catalogue", c: "var(--green)" },
-    { v: 205709 * k, label: "commandes traitées", c: "var(--cyan)" },
-    { v: 8 * k, label: "catégories de composants", c: "var(--violet)" },
-    { v: 24 * k, label: "heures sur 24, l'assistant répond", c: "var(--pink)" },
-  ];
-  return (
-    <section ref={ref} className="lp-stats" aria-label="Chiffres clés">
-      {stats.map((s) => (
-        <div className="lp-tilt lp-stat" key={s.label}>
-          <p style={{ color: s.c }}>{fmt(s.v)}</p>
-          <span>{s.label}</span>
-        </div>
-      ))}
-    </section>
   );
 }
 
