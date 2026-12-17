@@ -20,18 +20,23 @@ from ..services import availability as stock_availability
 from ..services import warehouses as warehouse_service
 
 router = APIRouter()
+
+
+def _staff(user):
+    """Customers see OPERATIONAL warehouses only; staff tools (demo and benchmark scripts) also read TEST ones."""
+    return bool(set(user.get('roles', [])) & {'staff', 'operator', 'admin'})
 UUID_KEY = Header()
 
 
 @router.get('/api/inventory/availability/{product_id}')
 @router.get('/api/inventory/products/{product_id}')
 def availability(product_id: int, user=USER):
-    return stock_availability.product(product_id)
+    return stock_availability.product(product_id, operational_only=not _staff(user))
 
 
 @router.get('/api/inventory/products/{product_id}/warehouses')
 def warehouses(product_id: int, user=USER):
-    return stock_availability.product_warehouses(product_id)
+    return stock_availability.product_warehouses(product_id, operational_only=not _staff(user))
 
 
 @router.post('/api/inventory/warehouses', status_code=201)

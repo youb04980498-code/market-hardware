@@ -22,13 +22,13 @@ def operational_stock(product_ids):
     return {'checked_at': checked_at, 'items': rows}
 
 
-def product(product_id):
+def product(product_id, operational_only=True):
     if product_id < 1:
         fail(422, 'INVALID_PRODUCT', 'Product ID must be positive')
     with transaction() as conn:
-        return {'product_id': product_id, **stock.product_totals(conn, product_id)}
+        return {'product_id': product_id, **stock.product_totals(conn, product_id, operational_only)}
 
 
-def product_warehouses(product_id):
+def product_warehouses(product_id, operational_only=True):
     with transaction() as conn:
-        return {'items': stock.product_by_warehouse(conn, product_id)}
+        return {'items': stock.product_by_warehouse(conn, product_id, operational_only)}
