@@ -215,7 +215,8 @@ services:
       PG_ANALYTICS_API_PASSWORD: ${PG_ANALYTICS_API_PASSWORD:-}
       JWT_SECRET: ${JWT_SECRET}
       AUTH_URL: http://auth:8080
-      ANALYTICS_STALE_SECONDS: ${ANALYTICS_STALE_SECONDS:-180}
+      # The batch runs on demand (ADR 0021): a release stays current for 24 h, like the reverse ETL rule.
+      ANALYTICS_STALE_SECONDS: ${ANALYTICS_STALE_SECONDS:-86400}
       ANALYTICS_LOW_STOCK_THRESHOLD: ${ANALYTICS_LOW_STOCK_THRESHOLD:-5}
       # Step 8: storefront clickstream ingestion, published to Kafka (empty servers = events dropped).
       KAFKA_BOOTSTRAP_SERVERS: ${CLICKSTREAM_KAFKA_SERVERS-kafka:19092}

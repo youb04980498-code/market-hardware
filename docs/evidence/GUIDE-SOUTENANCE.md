@@ -10,7 +10,7 @@ Un seul parcours client, qui traverse toute l'architecture : à chaque étape, o
 |---|---|---|---|
 | 0:00–1:30 | Schéma [architecture.png](../rapport/figures/architecture.png) | Les 5 couches et trois choix : une base par service ; Saga + outbox vers Kafka pour ne jamais perdre une commande ; la bonne base pour chaque besoin. | Traefik, 7 services, PostgreSQL, MongoDB, Neo4j, Redis, UnoPim |
 | 1:30–2:45 | PC Builder | « PC gaming 1 200 €, sans Intel », puis « Voir la vérification détaillée » : la requête Neo4j qui prouve les 8 contrôles. | Assistant (Ollama), Neo4j, catalogue GraphQL |
-| 2:45–3:45 | Panier, puis commande | Code `BIENVENUE10`, puis « Confirmer et payer ». | Orders, Saga, Inventory (réservation), Payments, Kafka |
+| 2:45–3:45 | Panier, puis commande | Code `NOEL2026` (−10 %, valable jusqu'au 31/01/2027 ; sur une autre machine, le créer avant dans Admin > Codes promo, car les codes générés sont expirés), puis « Confirmer et payer ». | Orders, Saga, Inventory (réservation), Payments, Kafka |
 | 3:45–4:30 | Mon compte, puis Mailpit (http://localhost:8025) | Commande confirmée, facture PDF, e-mail avec la facture en pièce jointe. | Outbox, worker de factures (MinIO), worker d'e-mails |
 | 4:30–5:45 | **Cas temps réel** : `.\scripts\demo-jury.ps1` | Le colis avance en direct sur la page client ; page Logistique de l'admin : alerte « Livraison en retard ». | Kafka, Inventory, alertes |
 | 5:45–6:45 | Admin : Vue d'ensemble, Commandes, Logistique, Analytics | Chiffre d'affaires sur 90 jours, commandes à expédier et en livraison, 96 % livrées à l'heure, paniers abandonnés détectés en continu. | Spark Streaming, lakehouse Delta sur MinIO, DuckDB, reverse ETL |
