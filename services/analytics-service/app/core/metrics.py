@@ -40,7 +40,7 @@ class PipelineCollector:
         yield gauge
         if release:
             gauge = GaugeMetricFamily('market_reconciliation_healthy', 'Last committed release reconciles exactly')
-            gauge.add_metric([], int(release['document']['reconciliation']['status'] == 'PASS'))
+            gauge.add_metric([], int(release['reconciliation_status'] == 'PASS'))
             yield gauge
 
 

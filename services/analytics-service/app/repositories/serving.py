@@ -17,10 +17,25 @@ def pipeline_status():
         return conn.execute('SELECT * FROM pipeline_status WHERE singleton').fetchone()
 
 
+# Reconciliation status of the current release, keyed by release id. The release document is tens of MB and
+# /metrics runs on every Prometheus scrape: reading it each time saturated PostgreSQL. A release never changes
+# once published, so its status is read once per release.
+_RECONCILIATION = {}
+
+
 def metrics_snapshot():
     with serving() as conn:
         row = conn.execute('SELECT * FROM pipeline_status WHERE singleton').fetchone()
         alerts = conn.execute("SELECT type,count(*) AS n FROM operational_alerts WHERE status<>'RESOLVED' GROUP BY type").fetchall()
         jobs = conn.execute('SELECT * FROM operational_batch_metrics').fetchall()
-        release = conn.execute('SELECT r.document FROM releases r JOIN current_release c USING(release_id)').fetchone()
+        current = conn.execute('SELECT release_id FROM current_release').fetchone()
+        release = None
+        if current:
+            release_id = current['release_id']
+            if release_id not in _RECONCILIATION:
+                status = conn.execute("SELECT document->'reconciliation'->>'status' AS s FROM releases WHERE release_id=%s",
+                                      (release_id,)).fetchone()
+                _RECONCILIATION.clear()
+                _RECONCILIATION[release_id] = status['s'] if status else None
+            release = {'reconciliation_status': _RECONCILIATION[release_id]}
     return row, alerts, jobs, release
