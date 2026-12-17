@@ -173,7 +173,7 @@ export function LandingHero() {
           <div className="lp-copy">
             <p className="lp-badge lp-up">
               <span className="lp-pulse" />
-              Chaque compatibilité est prouvée par Neo4j
+              Compatibilité garantie sur chaque configuration
             </p>
             <h1
               className="lp-title lp-up lp-d1"
@@ -187,8 +187,9 @@ export function LandingHero() {
               </span>
             </h1>
             <p className="lp-lead lp-up lp-d2">
-              Dites ce que vous voulez faire. L'assistant compose, le graphe
-              vérifie, l'entrepôt réserve. Vous n'avez plus qu'à brancher.
+              Dites ce que vous voulez faire. L'assistant compose votre
+              configuration, chaque pièce est contrôlée, votre commande part
+              aussitôt. Vous n'avez plus qu'à brancher.
             </p>
             <div className="lp-ctas lp-up lp-d3">
               <Link to="/pc-builder" className="lp-cta-ring">
@@ -266,8 +267,8 @@ function Stats() {
   const stats = [
     { v: 1996 * k, label: "composants au catalogue", c: "var(--green)" },
     { v: 205709 * k, label: "commandes traitées", c: "var(--cyan)" },
-    { v: 8 * k, label: "règles de compatibilité", c: "var(--violet)" },
-    { v: 0, label: "invention sur 60 cas testés", c: "var(--pink)" },
+    { v: 8 * k, label: "catégories de composants", c: "var(--violet)" },
+    { v: 24 * k, label: "heures sur 24, l'assistant répond", c: "var(--pink)" },
   ];
   return (
     <section ref={ref} className="lp-stats" aria-label="Chiffres clés">
@@ -292,33 +293,21 @@ const NODES: Record<string, [number, number, string]> = {
   PSU: [90, 200, "Alim"],
 };
 const RULES: [string, string, string][] = [
-  ["CPU_MOTHERBOARD_COMPATIBLE", "CPU", "MOTHERBOARD"],
-  ["CPU_COOLER_COMPATIBLE", "CPU", "COOLER"],
-  ["MOTHERBOARD_RAM_COMPATIBLE", "MOTHERBOARD", "RAM"],
-  ["MOTHERBOARD_CASE_COMPATIBLE", "MOTHERBOARD", "CASE"],
-  ["MOTHERBOARD_STORAGE_COMPATIBLE", "MOTHERBOARD", "SSD"],
-  ["GPU_CASE_COMPATIBLE", "GPU", "CASE"],
-  ["GPU_PSU_CONNECTORS_COMPATIBLE", "GPU", "PSU"],
-  ["COOLER_CASE_COMPATIBLE", "COOLER", "CASE"],
+  ["Processeur et carte mère : même socket", "CPU", "MOTHERBOARD"],
+  ["Processeur et ventirad : fixation adaptée", "CPU", "COOLER"],
+  ["Carte mère et mémoire : même génération", "MOTHERBOARD", "RAM"],
+  ["Carte mère et boîtier : format accepté", "MOTHERBOARD", "CASE"],
+  ["Carte mère et SSD : bon connecteur", "MOTHERBOARD", "SSD"],
+  ["Carte graphique et boîtier : longueur", "GPU", "CASE"],
+  ["Carte graphique et alimentation : câbles", "GPU", "PSU"],
+  ["Ventirad et boîtier : hauteur", "COOLER", "CASE"],
 ];
 const FLOW = [
-  [
-    "market.orders.v1",
-    "Commande créée",
-    "Le stock est réservé dans l'entrepôt choisi.",
-  ],
-  [
-    "market.payments.v1",
-    "Paiement accepté",
-    "Le paiement simulé est confirmé.",
-  ],
-  ["invoice.ready", "Facture PDF", "Numérotée, rangée dans MinIO."],
-  ["e-mail", "Confirmation envoyée", "Avec la facture en pièce jointe."],
-  [
-    "market.logistics.v1",
-    "Expédition",
-    "Suivi étape par étape jusqu'à la livraison.",
-  ],
+  ["Commande confirmée", "Vos composants sont réservés immédiatement."],
+  ["Paiement validé", "Confirmation en quelques secondes."],
+  ["Facture", "Disponible en PDF dans votre compte."],
+  ["E-mail de confirmation", "Avec la facture en pièce jointe."],
+  ["Livraison suivie", "Suivez votre colis jusqu'à votre porte."],
 ];
 
 export function LandingStory() {
@@ -332,15 +321,15 @@ export function LandingStory() {
     <>
       <section className="lp-section lp-split lp-reveal">
         <div className="lp-split-text">
-          <p className="lp-kicker cyan">GRAPHE DE COMPATIBILITÉ · EN DIRECT</p>
+          <p className="lp-kicker cyan">COMPATIBILITÉ GARANTIE</p>
           <h2 className="lp-h2">
-            8 règles.
+            Chaque pièce s'accorde.
             <br />
-            Vérifiées une par une.
+            Avant même de commander.
           </h2>
           <div className="lp-rule">
-            <span>Règle en cours</span>
-            <p key={active[0]} className="lp-pop mono">
+            <span>Contrôle en cours</span>
+            <p key={active[0]} className="lp-pop">
               {active[0]}
             </p>
             <div className="lp-dots">
@@ -357,7 +346,7 @@ export function LandingStory() {
           className="lp-graph"
           viewBox="0 0 600 440"
           role="img"
-          aria-label="Graphe des composants reliés par les 8 règles de compatibilité"
+          aria-label="Les composants d'un PC et les contrôles de compatibilité entre eux"
         >
           {RULES.map(([name, a, b], i) => (
             <line
@@ -416,7 +405,7 @@ export function LandingStory() {
               {step >= 3 && (
                 <div className="lp-pop lp-msg bot">
                   C'est noté : <strong>1 200 €</strong>, jeu, sans Intel. Voici
-                  une configuration AMD, vérifiée règle par règle.
+                  une configuration AMD, entièrement compatible.
                 </div>
               )}
               {step >= 4 && (
@@ -427,13 +416,12 @@ export function LandingStory() {
                 </div>
               )}
               {step >= 5 && (
-                <pre className="lp-pop lp-code">
-                  <b>MATCH</b> (a)-[r:COMPATIBLE]-&gt;(b){"\n"}
-                  <b>WHERE</b> r.validation_status = 'RULE_VALIDATED'{"\n"}
+                <p className="lp-pop lp-code">
                   <em>
-                    <ShieldCheck size={13} /> 8 / 8 règles respectées
+                    <ShieldCheck size={13} /> Compatibilité vérifiée : 8
+                    contrôles sur 8
                   </em>
-                </pre>
+                </p>
               )}
             </div>
           </div>
@@ -441,12 +429,12 @@ export function LandingStory() {
       </section>
 
       <section className="lp-section lp-reveal">
-        <p className="lp-kicker">DERRIÈRE LE BOUTON « COMMANDER »</p>
-        <h2 className="lp-h2">Tout s'enchaîne, tout seul.</h2>
+        <p className="lp-kicker">VOTRE COMMANDE</p>
+        <h2 className="lp-h2">De la commande à votre porte.</h2>
         <ol className="lp-flow">
-          {FLOW.map(([topic, title, text], i) => (
-            <li key={topic} className={i === flow ? "on" : ""}>
-              <span className="mono">{topic}</span>
+          {FLOW.map(([title, text], i) => (
+            <li key={title} className={i === flow ? "on" : ""}>
+              <span className="mono">{String(i + 1).padStart(2, "0")}</span>
               <strong>{title}</strong>
               <p>{text}</p>
             </li>

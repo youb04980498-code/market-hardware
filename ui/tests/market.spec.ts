@@ -442,9 +442,7 @@ test("normal cart revalidation and checkout send only server-authorized identiti
   const sent = page.waitForRequest(
     (r) => r.url().endsWith("/api/orders") && r.method() === "POST",
   );
-  await page
-    .getByRole("button", { name: "Confirmer la commande simulée" })
-    .click();
+  await page.getByRole("button", { name: "Confirmer et payer" }).click();
   const req = await sent;
   expect(req.headers()["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/);
   expect(req.postDataJSON()).toEqual({

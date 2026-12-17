@@ -199,8 +199,8 @@ export default function Catalog({ home = false }: { home?: boolean }) {
               <p className="eyebrow">VOTRE IDÉE. VOTRE CONFIGURATION.</p>
               <h2>Un PC à votre mesure.</h2>
               <p>
-                Décrivez votre usage : l’assistant propose une configuration et
-                chaque compatibilité est prouvée dans le graphe Neo4j.
+                Décrivez votre usage : l’assistant propose une configuration
+                dont chaque pièce est compatible avec les autres.
               </p>
             </div>
             <Link className="button" to="/pc-builder">

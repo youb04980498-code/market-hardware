@@ -285,7 +285,9 @@ export function BuildResult({
               <span className="small muted">{c.evidence}</span>
               {c.proof && (
                 <details>
-                  <summary className="small">Voir la preuve (Cypher)</summary>
+                  <summary className="small">
+                    Voir la vérification détaillée
+                  </summary>
                   <ProofView proof={c.proof} />
                 </details>
               )}
@@ -430,8 +432,7 @@ export function Assistant({
       ))}
       {busy && (
         <p aria-live="polite" className="small muted">
-          L'assistant réfléchit… (modèle local sur le processeur, jusqu'à une
-          minute)
+          L'assistant prépare votre configuration… (jusqu'à une minute)
         </p>
       )}
       {Object.keys(suggestions).length > 0 && !busy && (

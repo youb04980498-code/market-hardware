@@ -111,8 +111,8 @@ export default function Checkout() {
       <h1>Vérifier votre commande</h1>
       <div className="checkout-layout">
         <section className="panel">
-          <h2>Stock et prix, confirmés par le serveur</h2>
-          <p>Paiement simulé. Aucune carte bancaire demandée.</p>
+          <h2>Stock et prix vérifiés à l'instant</h2>
+          <p>Paiement en un clic, sans saisie de carte.</p>
           {!items.length && !attempt ? (
             <Link to="/shop">Votre panier est vide. Retour au catalogue.</Link>
           ) : (
@@ -229,7 +229,7 @@ export default function Checkout() {
                   ? "Traitement en cours…"
                   : attempt
                     ? "Reprendre la même tentative"
-                    : "Confirmer la commande simulée"}
+                    : "Confirmer et payer"}
               </button>
             </>
           )}
@@ -237,11 +237,12 @@ export default function Checkout() {
         <aside className="summary">
           <h2>Un paiement, une commande</h2>
           <p>
-            Votre tentative est protégée contre les doublons par une clé
-            d'idempotence conservée jusqu'à la réponse du serveur.
+            Vous ne serez jamais débité deux fois : même si vous cliquez
+            plusieurs fois, une seule commande est créée.
           </p>
           <p>
-            Une attente ou une erreur réseau ne signifie pas un paiement refusé.
+            Si la connexion est lente, patientez : votre paiement n'est pas
+            refusé pour autant.
           </p>
           <Link to="/account">Consulter mes commandes</Link>
         </aside>

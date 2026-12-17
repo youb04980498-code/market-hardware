@@ -132,15 +132,9 @@ export function OrderDetail() {
                   " (utilisation rendue : commande non aboutie ou remboursée)"}
               </p>
             )}
-            {o.saga && (
-              <p>
-                Étape : {o.saga.step} · Tentatives : {o.saga.attempts}
-                {o.saga.failure_code && ` · ${o.saga.failure_code}`}
-              </p>
-            )}
             <p className="small muted">
-              Le paiement et l'allocation du stock sont orchestrés par le
-              backend. Aucun délai réseau n'est assimilé à un refus.
+              Le paiement et la réservation de vos articles se font
+              automatiquement. Un délai d'affichage ne signifie pas un refus.
             </p>
           </section>
           <section className="panel">

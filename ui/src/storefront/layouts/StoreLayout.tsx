@@ -74,8 +74,7 @@ export default function StoreLayout() {
           <a href="/licenses/ecommerce-react.txt">Licences</a>
         </div>
         <small>
-          Projet étudiant EFREI · Paiements simulés, aucun prélèvement bancaire
-          réel.
+          © 2026 Market Hardware · Composants PC et configurations sur mesure
         </small>
       </footer>
     </>
