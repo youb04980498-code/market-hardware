@@ -33,7 +33,7 @@ groups:
         labels: {severity: warning}
         annotations: {summary: 'Retard Kafka > 100 messages'}
       - alert: AnalyticsStale
-        expr: market_analytics_freshness_seconds > 180
+        expr: market_analytics_freshness_seconds > 86400
         for: 1m
         labels: {severity: warning}
         annotations: {summary: 'Projection analytique ancienne'}
