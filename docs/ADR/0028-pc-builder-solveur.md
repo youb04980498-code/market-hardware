@@ -14,7 +14,7 @@ Le cahier des charges V3 (§6, AC-23 à AC-27) demande un configurateur :
 
 Ce qui existait :
 - la page `/pc-builder`, qui était vide (« Phase 7 · à venir ») ;
-- le graphe Neo4j d'Ayoub : 8 règles et 353 000 liens `COMPATIBLE` `RULE_VALIDATED`, revalidés par product-sync à chaque publication ;
+- le graphe Neo4j du socle : 8 règles et 353 000 liens `COMPATIBLE` `RULE_VALIDATED`, revalidés par product-sync à chaque publication ;
 - les fiches produits, avec leurs attributs techniques.
 
 ## Décision
@@ -39,14 +39,14 @@ La réponse contient `items` (pièce, prix, justification), `total_cents`, `rema
 
 **Boutique** : formulaire, résultat avec ses preuves, bouton « Tout ajouter au panier », puis paiement avec l'entrepôt proposé.
 
-**AC-27** : au paiement, Orders recalcule les prix d'après le catalogue (le navigateur n'envoie que les quantités) et Inventory réserve. C'est le mécanisme existant d'Ayoub, vérifié ici sur une configuration réelle.
+**AC-27** : au paiement, Orders recalcule les prix d'après le catalogue (le navigateur n'envoie que les quantités) et Inventory réserve. C'est le mécanisme existant du socle, vérifié ici sur une configuration réelle.
 
 ## Options écartées
 
 | Option | Pourquoi non |
 |---|---|
 | Laisser le LLM choisir les pièces | Interdit par le §6.4 : ni reproductible, ni prouvable. Le LLM viendra seulement interpréter et expliquer (22b). |
-| Refaire le graphe avec les nœuds typés du §6.2 (`Socket`, `MemoryType`…) | Le modèle d'Ayoub (liens `COMPATIBLE` revalidés par règle et par version) porte déjà la preuve. Refaire le graphe ne changerait pas les décisions. C'est un **écart assumé**. |
+| Refaire le graphe avec les nœuds typés du §6.2 (`Socket`, `MemoryType`…) | Le modèle du socle (liens `COMPATIBLE` revalidés par règle et par version) porte déjà la preuve. Refaire le graphe ne changerait pas les décisions. C'est un **écart assumé**. |
 | Appeler `compatibleProducts` en GraphQL pour chaque produit | Il y aurait des centaines d'appels, limités à 100 résultats chacun. |
 | Lire le stock produit par produit | Il y aurait 1 916 appels : la route interne en lot répond en un seul. |
 | Programmation linéaire en nombres entiers | Elle serait exacte, mais ajouterait une dépendance. La décomposition retenue (meilleur processeur et carte graphique, complément le moins cher) est exacte sur l'ensemble présélectionné, et instantanée. |

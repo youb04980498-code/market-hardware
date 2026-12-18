@@ -64,7 +64,7 @@ flowchart LR
 
 ## 3. Qui a fait quoi
 
-**Ayoub, le socle (phases 1 à 8)** :
+**Le socle (phases 1 à 8)** :
 - infrastructure Docker ;
 - migrations SQL vérifiées par empreinte ;
 - catalogue UnoPim → MongoDB et Neo4j, API GraphQL ;
@@ -74,7 +74,7 @@ flowchart LR
 - la surveillance et les outils de restauration ;
 - la réorganisation du code par service.
 
-**Notre branche, le renforcement (étapes 1 à 23)**. Chaque étape a un problème mesuré, une solution, une mesure après, des tests négatifs et une fiche ADR.
+**Le renforcement (étapes 1 à 23)**. Chaque étape a un problème mesuré, une solution, une mesure après, des tests négatifs et une fiche ADR.
 
 | Étape | Problème | Résultat mesuré |
 |---|---|---|

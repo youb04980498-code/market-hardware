@@ -24,7 +24,7 @@ Do not attempt an isolated installation merely by changing `-p`: Neo4j has an ex
 ## 2. Clone and prepare secrets before Compose
 
 ```powershell
-git clone https://github.com/youb04980498-code/market-hardware.git
+git clone <adresse-du-depot>/market-hardware.git
 cd market-hardware
 Copy-Item .env.example .env
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-cold-start.ps1

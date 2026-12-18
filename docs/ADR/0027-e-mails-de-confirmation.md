@@ -10,7 +10,7 @@ Le cahier des charges V3 demande ceci :
 - §9, étapes 5 et 6 : un journal des tentatives, pas de doublon de notification logique ;
 - AC-17 : le message est visible dans Mailpit, et l'envoi reprend après une panne.
 
-Ayoub avait prévu en base la table `payments.notification_deliveries` : une par facture et par destinataire, avec les tentatives et la dernière erreur. Une règle y interdit de marquer « envoyé » si la facture n'est pas émise. Il manquait le worker, l'adresse du client et le message.
+Le socle avait prévu en base la table `payments.notification_deliveries` : une par facture et par destinataire, avec les tentatives et la dernière erreur. Une règle y interdit de marquer « envoyé » si la facture n'est pas émise. Il manquait le worker, l'adresse du client et le message.
 
 ## Décision
 

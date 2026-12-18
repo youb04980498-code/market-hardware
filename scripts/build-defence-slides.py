@@ -99,7 +99,7 @@ def build():
     d.text(s, 800000, 3000000, 10500000, 900000,
            'Une plateforme data de bout en bout pour un e-commerce de matériel informatique', size=24, color=WHITE)
     d.text(s, 800000, 4600000, 10500000, 900000, ['Projet final du Bloc 1 — Mastère Data & GenAI Engineering, EFREI',
-                                                  'Hiba Hamid et Ayoub · 16/12/2026'], size=16, color=WHITE)
+                                                  'Équipe Market Hardware · 16/12/2026'], size=16, color=WHITE)
     s.notes_slide.notes_text_frame.text = ('Bonjour. Nous présentons Market Hardware : la plateforme data d\'un vendeur en '
         'ligne de matériel informatique, construite pour tenir le Black Friday. 25 minutes : le besoin, l\'architecture, '
         'les quatre volets, une démonstration en direct, puis vos questions.')

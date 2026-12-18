@@ -312,7 +312,7 @@ def build():
                              ('', 10, False), ('DOSSIER TECHNIQUE', 13, True),
                              ('Projet final du Bloc 1 — Fondations techniques', 11, False),
                              ('Mastère Spécialisé Data & Generative AI Engineering — EFREI', 11, False), ('', 10, False),
-                             ('Hiba Hamid et Ayoub', 11, False), (date(2026, 12, 16).strftime('%d/%m/%Y'), 11, False)):
+                             ('Équipe Market Hardware', 11, False), (date(2026, 12, 16).strftime('%d/%m/%Y'), 11, False)):
         paragraph = doc.add_paragraph()
         paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = paragraph.add_run(text)
@@ -347,8 +347,8 @@ def build():
                 '200 000 commandes sur un an, 25 000 clients et un scénario Black Friday au 27 novembre.'),
                ('Paiements et transporteur simulés : ', 'aucun prestataire réel n\'est appelé ; les e-mails sont '
                 'capturés par Mailpit.'),
-               ('Organisation : ', 'Ayoub a construit le socle (infrastructure, bases, services, boutique, lakehouse, '
-                'surveillance) ; Hiba a renforcé la plateforme en 25 étapes mesurées (Black Friday, logistique, '
+               ('Organisation : ', 'le socle (infrastructure, bases, services, boutique, lakehouse, '
+                'surveillance) a été construit d\'abord ; la plateforme a ensuite été renforcée en 25 étapes mesurées (Black Friday, logistique, '
                 'plateforme de données, factures, e-mails, configurateur PC et IA).')])
     r.h('Démarche', 2)
     r.p('Chaque évolution suit la même méthode : un problème mesuré, un plan, une solution, une mesure après, au moins un '

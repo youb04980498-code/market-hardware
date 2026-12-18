@@ -14,7 +14,7 @@
 Windows (PowerShell) :
 
 ```powershell
-git clone https://github.com/youb04980498-code/market-hardware.git
+git clone <adresse-du-depot>/market-hardware.git
 cd market-hardware
 powershell -NoProfile -ExecutionPolicy Bypass -File .\demarrer.ps1
 ```
@@ -22,7 +22,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\demarrer.ps1
 Linux / macOS :
 
 ```bash
-git clone https://github.com/youb04980498-code/market-hardware.git
+git clone <adresse-du-depot>/market-hardware.git
 cd market-hardware
 bash demarrer.sh
 ```
@@ -82,7 +82,7 @@ Implemented: UnoPim publication to MongoDB/Neo4j; React storefront/admin; Auth, 
 | First installation | [Cold start](docs/COLD_START.md) |
 | Service layout, schemas and data flows | [Architecture](docs/ARCHITECTURE.md) |
 | Restart, verify, monitor, back up or recover | [Operations](docs/OPERATIONS.md) |
-| Defence file (French): subject, architecture, every step with its measurement, limits | [Dossier de soutenance](docs/DOSSIER-SOUTENANCE.md), technical file (17 pages) [Word](docs/rapport/Market-Hardware-Rapport.docx) / [PDF](docs/rapport/Market-Hardware-Rapport.pdf), slides [PowerPoint](docs/rapport/Market-Hardware-Soutenance.pptx) / [PDF](docs/rapport/Market-Hardware-Soutenance.pdf) |
+| Defence file (French): subject, architecture, every step with its measurement, limits | [Dossier de soutenance](docs/DOSSIER-SOUTENANCE.md) |
 | Requirements and design decisions | [V3 specification](docs/MARKET_HARDWARE_CAHIER_DES_CHARGES_V3.md), [ADRs](docs/ADR) |
 | Volume dataset and Black Friday scenario | [Volume data](docs/volume-data.md) |
 | Historical implementation evidence | [Archive](docs/archive/README.md) |

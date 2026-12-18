@@ -52,3 +52,7 @@ data/volume/reports/
 
 # Marketing photo drop folder (data/seeds/product_photos.py ingest); the shipped library is data/photo-library
 depot-photos/
+
+# Rapports et supports de soutenance : générés en local, jamais publiés
+docs/rapport/
+rapport-projet/

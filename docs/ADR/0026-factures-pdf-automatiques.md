@@ -10,7 +10,7 @@ Le cahier des charges V3 demande une facture PDF après chaque paiement réussi 
 - AC-16 : un paiement réussi produit un PDF et un seul enregistrement ;
 - AC-18 : rejouer le paiement ou l'événement ne crée pas de seconde facture.
 
-Ayoub avait posé le socle en base : `payments.invoices` (unique par `payment_id`), le contrôle facture ↔ paiement (`check_invoice`) et l'immuabilité d'une facture émise (`guard_invoice`). Il n'y avait ni worker, ni document, ni accès client.
+Le socle avait déjà posé en base : `payments.invoices` (unique par `payment_id`), le contrôle facture ↔ paiement (`check_invoice`) et l'immuabilité d'une facture émise (`guard_invoice`). Il n'y avait ni worker, ni document, ni accès client.
 
 Ce worker est aussi le **premier consommateur métier de Kafka** du projet : jusqu'ici, seul Spark lisait les topics.
 
